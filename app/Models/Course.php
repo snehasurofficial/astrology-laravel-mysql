@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 use Illuminate\Support\Str;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-class Course extends Model
+class Course extends Model implements HasMedia
 {
-    use HasFactory;
+    use HasFactory, InteractsWithMedia;
 
     protected $fillable = [
         'instructor_id',
@@ -18,16 +20,13 @@ class Course extends Model
         'price',
         'status',
         'slug',
-        'cover_path',
     ];
 
     public function getCoverUrlAttribute(): ?string
     {
-        if ($this->cover_path) {
-            return \Illuminate\Support\Facades\Storage::disk('public')->url($this->cover_path);
-        }
+        $url = $this->getFirstMediaUrl('covers');
 
-        return null;
+        return $url ?: null;
     }
 
     protected static function booted()
@@ -53,5 +52,10 @@ class Course extends Model
     public function lessons()
     {
         return $this->hasMany(Lesson::class)->orderBy('position');
+    }
+
+    public function topics()
+    {
+        return $this->hasMany(Topic::class)->orderBy('position');
     }
 }

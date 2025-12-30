@@ -3,10 +3,12 @@
 namespace App\Livewire\CourseManagement;
 
 use App\Models\Course;
+use App\Traits\WithSweetAlert;
 use Livewire\Component;
 
 class CreateCourse extends Component
 {
+    use WithSweetAlert;
     public $title = '';
     public $summary = '';
     public $price = 0;
@@ -30,9 +32,7 @@ class CreateCourse extends Component
         ]);
 
         // TODO: generate slug, redirect to course edit
-
-        session()->flash('success', 'Course created.');
-
+        $this->toast('Success', 'Course created.', 'success');
         return redirect()->route('courses.edit', $course);
     }
 

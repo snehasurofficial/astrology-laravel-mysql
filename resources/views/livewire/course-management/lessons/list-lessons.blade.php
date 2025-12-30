@@ -6,20 +6,47 @@
     </div>
 
     <div id="lessons-wrapper">
-        <ul id="lessons-list" class="list-group">
-            @foreach($lessons as $lesson)
-                <li class="list-group-item d-flex justify-content-between align-items-center" data-id="{{ $lesson->id }}">
-                    <div>
-                        <i class="feather-menu me-2" style="cursor:grab"></i>
-                        <strong>{{ $lesson->position }}.</strong> {{ $lesson->title }} <small class="text-muted">({{ $lesson->type }})</small>
-                    </div>
-                    <div class="d-flex gap-2 align-items-center">
-                        <a href="#" wire:click.prevent="delete({{ $lesson->id }})" class="text-danger">Delete</a>
-                        <livewire:course-management.lessons.edit-lesson :lesson="$lesson" :key="'lesson-'.$lesson->id" />
-                    </div>
-                </li>
-            @endforeach
-        </ul>
+        @foreach($topics as $topic)
+            <div class="mb-3">
+                <h5 class="fw-bold">{{ $topic->title }}</h5>
+                @if($topic->description)
+                    <p class="text-muted small">{{ $topic->description }}</p>
+                @endif
+                <ul class="list-group">
+                    @foreach($topic->lessons as $lesson)
+                        <li class="list-group-item d-flex justify-content-between align-items-center" data-id="{{ $lesson->id }}">
+                            <div>
+                                <i class="feather-menu me-2" style="cursor:grab"></i>
+                                <strong>{{ $lesson->position }}.</strong> {{ $lesson->title }} <small class="text-muted">({{ $lesson->type }})</small>
+                            </div>
+                            <div class="d-flex gap-2 align-items-center">
+                                <a href="#" wire:click.prevent="delete({{ $lesson->id }})" class="text-danger">Delete</a>
+                                <livewire:course-management.lessons.edit-lesson :lesson="$lesson" :key="'lesson-'.$lesson->id" />
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endforeach
+        @if($untopicedLessons->count())
+            <div class="mb-3">
+                <h5 class="fw-bold">Other Lessons</h5>
+                <ul class="list-group">
+                    @foreach($untopicedLessons as $lesson)
+                        <li class="list-group-item d-flex justify-content-between align-items-center" data-id="{{ $lesson->id }}">
+                            <div>
+                                <i class="feather-menu me-2" style="cursor:grab"></i>
+                                <strong>{{ $lesson->position }}.</strong> {{ $lesson->title }} <small class="text-muted">({{ $lesson->type }})</small>
+                            </div>
+                            <div class="d-flex gap-2 align-items-center">
+                                <a href="#" wire:click.prevent="delete({{ $lesson->id }})" class="text-danger">Delete</a>
+                                <livewire:course-management.lessons.edit-lesson :lesson="$lesson" :key="'lesson-'.$lesson->id" />
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>

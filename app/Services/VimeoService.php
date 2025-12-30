@@ -11,11 +11,15 @@ class VimeoService
 
     public function __construct()
     {
-        $this->client = new Vimeo(
-            config('services.vimeo.client_id'),
-            config('services.vimeo.client_secret'),
-            config('services.vimeo.access_token')
-        );
+        $clientId = config('services.vimeo.client_id');
+        $clientSecret = config('services.vimeo.client_secret');
+        $accessToken = config('services.vimeo.access_token');
+
+        if (empty($clientId) || empty($clientSecret) || empty($accessToken)) {
+            throw new \RuntimeException('Vimeo credentials not configured. Please set VIMEO_CLIENT_ID, VIMEO_CLIENT_SECRET and VIMEO_ACCESS_TOKEN in your .env');
+        }
+
+        $this->client = new Vimeo($clientId, $clientSecret, $accessToken);
     }
 
     /**
@@ -33,16 +37,19 @@ class VimeoService
 
         $params = array_merge($defaults, $options);
 
-        $response = $this->client->upload($filePath, $params, 'me');
+        try {
+            $response = $this->client->upload($filePath, $params, 'me');
 
-        // upload returns the video URI like /videos/{id}
-        $videoUri = $response;
-        $videoId = last(explode('/', $videoUri));
+            // upload returns the video URI like /videos/{id}
+            $videoUri = $response;
 
-        // Fetch full video data
-        $res = $this->client->request("{$videoUri}", [], 'GET');
+            // Fetch full video data
+            $res = $this->client->request("{$videoUri}", [], 'GET');
 
-        return Arr::get($res, 'body', []);
+            return Arr::get($res, 'body', []);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Vimeo upload failed: ' . $e->getMessage(), 0, $e);
+        }
     }
 
     public function getVideo(string $vimeoId): array

@@ -3,18 +3,22 @@
 namespace App\Livewire\CourseManagement\Lessons;
 
 use App\Services\VimeoService;
+use App\Models\Course;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Throwable;
 
 class VimeoUploader extends Component
 {
     use WithFileUploads;
 
+    public Course $course;
+
     public $videoFile;
     public $uploading = false;
 
     protected $rules = [
-        'videoFile' => 'required|file|max:512000', // 500MB limit recommended to tune
+        'videoFile' => 'required|file|max:12288', // max 12288 KB (12 MB)
     ];
 
     public function upload(VimeoService $vimeo)
@@ -23,21 +27,43 @@ class VimeoUploader extends Component
 
         $this->uploading = true;
 
-        // Livewire temporary file -> path
-        $path = $this->videoFile->getRealPath();
+        $media = null;
 
-        $res = $vimeo->uploadVideoFromPath($path, ['name' => $this->videoFile->getClientOriginalName()]);
+        try {
+            // Attach uploaded file to the course via Spatie Media Library
+            $media = $this->course->addMedia($this->videoFile->getRealPath())
+                ->usingFileName($this->videoFile->getClientOriginalName())
+                ->preservingOriginal()
+                ->toMediaCollection('vimeo_uploads');
 
-        // Extract video id
-        $uri = data_get($res, 'uri'); // e.g., /videos/12345
-        $id = collect(explode('/', $uri))->last();
+            // Use the stored media path for Vimeo upload
+            $path = $media->getPath();
 
-        $this->uploading = false;
+            $res = $vimeo->uploadVideoFromPath($path, ['name' => $this->videoFile->getClientOriginalName()]);
 
-        // Dispatch a browser event with the vimeo id (client JS will re-emit to Livewire)
-        $this->dispatch('vimeo-uploaded', ['id' => $id]);
+            // Extract video id
+            $uri = data_get($res, 'uri'); // e.g., /videos/12345
+            $id = collect(explode('/', $uri))->last();
 
-        session()->flash('success', 'Video uploaded to Vimeo successfully.');
+            // Store the vimeo id on the media item
+            $media->setCustomProperty('vimeo_id', $id);
+            $media->save();
+
+            // Dispatch a browser event with the vimeo id (client JS will re-emit to Livewire)
+            $this->dispatch('vimeo-uploaded', ['id' => $id]);
+
+            session()->flash('success', 'Video uploaded to Vimeo successfully.');
+        } catch (Throwable $e) {
+            // Cleanup media if created
+            if ($media) {
+                try { $media->delete(); } catch (Throwable $_) { }
+            }
+
+            logger()->error('Vimeo upload error: ' . $e->getMessage(), ['exception' => $e]);
+            session()->flash('error', 'Upload failed: ' . $e->getMessage());
+        } finally {
+            $this->uploading = false;
+        }
     }
 
     public function render()

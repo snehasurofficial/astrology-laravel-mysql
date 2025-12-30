@@ -44,7 +44,7 @@ return [
     // ],
 
     'paypal' => [
-        'mode' => env('PAYPAL_MODE', 'sandbox'), 
+        'mode' => env('PAYPAL_MODE', 'sandbox'),
         // Live credentials
         'client_id' => env('PAYPAL_CLIENT_ID'),
         'secret' => env('PAYPAL_SECRET'),
@@ -58,6 +58,12 @@ return [
         'sandbox_webhook_id'=> env('PAYPAL_WEBHOOK_ID_SANDBOX'),
         // Currency
         'currency' => env('PAYPAL_CURRENCY', 'USD'),
+    ],
+
+    'vimeo' => [
+        'client_id' => env('VIMEO_CLIENT_ID'),
+        'client_secret' => env('VIMEO_CLIENT_SECRET'),
+        'access_token' => env('VIMEO_ACCESS_TOKEN'),
     ],
 
 ];

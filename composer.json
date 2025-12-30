@@ -12,7 +12,9 @@
         "livewire/livewire": "^3.6.4",
         "livewire/volt": "^1.7.0",
         "spatie/laravel-database-mail-templates": "^3.7",
-        "spatie/laravel-permission": "^6.21"
+        "spatie/laravel-medialibrary": "^11.17",
+        "spatie/laravel-permission": "^6.21",
+        "vimeo/vimeo-api": "^4.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

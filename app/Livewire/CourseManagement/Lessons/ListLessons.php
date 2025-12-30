@@ -20,8 +20,9 @@ class ListLessons extends Component
 
     public function render()
     {
-        $lessons = $this->course->lessons()->orderBy('position')->get();
-        return view('livewire.course-management.lessons.list-lessons', compact('lessons'));
+        $topics = $this->course->topics()->with(['lessons' => function($q){ $q->orderBy('position'); }])->orderBy('position')->get();
+        $untopicedLessons = $this->course->lessons()->whereNull('topic_id')->orderBy('position')->get();
+        return view('livewire.course-management.lessons.list-lessons', compact('topics', 'untopicedLessons'));
     }
 
     public function refreshList()

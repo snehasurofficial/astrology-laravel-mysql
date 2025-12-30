@@ -11,7 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Temporary middleware to log incoming Livewire message requests for debugging
+            $middleware->append(App\Http\Middleware\LogLivewireRequests::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

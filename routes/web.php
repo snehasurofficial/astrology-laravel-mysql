@@ -120,6 +120,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', CoursesList::class)->name('courses.index');
         Route::get('/create', CreateCourse::class)->name('courses.create');
         Route::get('/{course}/edit', EditCourse::class)->name('courses.edit');
+        // Add lesson creation route
+        Route::get('/{course}/lessons/create', \App\Livewire\CourseManagement\Lessons\CreateLesson::class)->name('courses.lessons.create');
     });
 
     // Public course listing / show (students)

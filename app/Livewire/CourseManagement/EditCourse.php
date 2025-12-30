@@ -3,12 +3,13 @@
 namespace App\Livewire\CourseManagement;
 
 use App\Models\Course;
+use App\Traits\WithSweetAlert;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
 class EditCourse extends Component
 {
-    use WithFileUploads;
+    use WithFileUploads, WithSweetAlert;
 
     public Course $course;
 
@@ -66,16 +67,26 @@ class EditCourse extends Component
             'cover' => 'image|max:5120', // 5MB
         ]);
 
-        $path = $this->cover->store('covers', 'public');
-        $this->course->update(['cover_path' => $path]);
+        // remove existing cover media if present
+        try {
+            $this->course->clearMediaCollection('covers');
+        } catch (\Throwable $_) {
+            // ignore
+        }
 
-        session()->flash('success', 'Cover image uploaded.');
+        // attach new cover using Spatie Media Library
+        $this->course->addMedia($this->cover->getRealPath())
+            ->usingFileName($this->cover->getClientOriginalName())
+            ->preservingOriginal()
+            ->toMediaCollection('covers');
+
+        $this->toast('Success', 'Cover image uploaded.', 'success');
     }
 
     public function publish()
     {
         $this->course->update(['status' => 'published']);
-        session()->flash('success', 'Course published.');
+        $this->toast('Success', 'Course published.', 'success');
         $this->dispatch('close-publish-modal');
     }
 
@@ -90,7 +101,7 @@ class EditCourse extends Component
             'status' => $this->status,
         ]);
 
-        session()->flash('success', 'Course saved.');
+        $this->toast('Success', 'Course saved.', 'success');
     }
 
     public function render()
