@@ -32,6 +32,10 @@ use App\Livewire\UserManagement\Users;
 use App\Livewire\UserManagement\UserShow;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/course-categories', function () {
+    return view('pages.course-categories');
+})->name('course-categories');
+
 //Route::view('/', 'login');
 
 Route::view('dashboard', 'dashboard')
@@ -135,6 +139,8 @@ Route::middleware(['auth'])->group(function () {
         ->name('instructor.courses.lessons.reorder')
         ->middleware(['auth', 'role:Instructor|Admin|Super Admin']);
 });
+
+
 
 
 require __DIR__ . '/auth.php';

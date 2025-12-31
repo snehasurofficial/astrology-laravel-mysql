@@ -28,6 +28,7 @@
 		<![endif]-->
     <!-- Scripts -->
     @vite(['resources/js/app.js'])
+    @livewireStyles
 </head>
 
 <body>
@@ -35,13 +36,12 @@
     <livewire:layout.navigation />
     <livewire:layout.header />
     <main class="nxl-container">
-        {{ $slot }}
+        @yield('content')
         <livewire:layout.footer />
-        
     </main>
-   
+
  <livewire:layout.themeCustomizer />
-   
+
     <script src="{{ asset('assets/vendors/js/vendors.min.js') }}"></script>
     <!-- vendors.min.js {always must need to be top} -->
     <script src="{{ asset('assets/vendors/js/daterangepicker.min.js') }}"></script>
@@ -55,6 +55,12 @@
     <!--! BEGIN: Theme Customizer  !-->
     <script src="{{ asset('assets/js/theme-customizer-init.min.js') }}"></script>
     <!--! END: Theme Customizer !-->
+
+
+    <script src="https://cdn.jsdelivr.net/gh/livewire/sortable@v1.x.x/dist/livewire-sortable.js"></script>
+
+    @livewireScripts
+    @stack('scripts')
 
 </body>
 

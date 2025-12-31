@@ -17,6 +17,8 @@ class EditCourse extends Component
     public $summary;
     public $price;
     public $status;
+    public $course_category_id;
+    public $categories = [];
 
     // UI state for tabbed layout
     public $activeTab = 'details';
@@ -44,6 +46,7 @@ class EditCourse extends Component
             'summary' => 'nullable|string',
             'price' => 'required|numeric|min:0',
             'status' => 'required|in:draft,published',
+            'course_category_id' => 'required|exists:course_categories,id',
         ];
     }
 
@@ -54,6 +57,8 @@ class EditCourse extends Component
         $this->summary = $course->summary;
         $this->price = $course->price;
         $this->status = $course->status;
+        $this->course_category_id = $course->course_category_id;
+        $this->categories = \App\Models\CourseCategory::all();
     }
 
     public function setTab(string $tab)
@@ -99,6 +104,7 @@ class EditCourse extends Component
             'summary' => $this->summary,
             'price' => $this->price,
             'status' => $this->status,
+            'course_category_id' => $this->course_category_id,
         ]);
 
         $this->toast('Success', 'Course saved.', 'success');
@@ -106,6 +112,8 @@ class EditCourse extends Component
 
     public function render()
     {
-        return view('livewire.course-management.edit-course');
+        return view('livewire.course-management.edit-course', [
+            'categories' => $this->categories,
+        ]);
     }
 }

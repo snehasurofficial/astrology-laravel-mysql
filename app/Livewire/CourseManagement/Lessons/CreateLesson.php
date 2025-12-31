@@ -4,11 +4,15 @@ namespace App\Livewire\CourseManagement\Lessons;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\Topic;
+use App\Traits\WithSweetAlert;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 use Livewire\Component;
 
 class CreateLesson extends Component
 {
+    use WithSweetAlert;
     public Course $course;
 
     public $title = '';
@@ -21,7 +25,7 @@ class CreateLesson extends Component
 
     protected function rules()
     {
-        return [
+        $rules = [
             'title' => 'required|string|max:255',
             'type' => 'required|in:vimeo,text,file',
             'vimeo_id' => 'nullable|string',
@@ -30,6 +34,10 @@ class CreateLesson extends Component
             'new_topic_title' => 'nullable|string|max:255',
             'new_topic_description' => 'nullable|string',
         ];
+        if ($this->type === 'vimeo') {
+            $rules['vimeo_id'] = 'required|url';
+        }
+        return $rules;
     }
 
     public function mount(Course $course)
@@ -37,23 +45,14 @@ class CreateLesson extends Component
         $this->course = $course;
     }
 
-    protected $listeners = ['vimeoUploaded' => 'handleVimeoUploaded'];
+    // No vimeo upload events needed
 
     public function save()
     {
-
-dd([
-    'course_id' => $this->course->id,
-    'title' => $this->title,
-    'type' => $this->type,
-    'topic_id' => $this->topic_id,
-    'new_topic_title' => $this->new_topic_title,
-    'new_topic_description' => $this->new_topic_description,
-]);
         logger()->info('CreateLesson::save invoked', ['course_id' => $this->course->id, 'title' => $this->title, 'type' => $this->type]);
         try {
             $this->validate();
-        } catch (\Illuminate\Validation\ValidationException $ve) {
+        } catch (ValidationException $ve) {
             logger()->error('CreateLesson validation failed', [
                 'course_id' => $this->course->id,
                 'title' => $this->title,
@@ -62,7 +61,7 @@ dd([
                 'new_topic_title' => $this->new_topic_title,
                 'errors' => $ve->errors(),
             ]);
-            session()->flash('error', 'Validation failed: ' . json_encode($ve->errors()));
+            $this->toast('error', 'Validation failed: ' . json_encode($ve->errors()), 'error');
             return;
         }
 
@@ -72,7 +71,7 @@ dd([
         // If new topic title is provided, create topic inline
         if ($this->new_topic_title) {
             try {
-                $topic = \App\Models\Topic::create([
+                $topic = Topic::create([
                     'course_id' => $this->course->id,
                     'title' => $this->new_topic_title,
                     'description' => $this->new_topic_description,
@@ -85,7 +84,7 @@ dd([
                     'new_topic_title' => $this->new_topic_title,
                     'exception' => $e,
                 ]);
-                session()->flash('error', 'Failed to create topic: ' . $e->getMessage());
+                $this->toast('error', 'Failed to create topic: ' . $e->getMessage(), 'success');
                 return;
             }
         }
@@ -97,31 +96,13 @@ dd([
                 'title' => $this->title,
                 'type' => $this->type,
                 'content' => $this->content,
-                'vimeo_id' => $this->vimeo_id,
+                'vimeo_id' => $this->type === 'vimeo' ? $this->vimeo_id : null,
                 'position' => $position + 1,
             ]);
 
-            // If a media item on the course has the same vimeo_id, move it to the lesson
-            if (! empty($this->vimeo_id)) {
-                try {
-                    foreach ($this->course->getMedia('vimeo_uploads') as $media) {
-                        if ($media->getCustomProperty('vimeo_id') == $this->vimeo_id) {
-                            // move the media to the lesson's `videos` collection
-                            $media->move($lesson, 'videos');
-                            break;
-                        }
-                    }
-                } catch (Throwable $e) {
-                    // log and continue - don't block lesson creation
-                    logger()->error('Failed to move media to lesson', ['course_id' => $this->course->id, 'vimeo_id' => $this->vimeo_id, 'exception' => $e]);
-                }
-            }
-
             $this->reset(['title', 'type', 'content', 'vimeo_id']);
 
-            session()->flash('success', 'Lesson added.');
-
-            // Notify client to trigger refresh and show toast (browser will re-emit to Livewire)
+            $this->toast('Success', 'Lesson added successfully!', 'success');
             $this->dispatch('lessons-reordered');
             $this->dispatch('lesson-added', ['message' => 'Lesson added.']);
         } catch (Throwable $e) {
@@ -135,15 +116,11 @@ dd([
                 ],
                 'exception' => $e,
             ]);
-            session()->flash('error', 'Failed to add lesson: ' . $e->getMessage());
+            $this->toast('Error', $e->getMessage(), 'error');
         }
     }
 
-    public function handleVimeoUploaded($vimeoId)
-    {
-        $this->vimeo_id = $vimeoId;
-        session()->flash('success', 'Vimeo video available (ID: ' . $vimeoId . '). You can now save the lesson.');
-    }
+
 
     public function render()
     {

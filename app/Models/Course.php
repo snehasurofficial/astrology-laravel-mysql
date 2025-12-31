@@ -20,7 +20,13 @@ class Course extends Model implements HasMedia
         'price',
         'status',
         'slug',
+        'course_category_id',
     ];
+
+    public function category()
+    {
+        return $this->belongsTo(CourseCategory::class, 'course_category_id');
+    }
 
     public function getCoverUrlAttribute(): ?string
     {

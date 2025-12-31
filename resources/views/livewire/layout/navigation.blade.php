@@ -32,21 +32,12 @@
                                 @if(auth()->user()->hasAnyRole(['Instructor','Admin','Super Admin']))
                                     <li class="nxl-item"><a class="nxl-link" href="{{ route('courses.index') }}" wire:navigate>Instructor: Manage Courses</a></li>
                                     <li class="nxl-item"><a class="nxl-link" href="{{ route('courses.create') }}" wire:navigate>Create Course</a></li>
+                                    <li class="nxl-item"><a class="nxl-link" href="{{ route('course-categories') }}" wire:navigate>Manage Categories</a></li>
                                 @endif
                             @endauth
                         </ul>
                     </li>
-                    <li class="nxl-item nxl-hasmenu">
-                        <a href="javascript:void(0);" class="nxl-link">
-                            <span class="nxl-micon"><i class="feather-cast"></i></span>
-                            <span class="nxl-mtext">Task Management</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.list')}}" wire:navigate>All Tasks</a></li>
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.list')}}" wire:navigate>Unregistered Tasks</a></li>
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.create')}}" wire:navigate>Create New Task</a></li>
-                        </ul>
-                    </li>
+
                     <li class="nxl-item nxl-hasmenu">
                         <a href="javascript:void(0);" class="nxl-link">
                             <span class="nxl-micon"><i class="feather-users"></i></span>
