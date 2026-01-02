@@ -1,63 +1,155 @@
 
 
-<div class="nxl-container">
-    <div class="nxl-card">
-        <div class="nxl-card-header d-flex justify-content-between align-items-center">
-            <h2 class="nxl-card-title">Astrologer Management</h2>
-            <div class="nxl-filters d-flex gap-2">
-                <input type="text" wire:model.debounce.500ms="search" placeholder="Search by name or language" class="form-control nxl-input" />
-                <select wire:model="filterKyc" class="form-select nxl-select">
-                    <option value="">KYC Status</option>
+<div class="nxl-content">
+
+    <!-- [ page-header ] start -->
+    <div class="page-header">
+        <div class="page-header-left d-flex align-items-center">
+            <div class="page-header-title">
+                <h5 class="m-b-10">Astrologer Management</h5>
+            </div>
+            <ul class="breadcrumb">
+                <li class="breadcrumb-item"><a href="#">Home</a></li>
+                <li class="breadcrumb-item">Astrologers</li>
+            </ul>
+        </div>
+
+        <div class="page-header-right ms-auto">
+            <div class="d-flex align-items-center gap-2">
+
+                <!-- Search -->
+                <input
+                    type="text"
+                    wire:model.live="search"
+                    class="form-control form-control-sm"
+                    placeholder="Search name / language"
+                    style="width:200px"
+                />
+
+                <!-- KYC Filter -->
+                <select wire:model.live="filterKyc" class="form-select form-select-sm">
+                    <option value="">KYC</option>
                     <option value="approved">Approved</option>
                     <option value="pending">Pending</option>
                     <option value="rejected">Rejected</option>
                 </select>
-                <select wire:model="filterStatus" class="form-select nxl-select">
-                    <option value="">Online Status</option>
+
+                <!-- Status Filter -->
+                <select wire:model.live="filterStatus" class="form-select form-select-sm">
+                    <option value="">Status</option>
                     <option value="online">Online</option>
                     <option value="offline">Offline</option>
                 </select>
-            </div>
-        </div>
-        <div class="nxl-card-body">
-            <div class="table-responsive">
-                <table class="table nxl-table table-hover">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Name</th>
-                            <th>Experience</th>
-                            <th>Languages</th>
-                            <th>Rates</th>
-                            <th>KYC</th>
-                            <th>Status</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($astrologers as $astrologer)
-                        <tr>
-                            <td>{{ $astrologer->name }}</td>
-                            <td>{{ $astrologer->experience }} yrs</td>
-                            <td>{{ $astrologer->languages }}</td>
-                            <td>{{ $astrologer->rate }}/min</td>
-                            <td><span class="badge bg-info">{{ ucfirst($astrologer->kyc_status) }}</span></td>
-                            <td><span class="badge bg-success">{{ ucfirst($astrologer->online_status) }}</span></td>
-                            <td>
-                                <a href="{{ route('astrologers.edit', $astrologer->id) }}" class="btn btn-sm btn-primary">Edit</a>
-                            </td>
-                        </tr>
-                        @empty
-                        <tr>
-                            <td colspan="7" class="text-center">No astrologers found.</td>
-                        </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="mt-3">
-                {{ $astrologers->links() }}
+
+                <!-- Add Button -->
+                <a href="{{ route('astrologers.create') }}" class="btn btn-primary btn-sm" wire:navigate>
+                    <i class="feather-plus me-1"></i> Add Astrologer
+                </a>
             </div>
         </div>
     </div>
+    <!-- [ page-header ] end -->
+    <!-- [ Main Content ] start -->
+    <div class="main-content">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="card stretch stretch-full">
+                    <div class="card-body p-0">
+
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Photo</th>
+                                        <th>Name</th>
+                                        <th>Experience</th>
+                                        <th>Languages</th>
+                                        <th>Rate</th>
+                                        <th>KYC</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    @forelse($astrologers as $astrologer)
+                                        <tr>
+                                            <td>
+                                                @if($astrologer->getFirstMediaUrl('photo'))
+                                                    <img src="{{ $astrologer->getFirstMediaUrl('photo') }}" 
+                                                         alt="{{ $astrologer->name }}" 
+                                                         class="rounded-circle" 
+                                                         style="width: 40px; height: 40px; object-fit: cover;">
+                                                @else
+                                                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white" 
+                                                         style="width: 40px; height: 40px; font-size: 1rem; font-weight: 600;">
+                                                        {{ strtoupper(substr($astrologer->name, 0, 1)) }}
+                                                    </div>
+                                                @endif
+                                            </td>
+                                            <td class="fw-semibold">{{ $astrologer->name }}</td>
+                                            <td>{{ $astrologer->experience }} yrs</td>
+                                            <td>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    @forelse($astrologer->languages as $language)
+                                                        <span class="badge bg-light text-dark border" style="font-size: 0.7rem; padding: 0.25rem 0.5rem; font-weight: 500;">
+                                                            {{ $language->name }}
+                                                        </span>
+                                                    @empty
+                                                        <span class="text-muted small">-</span>
+                                                    @endforelse
+                                                </div>
+                                            </td>
+                                            <td>₹{{ $astrologer->rate }}/min</td>
+
+                                            <td>
+                                                <span class="badge
+                                                    @if($astrologer->kyc_status === 'approved') bg-success
+                                                    @elseif($astrologer->kyc_status === 'pending') bg-warning
+                                                    @else bg-danger
+                                                    @endif">
+                                                    {{ ucfirst($astrologer->kyc_status) }}
+                                                </span>
+                                            </td>
+
+                                            <td>
+                                                <span class="badge {{ $astrologer->online_status === 'online' ? 'bg-success' : 'bg-secondary' }}">
+                                                    {{ ucfirst($astrologer->online_status) }}
+                                                </span>
+                                            </td>
+
+                                            <td class="text-end">
+                                                <a href="{{ route('astrologers.edit', $astrologer->id) }}"
+                                                   class="btn btn-sm btn-light-primary">
+                                                    <i class="feather-edit"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="8" class="text-center py-4 text-muted">
+                                                No astrologers found
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="card-footer">
+                        {{ $astrologers->links() }}
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- [ Main Content ] end -->
+
 </div>
+
+<!-- Create page replaces modal; no modal markup needed here. -->
 

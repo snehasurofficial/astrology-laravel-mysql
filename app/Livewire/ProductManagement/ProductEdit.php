@@ -1,0 +1,592 @@
+<?php
+
+namespace App\Livewire\ProductManagement;
+
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Illuminate\Support\Facades\Hash;
+use App\Traits\WithSweetAlert;
+use App\Traits\WithTinyMCE;
+use Livewire\WithFileUploads;
+use App\Models\Product;
+use App\Models\Category;
+use App\Models\Brand;
+use App\Models\Country;
+use App\Models\ProductCategory;
+use App\Models\ProductSpecification;
+use App\Models\ProductVideo;
+use App\Models\ProductVariation;
+use App\Models\ProductVariationOption;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+
+class ProductEdit extends Component
+{
+    use WithSweetAlert, WithTinyMCE, WithFileUploads;
+    public $currentStep = 1;
+    public $totalSteps = 6;
+    
+    public $productId;
+    public $product;
+
+    public $name;
+    public $slug;
+    public $brand_id;
+    public $product_type = 'simple'; 
+    public $sort_description  = '';
+    public $long_description = '';
+
+    public $price = 0;
+    public $discount_rate = 0;
+    public $gst_rate = 0;
+
+    public $discount_price = 0;
+    public $gst_amount = 0;
+    public $cgst = 0;
+    public $sgst = 0;
+    public $total_price = 0;
+
+    public $stock = 0;
+    public $sku;
+    public $barcode;
+    public $weight;
+    public $dimensions;
+    public $is_home = '0';
+    public $is_special = '0';
+    public $is_featured = '0';
+    public $is_active = '0';
+    public $is_visible = '1';
+    public $selected_category = [];
+    
+    public $available_variables = [];
+    public $video_links = [];
+
+    public $images = [];       // uploaded files
+    public $previews = [];     // preview data
+    public $mainIndex = null;
+    public $existingImages = [];
+
+    // Variation
+    public $variations = [];
+    public $showVariationInput = false;
+    public $newVariationName = '';
+    public $optionImage = null;
+
+    public $categorys = [];
+    public $brands = [];
+
+    public $deletedVariations = [];
+    public $deletedOptions = [];
+
+    public function mount($id)
+    {
+        $this->productId = $id;
+        $this->product = Product::findOrFail($id);
+
+        $this->fill([
+            'name' => $this->product->name,
+            'brand_id' => $this->product->brand_id,
+            'product_type' => $this->product->product_type,
+            'sort_description' => $this->product->sort_description,
+            'long_description' => $this->product->long_description,
+            'price' => $this->product->price,
+            'product_price' => $this->product->product_price,
+            'discount_rate' => $this->product->discount_rate,
+            'discount_price' => $this->product->discount_price,
+            'gst_rate' => $this->product->gst_rate,
+            'gst_amount' => $this->product->gst_amount,
+            'total_price' => $this->product->total_price,
+            'is_special' => $this->product->is_special,
+            'is_home' => $this->product->is_home,
+            'is_featured' => $this->product->is_featured,
+            'is_visible' => $this->product->is_visible,
+            'sku' => $this->product->sku,
+            'stock' => $this->product->stock,
+        ]);
+
+        $this->categorys = Category::where('is_visible',1)->where('parent_id',null)->get();
+        $this->brands = Brand::where('is_visible',1)->get();
+
+        $this->selected_category = $this->product->categories()->pluck('categories.id')->toArray();
+
+        $this->available_variables = $this->product->specifications
+            ->map(function ($spec) {
+                return [
+                    'id' => $spec->id,
+                    'title' => $spec->title,
+                    'description' => $spec->description,
+                ];
+            })
+            ->toArray();
+
+        if (empty($this->available_variables)) {
+            $this->available_variables = [
+                ['title' => '', 'description' => '']
+            ];
+        }
+
+        $this->video_links = $this->product->video->pluck('video_link')->toArray();
+        if (empty($this->video_links)) {
+            $this->video_links = [''];
+        }
+
+
+        $this->existingImages = $this->product
+            ->getMedia('product_image')
+            ->map(function ($media) {
+                return [
+                    'id' => $media->id,
+                    'url' => $media->getUrl(),
+                    'is_main' => (bool) $media->getCustomProperty('is_main'),
+                ];
+            })
+        ->toArray();
+
+        $this->variations = [];
+
+        if ($this->product->product_type === 'attribute') {
+            foreach ($this->product->variations as $variation) {
+                $this->variations[] = [
+                    'id' => $variation->id,
+                    'name' => $variation->name,
+                    'show_option_form' => false,
+                    'new_option' => [
+                        'type' => 'text',
+                        'name' => '',
+                        'value' => '',
+                        'price' => '',
+                        'stock' => '',
+                    ],
+                    'options' => $variation->options->map(function ($option) {
+                        return [
+                            'id' => $option->id,
+                            'type' => $option->variation_type,
+                            'name' => $option->variation_name,
+                            'value' => $option->variation_type === 'image'
+                                ? $option->getFirstMediaUrl('variation_options_image')
+                                : $option->value,
+                            'price' => $option->price,
+                            'stock' => $option->stock,
+                        ];
+                    })->toArray(),
+                ];
+            }
+        }
+    }
+
+    public function updatedPrice()
+    {
+        $this->calculatePrice();
+    }
+
+    public function updatedDiscountRate()
+    {
+        $this->calculatePrice();
+    }
+
+    public function updatedGstRate()
+    {
+        $this->calculatePrice();
+    }
+
+    public function calculatePrice()
+    {
+        $price = (float) $this->price;
+        $discountRate = (float) $this->discount_rate;
+        $gstRate = (float) $this->gst_rate;
+
+        // Discount
+        $this->discount_price = ($price * $discountRate) / 100;
+        $priceAfterDiscount = $price - $this->discount_price;
+
+        // GST
+        $this->gst_amount = ($priceAfterDiscount * $gstRate) / 100;
+
+        // CGST & SGST
+        $this->cgst = $this->gst_amount / 2;
+        $this->sgst = $this->gst_amount / 2;
+
+        // Total
+        $this->total_price = round($priceAfterDiscount + $this->gst_amount, 2);
+    }
+
+    public function addVariable()
+    {
+        $this->available_variables[] = [
+            'title' => '',
+            'description' => ''
+        ];
+    }
+
+    public function removeVariable($index)
+    {
+        unset($this->available_variables[$index]);
+        $this->available_variables = array_values($this->available_variables);
+    }
+
+    public function addVideolinks()
+    {
+        $this->video_links[] = '';
+    }
+
+    public function removeVideolinks($index)
+    {
+        unset($this->video_links[$index]);
+        $this->video_links = array_values($this->video_links);
+
+        if (count($this->video_links) === 0) {
+            $this->video_links[] = '';
+        }
+    }
+
+    public function updatedImages()
+    {
+        foreach ($this->images as $image) {
+            $this->previews[] = [
+                'file' => $image,
+                'is_main' => false,
+            ];
+        }
+
+        // set first image as main automatically
+        // if ($this->mainIndex === null && count($this->previews)) {
+        //     $this->setMain(0);
+        // }
+    }
+
+    public function setMain($index)
+    {
+        foreach ($this->previews as $key => $preview) {
+            $this->previews[$key]['is_main'] = false;
+        }
+
+        $this->previews[$index]['is_main'] = true;
+        $this->mainIndex = $index;
+    }
+
+    public function removeImage($index)
+    {
+        unset($this->previews[$index]);
+        unset($this->images[$index]);
+
+        $this->previews = array_values($this->previews);
+        $this->images = array_values($this->images);
+
+        if ($this->mainIndex === $index) {
+            $this->mainIndex = null;
+            if (count($this->previews)) {
+                $this->setMain(0);
+            }
+        }
+    }
+
+    public function setMainExisting($mediaId)
+    {
+        // Move all to normal product
+        foreach ($this->product->getMedia() as $media) {
+            $media->move($this->product, 'product');
+        }
+
+        // Set selected as main
+        Media::find($mediaId)->move($this->product, 'product_image');
+
+        // Refresh
+        $this->mount($this->product->id);
+    }
+
+    public function removeExistingImage($mediaId)
+    {
+        Media::where('id', $mediaId)->delete();
+
+        $this->existingImages = array_values(
+            array_filter($this->existingImages, fn ($img) => $img['id'] != $mediaId)
+        );
+    }
+
+    // variation 
+    public function showVariationForm()
+    {
+        $this->showVariationInput = true;
+    }
+
+    public function saveVariation()
+    {
+        $this->validate([
+            'newVariationName' => 'required|string|max:100',
+        ]);
+
+        $this->variations[] = [
+            'name' => $this->newVariationName,
+            'show_option_form' => false,
+            'new_option' => [
+                'type' => 'text',
+                'value' => '',
+                'name' => '',
+                'price' => '',
+                'stock' => '',
+            ],
+            'options' => [],
+        ];
+
+        $this->newVariationName = '';
+        $this->showVariationInput = false;
+    }
+
+    public function showOptionForm($variationIndex)
+    {
+        $this->variations[$variationIndex]['show_option_form'] = true;
+    }
+
+    public function saveOption($vIndex)
+    {
+        $option = $this->variations[$vIndex]['new_option'];
+
+        if ($option['type'] === 'image') {
+            $option['value'] = $this->optionImage; // store TemporaryUploadedFile
+        }
+
+        $this->variations[$vIndex]['options'][] = $option;
+
+        // Reset option form
+        $this->variations[$vIndex]['new_option'] = [
+            'type' => 'text',
+            'name' => '',
+            'value' => '',
+            'price' => '',
+            'stock' => '',
+        ];
+
+        $this->optionImage = null;
+        $this->variations[$vIndex]['show_option_form'] = false;
+    }
+
+    public function removeVariation($index)
+    {
+        if (!empty($this->variations[$index]['id'])) {
+            $this->deletedVariations[] = $this->variations[$index]['id'];
+        }
+
+        unset($this->variations[$index]);
+        $this->variations = array_values($this->variations);
+    }
+
+    public function removeOption($vIndex, $oIndex)
+    {
+        if (!empty($this->variations[$vIndex]['options'][$oIndex]['id'])) {
+            $this->deletedOptions[] =
+                $this->variations[$vIndex]['options'][$oIndex]['id'];
+        }
+
+        unset($this->variations[$vIndex]['options'][$oIndex]);
+        $this->variations[$vIndex]['options'] =
+            array_values($this->variations[$vIndex]['options']);
+    }
+
+    protected function stepRules()
+    {
+        return match ($this->currentStep) {
+            1 => [
+                'name' => 'required',
+                'brand_id' => 'required',
+                'selected_category' => 'required|array|min:1',
+                'selected_category.*' => 'exists:categories,id',
+                'product_type' => 'required',
+                'is_special' => 'required',
+                'is_featured' => 'required',
+                'is_home' => 'required',
+                'is_visible' => 'required',
+            ],
+            2 => [
+                'price'     => 'nullable',
+                'discount_rate' => 'nullable',
+                'gst_rate'   => 'nullable',
+                'total_price'   => 'nullable',
+            ],
+            3 => [
+                'available_variables.*.title' => 'required|string|max:100',
+                'available_variables.*.description' => 'required|string|max:255',
+            ],
+            4 => [
+                'video_links.*' => 'nullable|string|max:100'
+            ],
+            5 => [
+                'sku' => 'required',
+                'stock' => 'required',
+            ],
+            6 => [
+                'previews' => 'required',
+            ],
+        };
+    }
+
+    public function goToStep($step)
+    {
+        if ($step >= 1 && $step <= $this->totalSteps) {
+            $this->currentStep = $step;
+        }
+    }
+
+    public function previousStep()
+    {
+        if ($this->currentStep > 1) {
+            $this->currentStep--;
+        }
+    }
+
+    public function saveStep()
+    {
+        $this->validate($this->stepRules());
+        $this->persist();
+        // Delete removed options
+        if (!empty($this->deletedOptions)) {
+            ProductVariationOption::whereIn('id', $this->deletedOptions)->delete();
+        }
+
+        // Delete removed variations
+        if (!empty($this->deletedVariations)) {
+            ProductVariation::whereIn('id', $this->deletedVariations)->delete();
+        }
+        $this->toast('Success', 'Changes saved successfully.', 'success');
+    }
+
+    public function saveAndNext()
+    {
+        $this->validate($this->stepRules());
+        $this->persist();
+
+        if ($this->currentStep < $this->totalSteps) {
+            $this->currentStep++;
+        }
+        $this->toast('Success', 'Changes saved successfully.', 'success');
+    }
+
+    private function persist()
+    {
+        if($this->product_type == 'attribute'){
+            $this->price = 0;
+            $this->discount_rate = 0;
+            $this->gst_rate = 0;
+            $this->discount_price = 0;
+            $this->gst_amount = 0;
+            $this->total_price = 0;
+        }
+
+        $this->product->name = $this->name;
+        $this->product->slug = createSlug($this->name, Product::class);
+        $this->product->brand_id = $this->brand_id;
+        $this->product->product_type = $this->product_type ?? 'simple';
+        $this->product->sort_description = $this->sort_description;
+        $this->product->long_description = $this->long_description;
+        $this->product->price = $this->price;
+        $this->product->product_price =$this->price;
+        $this->product->discount_rate = $this->discount_rate;
+        $this->product->discount_price = $this->discount_price;
+        $this->product->gst_rate = $this->gst_rate;
+        $this->product->gst_amount = $this->gst_amount;
+        $this->product->total_price = $this->total_price;
+        $this->product->is_special = $this->is_special;
+        $this->product->is_home = $this->is_home;
+        $this->product->is_featured = $this->is_featured;
+        $this->product->is_visible = $this->is_visible;
+        $this->product->sku = $this->sku;
+        $this->product->stock	= $this->stock ?? 0;
+        $this->product->update();
+
+        ProductCategory::where('product_id', $this->product->id)->delete();
+        if($this->selected_category){
+            foreach($this->selected_category as $value){
+                $proCate = new ProductCategory();
+                $proCate->product_id = $this->product->id;
+                $proCate->category_id = $value;
+                $proCate->save();
+            }
+        }
+
+        ProductSpecification::where('product_id', $this->product->id)->delete();
+        if($this->available_variables){
+
+            foreach($this->available_variables as $value){
+                $spec = new ProductSpecification();
+                $spec->product_id = $this->product->id;
+                $spec->title = $value['title'];
+                $spec->description = $value['description'];
+                $spec->save();
+            }
+        }
+
+        ProductVideo::where('product_id', $this->product->id)->delete();
+        foreach ($this->video_links as $link) {
+            if (empty($link)) {
+                continue;
+            }
+            ProductVideo::create([
+                'product_id' => $this->product->id,
+                'video_link' => $link,
+                'is_visible' => 1
+            ]);
+        }
+
+        // $this->product->clearMediaCollection('product_image');
+        foreach ($this->previews as $img) {
+            if ($img['file']) {
+                $this->product->addMedia($img['file']->getRealPath())
+                    ->usingFileName($img['file']->getClientOriginalName())
+                    ->withCustomProperties([
+                        'is_main' => $img['is_main'] == 1
+                    ])
+                    ->toMediaCollection('product_image');
+            }
+        }
+
+        if($this->product_type == 'attribute')
+        {
+            if($this->variations){
+                foreach ($this->variations as $value) {
+
+                    $variation = isset($value['id'])
+                        ? ProductVariation::find($value['id'])
+                        : new ProductVariation();
+
+                    $variation->product_id = $this->product->id;
+                    $variation->name = $value['name'];
+                    $variation->save();
+
+                    foreach ($value['options'] as $option) {
+
+                        $op = isset($option['id'])
+                            ? ProductVariationOption::find($option['id'])
+                            : new ProductVariationOption();
+
+                        $op->variation_id = $variation->id;
+                        $op->variation_type = $option['type'];
+                        $op->variation_name = $option['name'];
+                        $op->price = $option['price'];
+                        $op->stock = $option['stock'];
+
+                        if ($option['value'] instanceof TemporaryUploadedFile) {
+                            $op->value = 'image';
+                        } else {
+                            $op->value = $option['value'];
+                        }
+
+                        $op->save();
+
+                        if ($option['value'] instanceof TemporaryUploadedFile) {
+                            $op->clearMediaCollection('variation_options_image');
+                            $op->addMedia($option['value']->getRealPath())
+                                ->usingFileName($option['value']->getClientOriginalName())
+                                ->toMediaCollection('variation_options_image');
+                        }
+                    }
+                }
+            }
+        }
+        
+        $this->reset(['images', 'previews']);
+       
+    }
+
+    public function render()
+    {
+        return view('livewire.product-management.edit');
+    }
+}

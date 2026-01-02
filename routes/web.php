@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\AstrologerManagement\CreateAstrologer;
 use App\Livewire\AstrologerManagement\EditAstrologer;
 use App\Livewire\AstrologerManagement\ListAstrologers;
 use App\Livewire\BookingManagement\ListBookings;
@@ -21,6 +22,14 @@ use App\Livewire\InvoiceManagement\ViewInvoice;
 use App\Livewire\MailTemplates\Form;
 use App\Livewire\MailTemplates\Index;
 use App\Livewire\MailTemplates\Preview;
+use App\Livewire\ProductBrand\BrandCreate;
+use App\Livewire\ProductBrand\Brands;
+use App\Livewire\ProductCategory\Categories;
+use App\Livewire\ProductCategory\CategoryCreate;
+use App\Livewire\ProductManagement\ProductCreate;
+use App\Livewire\ProductManagement\ProductEdit;
+use App\Livewire\ProductManagement\Products;
+use App\Livewire\ProductManagement\ProductShow;
 use App\Livewire\Settings\AsignPermission;
 use App\Livewire\Settings\ManagePermissions;
 use App\Livewire\Settings\ManageRoles;
@@ -37,6 +46,15 @@ use App\Livewire\UserManagement\UserCreate;
 use App\Livewire\UserManagement\UserEdit;
 use App\Livewire\UserManagement\Users;
 use App\Livewire\UserManagement\UserShow;
+use App\Livewire\DonationManagement\CampaignsIndex;
+use App\Livewire\DonationManagement\DonationCreate;
+use App\Livewire\DonationManagement\DonationsIndex;
+use App\Livewire\DonationManagement\DonationReports;
+use App\Livewire\DonationManagement\DonorsIndex;
+use App\Livewire\BlogManagement\CategoriesIndex as BlogCategoriesIndex;
+use App\Livewire\BlogManagement\PostsIndex as BlogPostsIndex;
+use App\Livewire\BlogManagement\CreatePost;
+use App\Livewire\BlogManagement\EditPost;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/course-categories', function () {
@@ -44,7 +62,6 @@ Route::get('/course-categories', function () {
 })->name('course-categories');
 
 //Route::view('/', 'login');
-
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
@@ -80,6 +97,33 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/create', CouponsCreate::class)->name('create');
         Route::get('/edit/{id}', CouponsCreate::class)->name('edit');
     });
+
+    Route::prefix('donations')->name('donations.')->group(function () {
+        Route::get('/', DonationsIndex::class)->name('index');
+        Route::get('/create', DonationCreate::class)->name('create');
+    });
+
+    Route::get('/donors', DonorsIndex::class)->name('donors.index');
+    Route::get('/donation-campaigns', CampaignsIndex::class)->name('donation-campaigns.index');
+    Route::get('/donation-reports', DonationReports::class)->name('donation-reports');
+
+  Route::prefix('blog')->name('blog.')->group(function () {
+
+    Route::get('/posts', BlogPostsIndex::class)
+        ->name('posts.index');
+
+
+        Route::get('/posts/create', CreatePost::class)
+            ->name('posts.create');
+
+        Route::get('/posts/{post}/edit', EditPost::class)
+            ->where('post', '[0-9]+')
+            ->name('posts.edit');
+        
+    Route::get('/categories', BlogCategoriesIndex::class)
+        ->name('categories.index');
+});
+
 
 
 
@@ -149,6 +193,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Admin routes for astrologer management
     Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
+    Route::get('/astrologers/create', CreateAstrologer::class)->name('astrologers.create');
     Route::get('/astrologers/{id}/edit', EditAstrologer::class)->name('astrologers.edit');
 
     // Admin routes for booking and slot management
@@ -157,6 +202,29 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/slots', ListSlots::class)->name('slots.list');
     Route::get('/slots/create', CreateSlot::class)->name('slots.create');
     Route::get('/slots/{id}/edit', EditSlot::class)->name('slots.edit');
+
+
+
+
+        Route::prefix('product')->group(function () {
+
+        Route::prefix('category')->group(function () {
+            Route::get('/', Categories::class)->name('category');
+            Route::get('/create', CategoryCreate::class)->name('category.create');
+        });
+
+        Route::prefix('brand')->group(function () {
+            Route::get('/', Brands::class)->name('brand');
+            Route::get('/create', BrandCreate::class)->name('brand.create');
+        });
+
+        Route::get('/', Products::class)->name('product');
+        Route::get('/create', ProductCreate::class)->name('product.create');
+        Route::get('/{id}', ProductShow::class)->name('product.show');
+        Route::get('/{id}/edit', ProductEdit::class)->name('product.edit');
+
+        
+    });
 });
 
 
