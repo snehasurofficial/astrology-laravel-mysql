@@ -39,7 +39,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             CountrySeeder::class,
             MailTemplateSeeder::class,
-            PlanSeeder::class
+            PlanSeeder::class,
+            LanguageSeeder::class
         ]);
 
     }
