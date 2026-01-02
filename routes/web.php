@@ -1,5 +1,9 @@
 <?php
 
+use App\Livewire\AstrologerManagement\EditAstrologer;
+use App\Livewire\AstrologerManagement\ListAstrologers;
+use App\Livewire\BookingManagement\ListBookings;
+use App\Livewire\BookingManagement\ViewBooking;
 use App\Livewire\CouponManagement\CouponsCreate;
 use App\Livewire\CouponManagement\CouponsList;
 use App\Livewire\CourseManagement\CoursesList;
@@ -23,6 +27,9 @@ use App\Livewire\Settings\ManageRoles;
 use App\Livewire\Settings\PlanAndPricing;
 use App\Livewire\Settings\PlanList;
 use App\Livewire\Settings\RolePermissionManager;
+use App\Livewire\SlotManagement\CreateSlot;
+use App\Livewire\SlotManagement\EditSlot;
+use App\Livewire\SlotManagement\ListSlots;
 use App\Livewire\TasksManagement\CreateTask;
 use App\Livewire\TasksManagement\TasksDetails;
 use App\Livewire\TasksManagement\TasksList;
@@ -138,6 +145,18 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/instructor/courses/{course}/lessons/reorder', [\App\Http\Controllers\Instructor\LessonOrderController::class, 'update'])
         ->name('instructor.courses.lessons.reorder')
         ->middleware(['auth', 'role:Instructor|Admin|Super Admin']);
+
+
+    // Admin routes for astrologer management
+    Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
+    Route::get('/astrologers/{id}/edit', EditAstrologer::class)->name('astrologers.edit');
+
+    // Admin routes for booking and slot management
+    Route::get('/bookings', ListBookings::class)->name('bookings.list');
+    Route::get('/bookings/{id}', ViewBooking::class)->name('bookings.view');
+    Route::get('/slots', ListSlots::class)->name('slots.list');
+    Route::get('/slots/create', CreateSlot::class)->name('slots.create');
+    Route::get('/slots/{id}/edit', EditSlot::class)->name('slots.edit');
 });
 
 

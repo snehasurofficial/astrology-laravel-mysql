@@ -19,7 +19,36 @@
                         </a>
 
                     </li>
-
+ @if(auth()->user()->hasAnyRole(['Admin','Super Admin']))
+                                <li class="nxl-item nxl-hasmenu">
+                                    <a href="javascript:void(0);" class="nxl-link">
+                                        <span class="nxl-micon"><i class="feather-users"></i></span>
+                                        <span class="nxl-mtext">Astrologer Management</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                                    </a>
+                                    <ul class="nxl-submenu">
+                                        <li class="nxl-item"><a class="nxl-link" href="{{ route('astrologers.list') }}" wire:navigate>List Astrologers</a></li>
+                                    </ul>
+                                </li>
+                                <li class="nxl-item nxl-hasmenu">
+                                    <a href="javascript:void(0);" class="nxl-link">
+                                        <span class="nxl-micon"><i class="feather-calendar"></i></span>
+                                        <span class="nxl-mtext">Booking Management</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                                    </a>
+                                    <ul class="nxl-submenu">
+                                        <li class="nxl-item"><a class="nxl-link" href="{{ route('bookings.list') }}" wire:navigate>List Bookings</a></li>
+                                    </ul>
+                                </li>
+                                <li class="nxl-item nxl-hasmenu">
+                                    <a href="javascript:void(0);" class="nxl-link">
+                                        <span class="nxl-micon"><i class="feather-clock"></i></span>
+                                        <span class="nxl-mtext">Slot Management</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                                    </a>
+                                    <ul class="nxl-submenu">
+                                        <li class="nxl-item"><a class="nxl-link" href="{{ route('slots.list') }}" wire:navigate>List Slots</a></li>
+                                        <li class="nxl-item"><a class="nxl-link" href="{{ route('slots.create') }}" wire:navigate>Create Slot</a></li>
+                                    </ul>
+                                </li>
+                                @endif
                     <li class="nxl-item nxl-hasmenu">
                         <a href="javascript:void(0);" class="nxl-link">
                             <span class="nxl-micon"><i class="feather-book"></i></span>
@@ -28,6 +57,7 @@
                         <ul class="nxl-submenu">
                             <li class="nxl-item"><a class="nxl-link" href="{{ route('public.courses.index') }}" wire:navigate>Browse Courses</a></li>
                             @auth
+
                                 <li class="nxl-item"><a class="nxl-link" href="{{ route('profile') }}" wire:navigate>My Courses</a></li>
                                 @if(auth()->user()->hasAnyRole(['Instructor','Admin','Super Admin']))
                                     <li class="nxl-item"><a class="nxl-link" href="{{ route('courses.index') }}" wire:navigate>Instructor: Manage Courses</a></li>
