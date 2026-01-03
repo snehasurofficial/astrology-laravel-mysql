@@ -74,6 +74,13 @@
                     <label>eCommerce</label>
                 </li>
 
+                <li class="nxl-item ">
+                    <a href="{{route('orders')}}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon"><i class="feather-package"></i></span>
+                        <span class="nxl-mtext">Orders</span><span class="nxl-arrow"></span>
+                    </a>
+                </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
                         <span class="nxl-micon"><i class="feather-shopping-cart"></i></span>

@@ -34,10 +34,10 @@ class Product extends Model implements HasMedia
         return $this->hasMany(ProductVariation::class);
     }
 
-    // public function orderItems()
-    // {
-    //     return $this->hasMany(OrderItems::class);
-    // }
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItems::class);
+    }
 
     public function specifications()
     {
@@ -49,18 +49,13 @@ class Product extends Model implements HasMedia
         return $this->hasMany(ProductVideo::class);
     }
 
-    // public function reviews()
-    // {
-    //     return $this->hasMany(ProductReview::class);
-    // }
+    public function reviews()
+    {
+        return $this->hasMany(ProductReview::class);
+    }
 
-    // public function filterAttributeValues()
-    // {
-    //     return $this->belongsToMany(FilterAttributeValue::class, 'product_filter_attribute_values');
-    // }
-
-    // public function membershipProducts()
-    // {
-    //     return $this->hasMany(MembershipProduct::class,'product_id');
-    // }
+    public function filterAttributeValues()
+    {
+        return $this->belongsToMany(FilterAttributeValue::class, 'product_filter_attribute_values');
+    }
 }

@@ -12,10 +12,27 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('countries', function (Blueprint $table) {
-            $table->id('id');
-            $table->string('country_code', 3)->unique();
-            $table->string('country_name', 100);
-            $table->enum('status', ['Y', 'N'])->default('Y');
+            $table->id();
+            $table->string('name');
+            $table->string('iso3');
+            $table->string('iso2');
+            $table->string('phonecode');
+            $table->string('capital');
+            $table->string('currency');
+            $table->string('currency_symbol');
+            $table->string('tld');
+            $table->string('native')->nullable();
+            $table->string('region');
+            $table->string('subregion');
+            $table->text('timezones');
+            $table->text('translations')->nullable();
+            $table->text('latitude');
+            $table->text('longitude');
+            $table->text('emoji');
+            $table->text('emojiU');
+            $table->boolean('flag')->default(false);
+            $table->text('wikiDataId')->nullable();
+            $table->tinyInteger('is_visible')->default(1);
             $table->timestamps();
         });
     }

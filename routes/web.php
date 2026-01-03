@@ -55,6 +55,7 @@ use App\Livewire\BlogManagement\CategoriesIndex as BlogCategoriesIndex;
 use App\Livewire\BlogManagement\PostsIndex as BlogPostsIndex;
 use App\Livewire\BlogManagement\CreatePost;
 use App\Livewire\BlogManagement\EditPost;
+use App\Livewire\OrderManagement\Orders;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/course-categories', function () {
@@ -206,7 +207,7 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-        Route::prefix('product')->group(function () {
+    Route::prefix('product')->group(function () {
 
         Route::prefix('category')->group(function () {
             Route::get('/', Categories::class)->name('category');
@@ -225,6 +226,9 @@ Route::middleware(['auth'])->group(function () {
 
         
     });
+
+    // Orders 
+    Route::get('/orders', Orders::class)->name('orders');
 });
 
 

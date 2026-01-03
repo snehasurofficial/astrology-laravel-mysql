@@ -40,7 +40,13 @@ class DatabaseSeeder extends Seeder
             CountrySeeder::class,
             MailTemplateSeeder::class,
             PlanSeeder::class,
-            LanguageSeeder::class
+            LanguageSeeder::class,
+            StatesTableSeeder::class,
+            CitiesTableOneSeeder::class,
+            CitiesTableTwoSeeder::class,
+            CitiesTableThreeSeeder::class,
+            CitiesTableFourSeeder::class,
+            CitiesTableFiveSeeder::class,
         ]);
 
     }
