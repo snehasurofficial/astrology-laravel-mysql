@@ -11,6 +11,10 @@ class Enrollment extends Model
 
     protected $fillable = ['user_id', 'course_id', 'status', 'purchased_at'];
 
+    protected $casts = [
+        'purchased_at' => 'datetime',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class);

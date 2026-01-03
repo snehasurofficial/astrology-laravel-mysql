@@ -57,6 +57,9 @@ use App\Livewire\BlogManagement\PostsIndex as BlogPostsIndex;
 use App\Livewire\BlogManagement\CreatePost;
 use App\Livewire\BlogManagement\EditPost;
 use App\Livewire\OrderManagement\Orders;
+use App\Livewire\EnrollmentManagement\EnrollmentList;
+use App\Livewire\EnrollmentManagement\CreateEnrollment;
+use App\Livewire\EnrollmentManagement\EditEnrollment;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/course-categories', function () {
@@ -179,6 +182,13 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{course}/edit', EditCourse::class)->name('courses.edit');
         // Add lesson creation route
         Route::get('/{course}/lessons/create', \App\Livewire\CourseManagement\Lessons\CreateLesson::class)->name('courses.lessons.create');
+    });
+
+    // Enrollment Management
+    Route::prefix('enrollments')->name('enrollments.')->group(function () {
+        Route::get('/', EnrollmentList::class)->name('index');
+        Route::get('/create', CreateEnrollment::class)->name('create');
+        Route::get('/{enrollment}/edit', EditEnrollment::class)->name('edit');
     });
 
     // Public course listing / show (students)
