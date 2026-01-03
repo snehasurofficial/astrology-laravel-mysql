@@ -29,6 +29,11 @@ class Astrologer extends Model implements HasMedia
         return $this->belongsTo(User::class);
     }
 
+    public function bookings()
+    {
+        return $this->hasMany(Booking::class);
+    }
+
     public function languages()
     {
         return $this->belongsToMany(Language::class, 'astrologer_language');

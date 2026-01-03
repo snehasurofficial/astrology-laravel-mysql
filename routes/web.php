@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Dashboard;
 use App\Livewire\AstrologerManagement\CreateAstrologer;
 use App\Livewire\AstrologerManagement\EditAstrologer;
 use App\Livewire\AstrologerManagement\ListAstrologers;
@@ -63,7 +64,7 @@ Route::get('/course-categories', function () {
 })->name('course-categories');
 
 //Route::view('/', 'login');
-Route::view('dashboard', 'dashboard')
+Route::get('dashboard', Dashboard::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 
