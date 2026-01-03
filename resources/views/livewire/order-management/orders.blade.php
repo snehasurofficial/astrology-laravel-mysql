@@ -21,7 +21,7 @@
 
                 <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
                     <!-- Search -->
-                    <input type="text" class="form-control" placeholder="Search customers..."
+                    <input type="text" class="form-control" placeholder="Search Orders..."
                            wire:model.live="search" style="width:220px;">
 
                     <!-- Filters dropdown -->
