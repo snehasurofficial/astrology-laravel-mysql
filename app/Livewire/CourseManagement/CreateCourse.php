@@ -9,11 +9,15 @@ use Livewire\Component;
 class CreateCourse extends Component
 {
     use WithSweetAlert;
+    public $activeTab = 'form';
     public $title = '';
     public $summary = '';
     public $price = 0;
     public $course_category_id = null;
+    public $instructor_ids = [];
+    public $selectedInstructors = [];
     public $categories = [];
+    public $instructors = [];
 
     public $max_students = null;
     public $difficulty_level = '';
@@ -31,16 +35,8 @@ class CreateCourse extends Component
 
     protected $rules = [
         'title' => 'required|string|max:255',
-        'summary' => 'nullable|string',
-        'price' => 'required|numeric|min:0',
         'course_category_id' => 'required|exists:course_categories,id',
-        'max_students' => 'nullable|integer|min:1',
         'difficulty_level' => 'required|string|in:beginner,intermediate,advanced',
-        'enrollment_expiration' => 'nullable|date',
-        'is_public' => 'boolean',
-        'enable_qa' => 'boolean',
-        'total_duration' => 'nullable|string|max:50',
-        'image' => 'nullable|image|max:2048',
     ];
 
     public function save()
@@ -49,41 +45,66 @@ class CreateCourse extends Component
 
         $course = Course::create([
             'title' => $this->title,
-            'summary' => $this->summary,
-            'price' => $this->price,
             'course_category_id' => $this->course_category_id,
-            'slug' => null,
-            'max_students' => $this->max_students,
             'difficulty_level' => $this->difficulty_level,
-            'enrollment_expiration' => $this->enrollment_expiration,
-            'is_public' => $this->is_public,
-            'enable_qa' => $this->enable_qa,
-            'total_duration' => $this->total_duration,
+            'summary' => null,
+            'price' => 0,
+            'slug' => null,
+            'status' => 'draft',
         ]);
 
-        // Handle image upload with Spatie MediaLibrary
-        if ($this->image) {
-            $course->addMedia($this->image->getRealPath())
-                ->usingFileName($this->image->getClientOriginalName())
-                ->toMediaCollection('covers');
+        // Attach instructors via pivot table - auto-assign current user if instructor role
+        if (auth()->user()->hasRole('instructor')) {
+            $course->instructors()->sync([auth()->id()]);
         }
 
-        // Attach instructor via pivot table
-        $course->instructors()->attach(auth()->id());
-
-        $this->toast('Success', 'Course created.', 'success');
-        return redirect()->route('courses.edit', $course);
+        $this->toast('Success', 'Course created successfully.', 'success');
+        return $this->redirect(route('courses.edit', $course), navigate: true);
     }
 
     public function mount()
     {
         $this->categories = \App\Models\CourseCategory::all();
+        $this->instructors = \App\Models\User::whereHas('roles', function($q) {
+            $q->where('name', 'instructor');
+        })->where('status', 'Y')->orderBy('first_name')->get();
+        
+        // Auto-assign if user is instructor
+        if (auth()->user()->hasRole('instructor')) {
+            $this->instructor_ids = [auth()->id()];
+        }
+    }
+
+    public function removeInstructor($instructorId)
+    {
+        $this->instructor_ids = array_values(array_filter($this->instructor_ids, fn($id) => $id != $instructorId));
+        $this->activeTab = 'instructors';
+        $this->toast('Success', 'Instructor removed.', 'success');
+    }
+
+    public function openInstructorModal()
+    {
+        $this->selectedInstructors = $this->instructor_ids;
+    }
+
+    public function addSelectedInstructors()
+    {
+        if (empty($this->selectedInstructors)) {
+            $this->toast('Warning', 'Please select at least one instructor.', 'warning');
+            return;
+        }
+
+        $this->instructor_ids = array_values(array_unique($this->selectedInstructors));
+        $this->activeTab = 'instructors';
+        $this->toast('Success', 'Instructors added successfully.', 'success');
+        $this->dispatch('close-instructor-modal');
     }
 
     public function render()
     {
         return view('livewire.course-management.create-course', [
             'categories' => $this->categories,
+            'instructors' => $this->instructors,
             'difficultyLevels' => $this->difficultyLevels,
         ]);
     }

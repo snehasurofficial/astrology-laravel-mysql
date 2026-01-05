@@ -22,11 +22,11 @@
                 <div class="col-md-6">
                     <input type="text"
                            class="form-control"
-                           wire:model.debounce.300ms="search"
+                           wire:model.live="search"
                            placeholder="Search by course title or instructor">
                 </div>
 
-                <div class="col-md-3 ms-auto text-end">
+                <div class="col-md-5 ms-auto ">
                     <select class="form-select d-inline-block w-auto"
                             wire:model="perPage">
                         <option value="10">10 / page</option>
@@ -82,7 +82,27 @@
 
                                 {{-- Instructor --}}
                                 <td>
-                                    {{ $course->instructor?->name ?? '—' }}
+                                    @if($course->instructors && $course->instructors->count() > 0)
+                                        <div class="d-flex flex-wrap gap-1">
+                                            @foreach($course->instructors->take(3) as $index => $instructor)
+                                                @php
+                                                    $colors = ['primary', 'success', 'info', 'warning', 'danger', 'purple'];
+                                                    $color = $colors[$index % count($colors)];
+                                                @endphp
+                                                <div class="d-flex align-items-center bg-soft-{{ $color }} rounded px-2 py-1" style="border: 1px solid rgba(var(--bs-{{ $color }}-rgb), 0.2);">
+                                                    <div class="avatar-text avatar-sm bg-{{ $color }} text-white me-1" style="width: 20px; height: 20px; font-size: 9px; line-height: 20px; border-radius: 50%; text-align: center; font-weight: 600;">
+                                                        {{ strtoupper(substr($instructor->first_name, 0, 1)) }}{{ strtoupper(substr($instructor->last_name, 0, 1)) }}
+                                                    </div>
+                                                    <small class="text-dark fw-medium">{{ $instructor->first_name }}</small>
+                                                </div>
+                                            @endforeach
+                                            @if($course->instructors->count() > 3)
+                                                <span class="badge bg-gradient-primary">+{{ $course->instructors->count() - 3 }}</span>
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
                                 </td>
 
                                 {{-- Lessons --}}

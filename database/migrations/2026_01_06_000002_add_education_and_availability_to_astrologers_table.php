@@ -1,0 +1,25 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('astrologers', function (Blueprint $table) {
+            $table->json('education')->nullable()->after('online_status');
+            $table->date('availability_date')->nullable()->after('education');
+            $table->time('availability_time_from')->nullable()->after('availability_date');
+            $table->time('availability_time_to')->nullable()->after('availability_time_from');
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('astrologers', function (Blueprint $table) {
+            $table->dropColumn(['education', 'availability_date', 'availability_time_from', 'availability_time_to']);
+        });
+    }
+};

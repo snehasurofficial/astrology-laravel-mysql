@@ -49,4 +49,5 @@ return array(
     'd634523d799d97a8ab4807b650bf5cea' => $vendorDir . '/pestphp/pest-plugin-laravel/src/Autoload.php',
     '377b22b161c09ed6e5152de788ca020a' => $vendorDir . '/spatie/laravel-permission/src/helpers.php',
     '6d35686e6f42db6aaa9254530f9f44f4' => $baseDir . '/app/Helpers/Product.php',
+    '7028e6e44bd5305d1ad9e4dc39a3c871' => $baseDir . '/app/Helpers/Cart_Helper.php',
 );

@@ -143,7 +143,7 @@
                             </div>
                         </div>
                         <img id="course-image-preview" class="img-fluid rounded mb-2 @if(!$course->cover_url) d-none @endif" style="max-height:120px; max-width:100%; object-fit:contain; z-index:1;" src="{{ $course->cover_url ?? '' }}" />
-                        <div class="text-muted position-absolute top-50 start-50 translate-middle w-100" style="pointer-events:none; z-index:3;">
+                        <div id="upload-placeholder" class="text-muted position-absolute top-50 start-50 translate-middle w-100 @if($course->cover_url) d-none @endif" style="pointer-events:none; z-index:3;">
                             <i class="feather-image" style="font-size:2rem;"></i><br>
                             <span>Drag & drop or click to upload</span>
                         </div>
@@ -155,6 +155,7 @@
                             const dropZone = document.getElementById('course-image-dropzone');
                             const fileInput = document.getElementById('course-image-input');
                             const preview = document.getElementById('course-image-preview');
+                            const placeholder = document.getElementById('upload-placeholder');
                             if (!dropZone || !fileInput || !preview) return;
                             dropZone.addEventListener('click', () => fileInput.click());
                             dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
@@ -172,6 +173,7 @@
                                     reader.onload = (ev) => {
                                         preview.src = ev.target.result;
                                         preview.classList.remove('d-none');
+                                        if (placeholder) placeholder.classList.add('d-none');
                                     };
                                     reader.readAsDataURL(fileInput.files[0]);
                                 }
@@ -180,10 +182,34 @@
                         </script>
                     </div>
                     <h6 class="fw-semibold">{{ $course->title }}</h6>
-                    <small class="text-muted d-block mb-2">
-                        {{-- Instructor relationship not defined on Course model --}}
-                        <span class="text-muted">No instructor</span>
-                    </small>
+                    
+                    @if(!empty($instructor_ids))
+                        <div class="mb-3">
+                            <small class="text-muted d-block mb-2">
+                                <i class="feather-users me-1"></i> Instructors ({{ count($instructor_ids) }})
+                            </small>
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach($instructor_ids as $instructorId)
+                                    @php
+                                        $instructor = $instructors->firstWhere('id', $instructorId);
+                                    @endphp
+                                    @if($instructor)
+                                        <div class="d-flex align-items-center bg-light rounded px-2 py-1">
+                                            <div class="avatar-text avatar-sm bg-soft-primary text-primary me-2" style="width: 24px; height: 24px; font-size: 10px; line-height: 24px; border-radius: 50%; text-align: center;">
+                                                {{ strtoupper(substr($instructor->first_name, 0, 1)) }}{{ strtoupper(substr($instructor->last_name, 0, 1)) }}
+                                            </div>
+                                            <small class="text-dark">{{ $instructor->full_name }}</small>
+                                        </div>
+                                    @endif
+                                @endforeach
+                            </div>
+                        </div>
+                    @else
+                        <small class="text-muted d-block mb-3">
+                            <i class="feather-user-x me-1"></i> No instructors assigned
+                        </small>
+                    @endif
+                    
                     <button class="btn btn-outline-primary btn-sm w-100">Quick Preview</button>
                 </div>
             </div>
@@ -198,13 +224,18 @@
                     </div>
 
                     <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Topics</span>
+                        <strong>{{ $course->topics->count() }}</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2">
                         <span class="text-muted">Lessons</span>
                         <strong>{{ $course->lessons->count() }}</strong>
                     </div>
 
                     <div class="d-flex justify-content-between">
                         <span class="text-muted">Status</span>
-                        <span class="badge bg-secondary">{{ ucfirst($course->status) }}</span>
+                        <span class="badge {{ $course->status === 'published' ? 'bg-success' : 'bg-warning' }}">{{ ucfirst($course->status) }}</span>
                     </div>
                 </div>
             </div>
@@ -218,6 +249,9 @@
                     <ul class="nav nav-tabs mb-4" id="editCourseTabs" role="tablist">
                         <li class="nav-item" role="presentation">
                             <button class="nav-link @if($activeTab==='form') active @endif" wire:click="$set('activeTab', 'form')" type="button" role="tab">Course Form</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link @if($activeTab==='instructors') active @endif" wire:click="$set('activeTab', 'instructors')" type="button" role="tab">Instructors</button>
                         </li>
                         <li class="nav-item" role="presentation">
                             <button class="nav-link @if($activeTab==='builder') active @endif" wire:click="$set('activeTab', 'builder')" type="button" role="tab">Course Builder</button>
@@ -255,7 +289,11 @@
                                 <div class="row mb-4">
                                     <label class="col-lg-4 col-form-label fw-semibold">Summary</label>
                                     <div class="col-lg-8">
-                                        <textarea class="form-control" wire:model.defer="summary" rows="4" placeholder="Short description about the course"></textarea>
+                                        <div x-data
+                                            wire:ignore
+                                            x-init="initTinyMCE($wire, 'summary-editor', 'summary')">
+                                            <textarea id="summary-editor">{!! $summary !!}</textarea>
+                                        </div>
                                         @error('summary')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
@@ -297,12 +335,13 @@
                                     </div>
                                 </div>
                                 <div class="row mb-4">
-                                    <label class="col-lg-4 col-form-label fw-semibold">Enrollment Expiration</label>
+                                    <label class="col-lg-4 col-form-label fw-semibold">Enrollment Expiration (Days)</label>
                                     <div class="col-lg-8">
-                                        <input type="date" class="form-control" wire:model.defer="enrollment_expiration">
+                                        <input type="number" min="1" class="form-control" wire:model.defer="enrollment_expiration" placeholder="Number of days">
                                         @error('enrollment_expiration')
                                             <small class="text-danger">{{ $message }}</small>
                                         @enderror
+                                        <small class="text-muted">Number of days after enrollment before access expires (leave empty for no expiration)</small>
                                     </div>
                                 </div>
                                 <div class="row mb-4">
@@ -360,6 +399,112 @@
                                 </div>
                             </form>
                         </div>
+                        
+                        <!-- Instructors Tab -->
+                        <div class="tab-pane fade @if($activeTab==='instructors') show active @endif" id="instructorsTabPane" role="tabpanel">
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="border rounded p-4" style="min-height: 300px; background: #f8f9fa;">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <h6 class="fw-semibold mb-0">Course Instructors</h6>
+                                            <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#editInstructorModal" wire:click="openInstructorModal">
+                                                <i class="feather-user-plus me-2"></i>Add Instructor
+                                            </button>
+                                        </div>
+                                        
+                                        @if(!empty($instructor_ids))
+                                            <div class="row g-3">
+                                                @foreach($instructor_ids as $instructorId)
+                                                    @php
+                                                        $instructor = $instructors->firstWhere('id', $instructorId);
+                                                    @endphp
+                                                    @if($instructor)
+                                                    <div class="col-md-6">
+                                                        <div class="d-flex align-items-center border rounded p-3 bg-white h-100">
+                                                            <div class="avatar-text avatar-lg bg-soft-primary text-primary me-3">
+                                                                {{ strtoupper(substr($instructor->first_name, 0, 1)) }}{{ strtoupper(substr($instructor->last_name, 0, 1)) }}
+                                                            </div>
+                                                            <div class="flex-grow-1">
+                                                                <h6 class="mb-1">{{ $instructor->full_name }}</h6>
+                                                                <small class="text-muted d-block">{{ $instructor->email }}</small>
+                                                                @if($instructor->user_code)
+                                                                <span class="badge bg-soft-primary text-primary mt-1">{{ $instructor->user_code }}</span>
+                                                                @endif
+                                                            </div>
+                                                            <button type="button" class="btn btn-sm btn-outline-danger ms-2" wire:click="removeInstructor({{ $instructorId }})">
+                                                                <i class="feather-x"></i>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    @endif
+                                                @endforeach
+                                            </div>
+                                        @else
+                                            <div class="text-center text-muted py-5">
+                                                <i class="feather-users" style="font-size: 3rem; opacity: 0.3;"></i>
+                                                <p class="mb-0 mt-3">No instructors assigned to this course</p>
+                                                <small class="text-muted">Click "Add Instructor" to assign instructors</small>
+                                            </div>
+                                        @endif
+                                        
+                                        @error('instructor_ids')
+                                            <div class="alert alert-danger mt-3" role="alert">
+                                                {{ $message }}
+                                            </div>
+                                        @enderror
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Add Instructor Modal -->
+                        <div class="modal fade" id="editInstructorModal" tabindex="-1" wire:ignore.self>
+                            <div class="modal-dialog modal-dialog-centered modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Select Instructors</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="list-group">
+                                            @foreach($instructors as $instructor)
+                                                <label class="list-group-item list-group-item-action d-flex align-items-center" style="cursor: pointer;">
+                                                    <input class="form-check-input me-3" type="checkbox" value="{{ $instructor->id }}" 
+                                                           wire:model.defer="selectedInstructors" 
+                                                           id="edit_instructor_{{ $instructor->id }}">
+                                                    <div class="avatar-text avatar-md bg-soft-primary text-primary me-3">
+                                                        {{ strtoupper(substr($instructor->first_name, 0, 1)) }}{{ strtoupper(substr($instructor->last_name, 0, 1)) }}
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <h6 class="mb-0">{{ $instructor->full_name }}</h6>
+                                                        <small class="text-muted">{{ $instructor->email }}</small>
+                                                    </div>
+                                                    @if(in_array($instructor->id, $instructor_ids))
+                                                        <span class="badge bg-success">Already Added</span>
+                                                    @endif
+                                                </label>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                        <button type="button" class="btn btn-primary" wire:click="addSelectedInstructors">
+                                            <i class="feather-plus me-1"></i> Save
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            document.addEventListener('livewire:init', () => {
+                                Livewire.on('close-instructor-modal', () => {
+                                    const modal = bootstrap.Modal.getInstance(document.getElementById('editInstructorModal'));
+                                    if (modal) modal.hide();
+                                });
+                            });
+                        </script>
+                        
                         <div class="tab-pane fade @if($activeTab==='builder') show active @endif" id="builderTabPane" role="tabpanel">
                             <div class="course-builder">
                                 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -549,3 +694,6 @@
 
 
 </script>
+
+{{-- Include TinyMCE helpers --}}
+{!! $this->tinyMceHelpers() !!}

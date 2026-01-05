@@ -98,4 +98,33 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->belongsTo(Country::class, 'country_id');
     }
+
+    /** Instructor-related relationships */
+    
+    /** Check if user is an instructor */
+    public function isInstructor(): bool
+    {
+        return $this->hasRole('instructor');
+    }
+
+    /** Courses taught by this instructor */
+    public function taughtCourses()
+    {
+        return $this->belongsToMany(Course::class, 'course_instructor', 'instructor_id', 'course_id')
+                    ->withTimestamps();
+    }
+
+    /** Enrollments for students */
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
+    /** Courses enrolled (for students) */
+    public function enrolledCourses()
+    {
+        return $this->belongsToMany(Course::class, 'enrollments')
+            ->withPivot('status', 'purchased_at')
+            ->withTimestamps();
+    }
 }

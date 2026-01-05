@@ -27,6 +27,23 @@ class Course extends Model implements HasMedia
         return $this->belongsTo(CourseCategory::class, 'course_category_id');
     }
 
+    public function instructors()
+    {
+        return $this->belongsToMany(User::class, 'course_instructor', 'course_id', 'instructor_id')
+                    ->withTimestamps();
+    }
+
+    public function getPrimaryInstructorAttribute()
+    {
+        // Get the first instructor (primary instructor)
+        return $this->instructors()->first();
+    }
+
+    public function enrollments()
+    {
+        return $this->hasMany(Enrollment::class);
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         $url = $this->getFirstMediaUrl('covers');
@@ -47,12 +64,6 @@ class Course extends Model implements HasMedia
                 $course->slug = $slug;
             }
         });
-    }
-
-
-    public function instructors()
-    {
-        return $this->belongsToMany(User::class, 'course_instructor', 'course_id', 'instructor_id');
     }
 
     public function lessons()

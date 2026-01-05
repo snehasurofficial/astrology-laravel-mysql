@@ -90,6 +90,88 @@
                     </ul>
                 </li>
 
+                {{-- ================= INSTRUCTORS ================= --}}
+                @can('view instructors')
+                <li class="nxl-item nxl-hasmenu">
+                    <a href="javascript:void(0);" class="nxl-link">
+                        <span class="nxl-micon bg-warning bg-opacity-10 rounded p-1">
+                            <i class="feather-users text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Instructors</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                    </a>
+                    <ul class="nxl-submenu">
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('instructors.index') }}" wire:navigate>
+                                <i class="feather-list text-primary me-1"></i> All Instructors
+                            </a>
+                        </li>
+                        @can('create instructors')
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('instructors.create') }}" wire:navigate>
+                                <i class="feather-plus text-success me-1"></i> Add Instructor
+                            </a>
+                        </li>
+                        @endcan
+                    </ul>
+                </li>
+                @endcan
+{{-- ================= ASTROLOGY ================= --}}
+<li class="nxl-item nxl-caption">
+    <label>Astrology Management</label>
+</li>
+
+<li class="nxl-item nxl-hasmenu">
+    <a href="javascript:void(0);" class="nxl-link">
+        <span class="nxl-micon bg-teal bg-opacity-10 rounded p-1">
+            <i class="feather-star text-white"></i>
+        </span>
+        <span class="nxl-mtext">Astrology</span>
+        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+    </a>
+
+    <ul class="nxl-submenu">
+
+        {{-- Astrologers --}}
+        <li class="nxl-item">
+            <a class="nxl-link" href="{{ route('astrologers.list') }}" wire:navigate>
+                <i class="feather-users text-primary me-1"></i> All Astrologers
+            </a>
+        </li>
+
+        <li class="nxl-item">
+            <a class="nxl-link" href="{{ route('astrologers.create') }}" wire:navigate>
+                <i class="feather-user-plus text-success me-1"></i> Add Astrologer
+            </a>
+        </li>
+
+        {{-- Divider --}}
+        <li class="dropdown-divider my-1"></li>
+
+        {{-- Bookings --}}
+        <li class="nxl-item">
+            <a class="nxl-link" href="{{ route('bookings.list') }}" wire:navigate>
+                <i class="feather-calendar text-warning me-1"></i> All Bookings
+            </a>
+        </li>
+
+        {{-- Slots --}}
+        <li class="nxl-item">
+            <a class="nxl-link" href="{{ route('slots.list') }}" wire:navigate>
+                <i class="feather-clock text-info me-1"></i> Slots
+            </a>
+        </li>
+
+        <li class="nxl-item">
+            <a class="nxl-link" href="{{ route('slots.create') }}" wire:navigate>
+                <i class="feather-plus-circle text-success me-1"></i> Create Slot
+            </a>
+        </li>
+
+    </ul>
+</li>
+
+      
                 {{-- ================= ECOMMERCE ================= --}}
                 <li class="nxl-item nxl-caption"><label>eCommerce</label></li>
 

@@ -33,16 +33,7 @@
             <div class="col-lg-8 mx-auto">
 
                 <div class="card shadow-sm border-0">
-                    <div class="card-header bg-white border-bottom">
-                        <h6 class="fw-semibold mb-0">Course Details</h6>
-                        <small class="text-muted">
-                            Provide basic information to create a course
-                        </small>
-                    </div>
-
                     <div class="card-body p-4">
-
-
                         <form wire:submit.prevent="save">
 
                             <!-- Category -->
@@ -78,56 +69,7 @@
                                     @enderror
                                 </div>
                             </div>
-                            <!-- Summary -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Summary
-                                </label>
-                                <div class="col-lg-8">
-                                    <textarea class="form-control"
-                                              wire:model.defer="summary"
-                                              rows="4"
-                                              placeholder="Short description about the course"></textarea>
-                                    @error('summary')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-
-                            <!-- Price -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Price (INR)
-                                </label>
-                                <div class="col-lg-8">
-                                    <div class="input-group">
-                                        <span class="input-group-text">₹</span>
-                                        <input type="number"
-                                               step="0.01"
-                                               class="form-control"
-                                               wire:model.defer="price"
-                                               placeholder="0.00">
-                                    </div>
-                                    @error('price')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Maximum Students -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Maximum Students
-                                </label>
-                                <div class="col-lg-8">
-                                    <input type="number" min="1" class="form-control" wire:model.defer="max_students" placeholder="Unlimited">
-                                    @error('max_students')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
+                            
                             <!-- Difficulty Level -->
                             <div class="row mb-4">
                                 <label class="col-lg-4 col-form-label fw-semibold">
@@ -141,76 +83,6 @@
                                         @endforeach
                                     </select>
                                     @error('difficulty_level')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Enrollment Expiration -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Enrollment Expiration
-                                </label>
-                                <div class="col-lg-8">
-                                    <input type="date" class="form-control" wire:model.defer="enrollment_expiration">
-                                    @error('enrollment_expiration')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Public Course -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Public Course
-                                </label>
-                                <div class="col-lg-8 d-flex align-items-center gap-2">
-                                    <input type="checkbox" wire:model.defer="is_public" id="is_public">
-                                    <label for="is_public" class="mb-0">Visible to everyone</label>
-                                    @error('is_public')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Q&A Enabled -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Q&amp;A Enabled
-                                </label>
-                                <div class="col-lg-8 d-flex align-items-center gap-2">
-                                    <input type="checkbox" wire:model.defer="enable_qa" id="enable_qa">
-                                    <label for="enable_qa" class="mb-0">Allow students to ask questions</label>
-                                    @error('enable_qa')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Total Course Duration -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Total Course Duration
-                                </label>
-                                <div class="col-lg-8">
-                                    <input type="text" class="form-control" wire:model.defer="total_duration" placeholder="e.g. 10h 30m">
-                                    @error('total_duration')
-                                        <small class="text-danger">{{ $message }}</small>
-                                    @enderror
-                                </div>
-                            </div>
-
-                            <!-- Status -->
-                            <div class="row mb-4">
-                                <label class="col-lg-4 col-form-label fw-semibold">
-                                    Status
-                                </label>
-                                <div class="col-lg-8">
-                                    <select class="form-select" wire:model.defer="status">
-                                        <option value="draft">Draft</option>
-                                        <option value="published">Published</option>
-                                    </select>
-                                    @error('status')
                                         <small class="text-danger">{{ $message }}</small>
                                     @enderror
                                 </div>

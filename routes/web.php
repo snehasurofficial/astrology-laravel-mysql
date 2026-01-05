@@ -47,6 +47,10 @@ use App\Livewire\UserManagement\UserCreate;
 use App\Livewire\UserManagement\UserEdit;
 use App\Livewire\UserManagement\Users;
 use App\Livewire\UserManagement\UserShow;
+use App\Livewire\InstructorManagement\Instructors;
+use App\Livewire\InstructorManagement\CreateInstructor;
+use App\Livewire\InstructorManagement\EditInstructor;
+use App\Livewire\InstructorManagement\ShowInstructor;
 use App\Livewire\DonationManagement\CampaignsIndex;
 use App\Livewire\DonationManagement\DonationCreate;
 use App\Livewire\DonationManagement\DonationsIndex;
@@ -157,6 +161,20 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/create', UserCreate::class)->name('user.create');
             Route::get('/{id}', UserShow::class)->name('user.show');
             Route::get('/{id}/edit', UserEdit::class)->name('user.edit');
+        });
+
+    // Instructor Management
+    Route::prefix('instructors')
+        ->middleware(['permission:view instructors'])
+        ->group(function () {
+            Route::get('/', Instructors::class)->name('instructors.index');
+            Route::get('/create', CreateInstructor::class)
+                ->middleware(['permission:create instructors'])
+                ->name('instructors.create');
+            Route::get('/{instructor}', ShowInstructor::class)->name('instructors.show');
+            Route::get('/{instructor}/edit', EditInstructor::class)
+                ->middleware(['permission:edit instructors'])
+                ->name('instructors.edit');
         });
 
 
