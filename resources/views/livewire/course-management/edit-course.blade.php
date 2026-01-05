@@ -135,8 +135,50 @@
 
             <div class="card shadow-sm mb-4">
                 <div class="card-body text-center">
-                    <img src="{{ $course->cover_url ?? 'https://via.placeholder.com/260x140' }}"
-                        class="img-fluid rounded mb-3">
+                    <div id="course-image-dropzone" class="border rounded p-2 mb-3 bg-light position-relative" style="cursor:pointer; min-height: 140px;">
+                        <input type="file" id="course-image-input" class="d-none" accept="image/*" wire:model="cover">
+                        <div class="position-absolute top-50 start-50 translate-middle w-100" style="z-index:2;" wire:loading wire:target="cover">
+                            <div class="placeholder-glow">
+                                <div class="bg-secondary bg-opacity-25 rounded w-100" style="height:120px;"></div>
+                            </div>
+                        </div>
+                        <img id="course-image-preview" class="img-fluid rounded mb-2 @if(!$course->cover_url) d-none @endif" style="max-height:120px; max-width:100%; object-fit:contain; z-index:1;" src="{{ $course->cover_url ?? '' }}" />
+                        <div class="text-muted position-absolute top-50 start-50 translate-middle w-100" style="pointer-events:none; z-index:3;">
+                            <i class="feather-image" style="font-size:2rem;"></i><br>
+                            <span>Drag & drop or click to upload</span>
+                        </div>
+                        @error('cover')
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                        <script>
+                        document.addEventListener('DOMContentLoaded', function() {
+                            const dropZone = document.getElementById('course-image-dropzone');
+                            const fileInput = document.getElementById('course-image-input');
+                            const preview = document.getElementById('course-image-preview');
+                            if (!dropZone || !fileInput || !preview) return;
+                            dropZone.addEventListener('click', () => fileInput.click());
+                            dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+                            dropZone.addEventListener('dragleave', (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+                            dropZone.addEventListener('drop', (e) => {
+                                e.preventDefault(); dropZone.classList.remove('dragover');
+                                if (e.dataTransfer.files.length) {
+                                    fileInput.files = e.dataTransfer.files;
+                                    fileInput.dispatchEvent(new Event('change'));
+                                }
+                            });
+                            fileInput.addEventListener('change', (e) => {
+                                if (fileInput.files && fileInput.files[0]) {
+                                    const reader = new FileReader();
+                                    reader.onload = (ev) => {
+                                        preview.src = ev.target.result;
+                                        preview.classList.remove('d-none');
+                                    };
+                                    reader.readAsDataURL(fileInput.files[0]);
+                                }
+                            });
+                        });
+                        </script>
+                    </div>
                     <h6 class="fw-semibold">{{ $course->title }}</h6>
                     <small class="text-muted d-block mb-2">
                         {{-- Instructor relationship not defined on Course model --}}
@@ -171,17 +213,162 @@
 
         {{-- ================= RIGHT PANEL ================= --}}
         <div class="col-lg-9">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm mb-4">
                 <div class="card-body">
+                    <ul class="nav nav-tabs mb-4" id="editCourseTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link @if($activeTab==='form') active @endif" wire:click="$set('activeTab', 'form')" type="button" role="tab">Course Form</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link @if($activeTab==='builder') active @endif" wire:click="$set('activeTab', 'builder')" type="button" role="tab">Course Builder</button>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="editCourseTabsContent">
+                        <div class="tab-pane fade @if($activeTab==='form') show active @endif" id="formTabPane" role="tabpanel">
 
-                    <div class="course-builder">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 class="fw-bold mb-0">Course Builder</h5>
-                            <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
-                                data-bs-target="#addTopicModal">
-                                <i class="feather-plus me-1"></i> Add Topic
-                            </button>
+
+                            <form wire:submit.prevent="save">
+                                {{-- ...existing form fields (copy from above, unchanged)... --}}
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Category <span class="text-danger">*</span></label>
+                                    <div class="col-lg-8">
+                                        <select class="form-select" wire:model.defer="course_category_id">
+                                            <option value="">Select category</option>
+                                            @foreach($categories as $cat)
+                                                <option value="{{ $cat->id }}">{{ $cat->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('course_category_id')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Title <span class="text-danger">*</span></label>
+                                    <div class="col-lg-8">
+                                        <input type="text" class="form-control" wire:model.defer="title" placeholder="Enter course title">
+                                        @error('title')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Summary</label>
+                                    <div class="col-lg-8">
+                                        <textarea class="form-control" wire:model.defer="summary" rows="4" placeholder="Short description about the course"></textarea>
+                                        @error('summary')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Price (INR)</label>
+                                    <div class="col-lg-8">
+                                        <div class="input-group">
+                                            <span class="input-group-text">₹</span>
+                                            <input type="number" step="0.01" class="form-control" wire:model.defer="price" placeholder="0.00">
+                                        </div>
+                                        @error('price')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Maximum Students</label>
+                                    <div class="col-lg-8">
+                                        <input type="number" min="1" class="form-control" wire:model.defer="max_students" placeholder="Unlimited">
+                                        @error('max_students')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Difficulty Level <span class="text-danger">*</span></label>
+                                    <div class="col-lg-8">
+                                        <select class="form-select" wire:model.defer="difficulty_level">
+                                            <option value="">Select level</option>
+                                            @foreach($difficultyLevels as $key => $label)
+                                                <option value="{{ $key }}">{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @error('difficulty_level')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Enrollment Expiration</label>
+                                    <div class="col-lg-8">
+                                        <input type="date" class="form-control" wire:model.defer="enrollment_expiration">
+                                        @error('enrollment_expiration')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Public Course</label>
+                                    <div class="col-lg-8 d-flex align-items-center gap-2">
+                                        <input type="checkbox" wire:model.defer="is_public" id="is_public">
+                                        <label for="is_public" class="mb-0">Visible to everyone</label>
+                                        @error('is_public')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Q&amp;A Enabled</label>
+                                    <div class="col-lg-8 d-flex align-items-center gap-2">
+                                        <input type="checkbox" wire:model.defer="enable_qa" id="enable_qa">
+                                        <label for="enable_qa" class="mb-0">Allow students to ask questions</label>
+                                        @error('enable_qa')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Total Course Duration</label>
+                                    <div class="col-lg-8">
+                                        <input type="text" class="form-control" wire:model.defer="total_duration" placeholder="e.g. 10h 30m">
+                                        @error('total_duration')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="row mb-4">
+                                    <label class="col-lg-4 col-form-label fw-semibold">Status</label>
+                                    <div class="col-lg-8">
+                                        <select class="form-select" wire:model.defer="status">
+                                            <option value="draft">Draft</option>
+                                            <option value="published">Published</option>
+                                        </select>
+                                        @error('status')
+                                            <small class="text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-end pt-3 border-top gap-2">
+                                    <button type="submit" class="btn btn-primary" wire:loading.attr="disabled">
+                                        <span wire:loading.remove wire:target="save">
+                                            <i class="feather-check me-1"></i>
+                                            Save Changes
+                                        </span>
+                                        <span wire:loading wire:target="save">
+                                            <span class="spinner-border spinner-border-sm me-1"></span>
+                                            Saving...
+                                        </span>
+                                    </button>
+                                </div>
+                            </form>
                         </div>
+                        <div class="tab-pane fade @if($activeTab==='builder') show active @endif" id="builderTabPane" role="tabpanel">
+                            <div class="course-builder">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h5 class="fw-bold mb-0">Course Builder</h5>
+                                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
+                                        data-bs-target="#addTopicModal">
+                                        <i class="feather-plus me-1"></i> Add Topic
+                                    </button>
+                                </div>
                         @foreach ($course->topics as $topic)
                             <div class="topic-card mb-3">
                                 <div class="topic-header" data-bs-toggle="collapse"
@@ -295,6 +482,10 @@
     @endforeach
   </div>
 </div>
+
+@push('scripts')
+<script src="{{ asset('js/course-image-upload.js') }}"></script>
+@endpush
 
 <script>
     document.addEventListener('livewire:init', () => {

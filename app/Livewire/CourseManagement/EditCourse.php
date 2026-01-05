@@ -13,6 +13,7 @@ use Livewire\WithFileUploads;
 
 class EditCourse extends Component
 {
+    public $activeTab = 'form';
     use WithFileUploads, WithSweetAlert;
 
     public $topicToDelete = null;
@@ -54,6 +55,18 @@ class EditCourse extends Component
     public $status;
     public $course_category_id;
     public $categories = [];
+    public $max_students;
+    public $difficulty_level;
+    public $enrollment_expiration;
+    public $is_public;
+    public $enable_qa;
+    public $total_duration;
+
+    public $difficultyLevels = [
+        'beginner' => 'Beginner',
+        'intermediate' => 'Intermediate',
+        'advanced' => 'Advanced',
+    ];
 
     public $lessonToDelete = null;
 
@@ -127,6 +140,12 @@ class EditCourse extends Component
         $this->price = $course->price;
         $this->status = $course->status;
         $this->course_category_id = $course->course_category_id;
+        $this->max_students = $course->max_students;
+        $this->difficulty_level = $course->difficulty_level;
+        $this->enrollment_expiration = $course->enrollment_expiration;
+        $this->is_public = $course->is_public;
+        $this->enable_qa = $course->enable_qa;
+        $this->total_duration = $course->total_duration;
         $this->categories = \App\Models\CourseCategory::all();
     }
 
@@ -171,6 +190,12 @@ class EditCourse extends Component
             'price' => $this->price,
             'status' => $this->status,
             'course_category_id' => $this->course_category_id,
+            'max_students' => $this->max_students,
+            'difficulty_level' => $this->difficulty_level,
+            'enrollment_expiration' => $this->enrollment_expiration,
+            'is_public' => $this->is_public,
+            'enable_qa' => $this->enable_qa,
+            'total_duration' => $this->total_duration,
         ]);
 
         $this->toast('Success', 'Course saved.', 'success');
@@ -180,6 +205,7 @@ class EditCourse extends Component
     {
         return view('livewire.course-management.edit-course', [
             'categories' => $this->categories,
+            'difficultyLevels' => $this->difficultyLevels,
         ]);
     }
 }

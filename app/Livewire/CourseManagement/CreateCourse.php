@@ -22,6 +22,7 @@ class CreateCourse extends Component
     public $enable_qa = false;
     public $total_duration = '';
 
+    public $image;
     public $difficultyLevels = [
         'beginner' => 'Beginner',
         'intermediate' => 'Intermediate',
@@ -39,6 +40,7 @@ class CreateCourse extends Component
         'is_public' => 'boolean',
         'enable_qa' => 'boolean',
         'total_duration' => 'nullable|string|max:50',
+        'image' => 'nullable|image|max:2048',
     ];
 
     public function save()
@@ -58,6 +60,13 @@ class CreateCourse extends Component
             'enable_qa' => $this->enable_qa,
             'total_duration' => $this->total_duration,
         ]);
+
+        // Handle image upload with Spatie MediaLibrary
+        if ($this->image) {
+            $course->addMedia($this->image->getRealPath())
+                ->usingFileName($this->image->getClientOriginalName())
+                ->toMediaCollection('covers');
+        }
 
         // Attach instructor via pivot table
         $course->instructors()->attach(auth()->id());

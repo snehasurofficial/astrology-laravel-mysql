@@ -41,6 +41,8 @@
                     </div>
 
                     <div class="card-body p-4">
+
+
                         <form wire:submit.prevent="save">
 
                             <!-- Category -->
@@ -245,3 +247,7 @@
     </div>
 
 </div>
+
+@push('scripts')
+<script src="{{ asset('js/course-image-upload.js') }}"></script>
+@endpush
