@@ -27,7 +27,7 @@
 			<script src="https:oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
 		<![endif]-->
     <!-- Scripts -->
-    @vite(['resources/js/app.js'])
+    @vite(['resources/js/app.js', 'resources/js/livewire-modals.v3.js'])
     @livewireStyles
 </head>
 
@@ -36,7 +36,7 @@
     <livewire:layout.navigation />
     <livewire:layout.header />
     <main class="nxl-container">
-        @yield('content')
+        {{ $slot }}
         <livewire:layout.footer />
     </main>
 

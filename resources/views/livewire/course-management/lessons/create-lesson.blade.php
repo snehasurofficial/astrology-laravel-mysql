@@ -11,43 +11,40 @@
 
 
         <form id="create-lesson-form-{{ $course->id }}" wire:submit.prevent="save">
+
             <div class="row g-4">
-                {{-- Topic --}}
-                <div class="col-md-6">
-                    <div class="border rounded p-3 h-100">
-                        <label class="form-label fw-semibold">
-                            Topic
-                            <small class="text-muted">(optional)</small>
-                        </label>
-
-
-                        <select class="form-select mb-3" wire:model="topic_id">
-                            <option value="">Select existing topic</option>
-                            @foreach ($topics as $topic)
-                                <option value="{{ $topic->id }}">{{ $topic->title }}</option>
-                            @endforeach
-                        </select>
-                        @error('topic_id')
-                            <small class="text-danger">{{ $message }}</small>
-                        @enderror
-
-                        <div class="border-top pt-3">
+                @if(isset($topic) && $topic)
+                    <input type="hidden" wire:model="topic_id" value="{{ $topic->id }}" />
+                @else
+                    {{-- Topic Selection/Creation UI for global add lesson only --}}
+                    <div class="col-md-6">
+                        <div class="border rounded p-3 h-100">
                             <label class="form-label fw-semibold">
-                                Or create new topic
+                                Topic
+                                <small class="text-muted">(optional)</small>
                             </label>
-
-
-                            <input type="text" class="form-control mb-2" wire:model.defer="new_topic_title"
-                                placeholder="New topic title">
-                            @error('new_topic_title')
+                            <select class="form-select mb-3" wire:model="topic_id">
+                                <option value="">Select existing topic</option>
+                                @foreach ($topics as $topic)
+                                    <option value="{{ $topic->id }}">{{ $topic->title }}</option>
+                                @endforeach
+                            </select>
+                            @error('topic_id')
                                 <small class="text-danger">{{ $message }}</small>
                             @enderror
-
-                            <textarea class="form-control" rows="2" wire:model.defer="new_topic_description"
-                                placeholder="Topic description (optional)"></textarea>
+                            <div class="border-top pt-3">
+                                <label class="form-label fw-semibold">
+                                    Or create new topic
+                                </label>
+                                <input type="text" class="form-control mb-2" wire:model.defer="new_topic_title" placeholder="New topic title">
+                                @error('new_topic_title')
+                                    <small class="text-danger">{{ $message }}</small>
+                                @enderror
+                                <textarea class="form-control" rows="2" wire:model.defer="new_topic_description" placeholder="Topic description (optional)"></textarea>
+                            </div>
                         </div>
                     </div>
-                </div>
+                @endif
 
                 {{-- Lesson Title --}}
                 <div class="col-md-6">

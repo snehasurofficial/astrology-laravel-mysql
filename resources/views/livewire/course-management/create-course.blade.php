@@ -76,7 +76,6 @@
                                     @enderror
                                 </div>
                             </div>
-
                             <!-- Summary -->
                             <div class="row mb-4">
                                 <label class="col-lg-4 col-form-label fw-semibold">
@@ -93,6 +92,7 @@
                                 </div>
                             </div>
 
+
                             <!-- Price -->
                             <div class="row mb-4">
                                 <label class="col-lg-4 col-form-label fw-semibold">
@@ -108,6 +108,91 @@
                                                placeholder="0.00">
                                     </div>
                                     @error('price')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Maximum Students -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Maximum Students
+                                </label>
+                                <div class="col-lg-8">
+                                    <input type="number" min="1" class="form-control" wire:model.defer="max_students" placeholder="Unlimited">
+                                    @error('max_students')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Difficulty Level -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Difficulty Level <span class="text-danger">*</span>
+                                </label>
+                                <div class="col-lg-8">
+                                    <select class="form-select" wire:model.defer="difficulty_level">
+                                        <option value="">Select level</option>
+                                        @foreach($difficultyLevels as $key => $label)
+                                            <option value="{{ $key }}">{{ $label }}</option>
+                                        @endforeach
+                                    </select>
+                                    @error('difficulty_level')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Enrollment Expiration -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Enrollment Expiration
+                                </label>
+                                <div class="col-lg-8">
+                                    <input type="date" class="form-control" wire:model.defer="enrollment_expiration">
+                                    @error('enrollment_expiration')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Public Course -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Public Course
+                                </label>
+                                <div class="col-lg-8 d-flex align-items-center gap-2">
+                                    <input type="checkbox" wire:model.defer="is_public" id="is_public">
+                                    <label for="is_public" class="mb-0">Visible to everyone</label>
+                                    @error('is_public')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Q&A Enabled -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Q&amp;A Enabled
+                                </label>
+                                <div class="col-lg-8 d-flex align-items-center gap-2">
+                                    <input type="checkbox" wire:model.defer="enable_qa" id="enable_qa">
+                                    <label for="enable_qa" class="mb-0">Allow students to ask questions</label>
+                                    @error('enable_qa')
+                                        <small class="text-danger">{{ $message }}</small>
+                                    @enderror
+                                </div>
+                            </div>
+
+                            <!-- Total Course Duration -->
+                            <div class="row mb-4">
+                                <label class="col-lg-4 col-form-label fw-semibold">
+                                    Total Course Duration
+                                </label>
+                                <div class="col-lg-8">
+                                    <input type="text" class="form-control" wire:model.defer="total_duration" placeholder="e.g. 10h 30m">
+                                    @error('total_duration')
                                         <small class="text-danger">{{ $message }}</small>
                                     @enderror
                                 </div>

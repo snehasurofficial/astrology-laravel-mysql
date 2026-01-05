@@ -9,6 +9,7 @@ class CourseCategory extends Model
     protected $fillable = [
         'name',
         'description',
+        'slug',
     ];
 
     public function courses()

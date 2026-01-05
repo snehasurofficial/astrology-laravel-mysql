@@ -3,13 +3,48 @@
 namespace App\Livewire\CourseManagement;
 
 use App\Models\Course;
+use App\Models\Lesson;
+use App\Models\Topic;
 use App\Traits\WithSweetAlert;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+
 
 class EditCourse extends Component
 {
     use WithFileUploads, WithSweetAlert;
+
+    public $topicToDelete = null;
+
+    // public function confirmDeleteTopic($topicId)
+    // {
+    //     $this->topicToDelete = $topicId;
+    //     $this->dispatch('topic-delete-confirm', ['topicId' => $topicId]);
+    // }
+
+
+
+    #[On('deleteTopicConfirmed')]
+    public function deleteTopicConfirmed(int $id)
+    {
+        $topic = Topic::find($id);
+
+        if (! $topic) {
+            return $this->toast('Error', 'Topic not found.', 'error');
+        }
+
+        if ($topic->lessons()->count() > 0) {
+            return $this->toast(
+                'Cannot Delete',
+                'This topic contains lessons. Please delete lessons first.',
+                'error'
+            );
+        }
+        $topic->delete();
+        $this->toast('Deleted!', 'Topic deleted successfully.', 'success');
+        $this->dispatch('topic-updated');
+    }
 
     public Course $course;
 
@@ -20,13 +55,47 @@ class EditCourse extends Component
     public $course_category_id;
     public $categories = [];
 
-    // UI state for tabbed layout
-    public $activeTab = 'details';
+    public $lessonToDelete = null;
+
+    // public function confirmDeleteLesson($lessonId)
+    // {
+    //     $this->lessonToDelete = $lessonId;
+    //     $this->dispatch('lesson-delete-confirm', ['lessonId' => $lessonId]);
+    // }
+
+    #[On('deleteLessonConfirmed')]
+    public function deleteLessonConfirmed(int $id)
+    {
+        $lesson = Lesson::find($id);
+
+        if (! $lesson) {
+            return $this->toast('Error', 'Lesson not found.', 'error');
+        }
+
+        $lesson->delete();
+
+        $this->toast('Deleted!', 'Lesson deleted successfully.', 'success');
+
+        // refresh UI
+        $this->dispatch('lesson-updated');
+    }
+
+
 
     // cover upload
     public $cover;
 
-    protected $listeners = ['openPublishModal' => 'openPublishModal', 'openPreviewModal' => 'openPreviewModal'];
+    protected $listeners = [
+        'openPublishModal' => 'openPublishModal',
+        'openPreviewModal' => 'openPreviewModal',
+        'topic-added' => '$refresh',
+        'topic-updated' => '$refresh',
+        'lesson-added' => '$refresh',
+        'lesson-updated' => '$refresh',
+        'lessons-reordered' => '$refresh',
+        'lesson-delete-confirmed' => '$refresh',
+        'deleteTopicConfirmed',
+    ];
 
     public function openPublishModal($courseId)
     {
@@ -61,10 +130,7 @@ class EditCourse extends Component
         $this->categories = \App\Models\CourseCategory::all();
     }
 
-    public function setTab(string $tab)
-    {
-        $this->activeTab = $tab;
-    }
+
 
     public function updatedCover()
     {

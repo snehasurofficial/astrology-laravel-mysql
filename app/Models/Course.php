@@ -14,7 +14,6 @@ class Course extends Model implements HasMedia
     use HasFactory, InteractsWithMedia;
 
     protected $fillable = [
-        'instructor_id',
         'title',
         'summary',
         'price',
@@ -50,9 +49,10 @@ class Course extends Model implements HasMedia
         });
     }
 
-    public function instructor()
+
+    public function instructors()
     {
-        return $this->belongsTo(User::class, 'instructor_id');
+        return $this->belongsToMany(User::class, 'course_instructor', 'course_id', 'instructor_id');
     }
 
     public function lessons()

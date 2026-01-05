@@ -3,10 +3,15 @@
 namespace App\Livewire\CourseManagement\Lessons;
 
 use App\Models\Lesson;
+
+
+use App\Traits\WithSweetAlert;
 use Livewire\Component;
 
 class EditLesson extends Component
 {
+    use WithSweetAlert;
+
     public Lesson $lesson;
 
     public $title;
@@ -44,7 +49,13 @@ class EditLesson extends Component
             'vimeo_id' => $this->vimeo_id,
         ]);
 
-        session()->flash('success', 'Lesson updated.');
+        $this->dispatch('lesson-updated');
+        $this->dispatch(
+            'close-modal',
+            modalId: 'editLessonModal-' . $this->lesson->id
+        );
+        $this->toast('Success', 'Lesson updated. successfully!', 'success');
+
     }
 
     public function render()

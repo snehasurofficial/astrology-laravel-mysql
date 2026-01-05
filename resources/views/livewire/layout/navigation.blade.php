@@ -1,22 +1,25 @@
 <nav class="nxl-navigation">
     <div class="navbar-wrapper">
+
+        {{-- LOGO --}}
         <div class="m-header">
             <a href="{{ route('dashboard') }}" class="b-brand">
-                <img src="assets/images/logo-full.png" alt="" class="logo logo-lg" />
-                <img src="assets/images/logo-abbr.png" alt="" class="logo logo-sm" />
+                <img src="assets/images/logo-full.png" class="logo logo-lg" />
+                <img src="assets/images/logo-abbr.png" class="logo logo-sm" />
             </a>
         </div>
 
         <div class="navbar-content">
             <ul class="nxl-navbar">
 
-                {{-- ================= DASHBOARD ================= --}}
-                <li class="nxl-item nxl-caption">
-                    <label>Main</label>
-                </li>
+                {{-- ================= MAIN ================= --}}
+                <li class="nxl-item nxl-caption"><label>Main</label></li>
+
                 <li class="nxl-item">
                     <a href="{{ route('dashboard') }}" class="nxl-link" wire:navigate>
-                        <span class="nxl-micon"><i class="feather-airplay"></i></span>
+                        <span class="nxl-micon bg-primary bg-opacity-10 rounded p-1">
+                            <i class="feather-airplay text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Dashboard</span>
                     </a>
                 </li>
@@ -28,40 +31,43 @@
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-book"></i></span>
+                        <span class="nxl-micon bg-indigo bg-opacity-10 rounded p-1">
+                            <i class="feather-book text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Courses</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
+
                     <ul class="nxl-submenu">
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ route('public.courses.index') }}" wire:navigate>
-                                Browse Courses
-
-                
+                                <i class="feather-search text-info me-1"></i> Browse Courses
                             </a>
                         </li>
 
                         @auth
                             <li class="nxl-item">
                                 <a class="nxl-link" href="{{ route('profile') }}" wire:navigate>
-                                    My Courses
+                                    <i class="feather-user text-success me-1"></i> My Courses
                                 </a>
                             </li>
 
                             @if(auth()->user()->hasAnyRole(['Instructor','Admin','Super Admin']))
                                 <li class="nxl-item">
                                     <a class="nxl-link" href="{{ route('courses.index') }}" wire:navigate>
-                                        Manage Courses
+                                        <i class="feather-settings text-warning me-1"></i> Manage Courses
                                     </a>
                                 </li>
+
                                 <li class="nxl-item">
                                     <a class="nxl-link" href="{{ route('courses.create') }}" wire:navigate>
-                                        Create Course
+                                        <i class="feather-plus-circle text-primary me-1"></i> Create Course
                                     </a>
                                 </li>
+
                                 <li class="nxl-item">
-                                    <a class="nxl-link" href="{{ route('course-categories') }}" wire:navigate>
-                                        Course Categories
+                                    <a class="nxl-link" href="{{ route('course.categories') }}" wire:navigate>
+                                        <i class="feather-tag text-secondary me-1"></i> Course Categories
                                     </a>
                                 </li>
                             @endif
@@ -69,168 +75,107 @@
                     </ul>
                 </li>
 
+                {{-- ================= ENROLLMENTS ================= --}}
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-users"></i></span>
+                        <span class="nxl-micon bg-success bg-opacity-10 rounded p-1">
+                            <i class="feather-users text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Enrollments</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
-                        <li class="nxl-item">
-                            <a class="nxl-link" href="{{ route('enrollments.index') }}" wire:navigate>
-                                All Enrollments
-                            </a>
-                        </li>
-                        <li class="nxl-item">
-                            <a class="nxl-link" href="{{ route('enrollments.create') }}" wire:navigate>
-                                Add Enrollment
-                            </a>
-                        </li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('enrollments.index') }}" wire:navigate><i class="feather-list text-primary me-1"></i> All Enrollments</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('enrollments.create') }}" wire:navigate><i class="feather-plus text-success me-1"></i> Add Enrollment</a></li>
                     </ul>
                 </li>
 
-                {{-- ================= E-COMMERCE ================= --}}
-                <li class="nxl-item nxl-caption">
-                    <label>eCommerce</label>
-                </li>
+                {{-- ================= ECOMMERCE ================= --}}
+                <li class="nxl-item nxl-caption"><label>eCommerce</label></li>
 
-                <li class="nxl-item ">
-                    <a href="{{route('orders')}}" class="nxl-link" wire:navigate>
-                        <span class="nxl-micon"><i class="feather-package"></i></span>
-                        <span class="nxl-mtext">Orders</span><span class="nxl-arrow"></span>
+                <li class="nxl-item">
+                    <a href="{{ route('orders') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-warning bg-opacity-10 rounded p-1">
+                            <i class="feather-package text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Orders</span>
                     </a>
                 </li>
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-shopping-cart"></i></span>
+                        <span class="nxl-micon bg-success bg-opacity-10 rounded p-1">
+                            <i class="feather-shopping-cart text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Product Management</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('category') }}" wire:navigate>Categories</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('brand') }}" wire:navigate>Brands</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('product') }}" wire:navigate>Products</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.create') }}" wire:navigate>Filter Attributes</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('category') }}" wire:navigate><i class="feather-layers text-primary me-1"></i> Categories</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('brand') }}" wire:navigate><i class="feather-award text-warning me-1"></i> Brands</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('product') }}" wire:navigate><i class="feather-box text-success me-1"></i> Products</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.create') }}" wire:navigate><i class="feather-filter text-info me-1"></i> Filter Attributes</a></li>
                     </ul>
                 </li>
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-alert-circle"></i></span>
+                        <span class="nxl-micon bg-danger bg-opacity-10 rounded p-1">
+                            <i class="feather-alert-circle text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Invoices</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('invoice.list') }}" wire:navigate>All Invoices</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('invoice.create') }}">Create Invoice</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('invoice.list') }}" wire:navigate><i class="feather-file-text text-primary me-1"></i> All Invoices</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('invoice.create') }}"><i class="feather-plus text-success me-1"></i> Create Invoice</a></li>
                     </ul>
                 </li>
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-tag"></i></span>
+                        <span class="nxl-micon bg-primary bg-opacity-10 rounded p-1">
+                            <i class="feather-tag text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Coupons</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('coupons.index') }}" wire:navigate>All Coupons</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('coupons.create') }}" wire:navigate>Create Coupon</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('coupons.index') }}" wire:navigate><i class="feather-list text-primary me-1"></i> All Coupons</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('coupons.create') }}" wire:navigate><i class="feather-plus text-success me-1"></i> Create Coupon</a></li>
                     </ul>
                 </li>
 
-                {{-- ================= ASTROLOGER CONSULTANCY ================= --}}
-                @if(auth()->user()->hasAnyRole(['Admin','Super Admin']))
-                    <li class="nxl-item nxl-caption">
-                        <label>Astrologer Consultancy</label>
-                    </li>
+                {{-- ================= DONATION ================= --}}
+                <li class="nxl-item nxl-caption"><label>Donation Management</label></li>
 
-                    <li class="nxl-item nxl-hasmenu">
-                        <a href="javascript:void(0);" class="nxl-link">
-                            <span class="nxl-micon"><i class="feather-users"></i></span>
-                            <span class="nxl-mtext">Astrologers</span>
-                            <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('astrologers.list') }}" wire:navigate>List Astrologers</a></li>
-                        </ul>
-                    </li>
-
-                    <li class="nxl-item nxl-hasmenu">
-                        <a href="javascript:void(0);" class="nxl-link">
-                            <span class="nxl-micon"><i class="feather-calendar"></i></span>
-                            <span class="nxl-mtext">Bookings</span>
-                            <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('bookings.list') }}" wire:navigate>List Bookings</a></li>
-                        </ul>
-                    </li>
-
-                    <li class="nxl-item nxl-hasmenu">
-                        <a href="javascript:void(0);" class="nxl-link">
-                            <span class="nxl-micon"><i class="feather-clock"></i></span>
-                            <span class="nxl-mtext">Slots</span>
-                            <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
-                        </a>
-                        <ul class="nxl-submenu">
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('slots.list') }}" wire:navigate>List Slots</a></li>
-                            <li class="nxl-item"><a class="nxl-link" href="{{ route('slots.create') }}" wire:navigate>Create Slot</a></li>
-                        </ul>
-                    </li>
-                @endif
-{{-- ================= DONATION MANAGEMENT ================= --}}
-<li class="nxl-item nxl-caption">
-    <label>Donation Management</label>
-</li>
-
-<li class="nxl-item nxl-hasmenu">
-    <a href="javascript:void(0);" class="nxl-link">
-        <span class="nxl-micon"><i class="feather-heart"></i></span>
-        <span class="nxl-mtext">Donations</span>
-        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
-    </a>
-    <ul class="nxl-submenu">
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('donations.index') }}" wire:navigate>
-                All Donations
-            </a>
-        </li>
-
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('donations.create') }}" wire:navigate>
-                Add Donation
-            </a>
-        </li>
-
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('donors.index') }}" wire:navigate>
-                Donors
-            </a>
-        </li>
-
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('donation-campaigns.index') }}" wire:navigate>
-                Campaigns
-            </a>
-        </li>
-
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('donation-reports') }}" wire:navigate>
-                Reports
-            </a>
-        </li>
-    </ul>
-</li>
-
-                {{-- ================= CMS / ADMIN ================= --}}
-                <li class="nxl-item nxl-caption">
-                    <label>CMS & Administration</label>
-                </li>
-<li class="nxl-item nxl-hasmenu">
+                <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-edit"></i></span>
-                        <span class="nxl-mtext">Blog</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                        <span class="nxl-micon bg-danger bg-opacity-10 rounded p-1">
+                            <i class="feather-heart text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Donations</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                    </a>
+                    <ul class="nxl-submenu">
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('donations.index') }}" wire:navigate>All Donations</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('donations.create') }}" wire:navigate>Add Donation</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('donors.index') }}" wire:navigate>Donors</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('donation-campaigns.index') }}" wire:navigate>Campaigns</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('donation-reports') }}" wire:navigate>Reports</a></li>
+                    </ul>
+                </li>
+
+                {{-- ================= CMS & ADMIN ================= --}}
+                <li class="nxl-item nxl-caption"><label>CMS & Administration</label></li>
+
+                <li class="nxl-item nxl-hasmenu">
+                    <a href="javascript:void(0);" class="nxl-link">
+                        <span class="nxl-micon bg-info bg-opacity-10 rounded p-1">
+                            <i class="feather-edit text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Blog</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('blog.posts.index') }}" wire:navigate>All Posts</a></li>
@@ -238,9 +183,12 @@
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('blog.categories.index') }}" wire:navigate>Categories</a></li>
                     </ul>
                 </li>
+
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-users"></i></span>
+                        <span class="nxl-micon bg-secondary bg-opacity-10 rounded p-1">
+                            <i class="feather-users text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Users & Accounts</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
@@ -253,7 +201,9 @@
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-at-sign"></i></span>
+                        <span class="nxl-micon bg-warning bg-opacity-10 rounded p-1">
+                            <i class="feather-at-sign text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Email Templates</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
@@ -265,7 +215,9 @@
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon"><i class="feather-settings"></i></span>
+                        <span class="nxl-micon bg-dark bg-opacity-10 rounded p-1">
+                            <i class="feather-settings text-white"></i>
+                        </span>
                         <span class="nxl-mtext">Settings</span>
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>

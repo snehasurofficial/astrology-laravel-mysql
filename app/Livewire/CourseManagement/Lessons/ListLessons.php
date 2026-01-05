@@ -27,6 +27,7 @@ class ListLessons extends Component
 
     #[On('lessons-reordered')]
     #[On('lesson-added')]
+    #[On('topic-added')]
     public function refreshList()
     {
         $this->course->refresh();

@@ -56,15 +56,16 @@ use App\Livewire\BlogManagement\CategoriesIndex as BlogCategoriesIndex;
 use App\Livewire\BlogManagement\PostsIndex as BlogPostsIndex;
 use App\Livewire\BlogManagement\CreatePost;
 use App\Livewire\BlogManagement\EditPost;
+use App\Livewire\CourseCategoryManagement\ListCategories;
 use App\Livewire\OrderManagement\Orders;
 use App\Livewire\EnrollmentManagement\EnrollmentList;
 use App\Livewire\EnrollmentManagement\CreateEnrollment;
 use App\Livewire\EnrollmentManagement\EditEnrollment;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/course-categories', function () {
-    return view('pages.course-categories');
-})->name('course-categories');
+// Route::get('/course-categories', function () {
+//     return view('pages.course-categories');
+// })->name('course-categories');
 
 //Route::view('/', 'login');
 Route::get('dashboard', Dashboard::class)
@@ -124,7 +125,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/posts/{post}/edit', EditPost::class)
             ->where('post', '[0-9]+')
             ->name('posts.edit');
-        
+
     Route::get('/categories', BlogCategoriesIndex::class)
         ->name('categories.index');
 });
@@ -202,7 +203,7 @@ Route::middleware(['auth'])->group(function () {
         ->name('instructor.courses.lessons.reorder')
         ->middleware(['auth', 'role:Instructor|Admin|Super Admin']);
 
-
+    Route::get('/course-categories', ListCategories::class)->name('course.categories');
     // Admin routes for astrologer management
     Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
     Route::get('/astrologers/create', CreateAstrologer::class)->name('astrologers.create');
@@ -235,10 +236,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{id}', ProductShow::class)->name('product.show');
         Route::get('/{id}/edit', ProductEdit::class)->name('product.edit');
 
-        
+
     });
 
-    // Orders 
+    // Orders
     Route::get('/orders', Orders::class)->name('orders');
 });
 

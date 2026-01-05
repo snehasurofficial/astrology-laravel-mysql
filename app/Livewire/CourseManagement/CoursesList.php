@@ -22,7 +22,7 @@ class CoursesList extends Component
             $query->where('title', 'like', "%{$this->search}%");
         }
 
-        $courses = $query->with('instructor')->latest()->paginate(10);
+        $courses = $query->with('instructors')->latest()->paginate(10);
 
         return view('livewire.course-management.courses-list', compact('courses'));
     }

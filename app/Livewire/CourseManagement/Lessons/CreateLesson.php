@@ -14,6 +14,7 @@ class CreateLesson extends Component
 {
     use WithSweetAlert;
     public Course $course;
+    public $topic = null; // Accepts a Topic model or null
 
     public $title = '';
     public $type = 'vimeo';
@@ -40,9 +41,13 @@ class CreateLesson extends Component
         return $rules;
     }
 
-    public function mount(Course $course)
+    public function mount(Course $course, $topic = null)
     {
         $this->course = $course;
+        if ($topic) {
+            $this->topic = $topic;
+            $this->topic_id = $topic->id;
+        }
     }
 
     // No vimeo upload events needed
@@ -105,6 +110,11 @@ class CreateLesson extends Component
             $this->toast('Success', 'Lesson added successfully!', 'success');
             $this->dispatch('lessons-reordered');
             $this->dispatch('lesson-added', ['message' => 'Lesson added.']);
+            $this->dispatch(
+                'close-modal',
+                modalId: 'addLessonModal-' . ($this->topic?->id ?? $topicId)
+            );
+
         } catch (Throwable $e) {
             logger()->error('Failed to create lesson', [
                 'course_id' => $this->course->id,
@@ -125,6 +135,9 @@ class CreateLesson extends Component
     public function render()
     {
         $topics = $this->course->topics;
-        return view('livewire.course-management.lessons.create-lesson', compact('topics'));
+        return view('livewire.course-management.lessons.create-lesson', [
+            'topics' => $topics,
+            'topic' => $this->topic,
+        ]);
     }
 }
