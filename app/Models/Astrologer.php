@@ -18,9 +18,6 @@ class Astrologer extends Model implements HasMedia
         'kyc_status',
         'online_status',
         'education',
-        'availability_date',
-        'availability_time_from',
-        'availability_time_to',
         'aadhar_number',
         'pan_number',
     ];
@@ -28,6 +25,11 @@ class Astrologer extends Model implements HasMedia
     protected $casts = [
         'education' => 'array',
     ];
+
+    public function availabilities()
+    {
+        return $this->hasMany(AstrologerAvailability::class);
+    }
 
     public function registerMediaCollections(): void
     {

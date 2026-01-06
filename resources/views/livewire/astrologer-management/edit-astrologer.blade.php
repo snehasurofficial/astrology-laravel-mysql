@@ -30,46 +30,46 @@
                         <div class="card-header bg-white">
                             <ul class="nav nav-tabs nav-tabs-custom border-0" role="tablist">
                                 <li class="nav-item" role="presentation">
-                                    <a class="nav-link" 
+                                    <a class="nav-link"
                                        :class="{ 'active': activeTab === 'account-tab' }"
                                        @click.prevent="activeTab = 'account-tab'"
-                                       href="#account-tab" 
+                                       href="#account-tab"
                                        role="tab">
                                         <i class="feather-user me-2"></i>Account Details
                                     </a>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <a class="nav-link" 
+                                    <a class="nav-link"
                                        :class="{ 'active': activeTab === 'profile-tab' }"
                                        @click.prevent="activeTab = 'profile-tab'"
-                                       href="#profile-tab" 
+                                       href="#profile-tab"
                                        role="tab">
                                         <i class="feather-briefcase me-2"></i>Profile Details
                                     </a>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <a class="nav-link" 
+                                    <a class="nav-link"
                                        :class="{ 'active': activeTab === 'skills-tab' }"
                                        @click.prevent="activeTab = 'skills-tab'"
-                                       href="#skills-tab" 
+                                       href="#skills-tab"
                                        role="tab">
                                         <i class="feather-award me-2"></i>Skills & Education
                                     </a>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <a class="nav-link" 
+                                    <a class="nav-link"
                                        :class="{ 'active': activeTab === 'kyc-tab' }"
                                        @click.prevent="activeTab = 'kyc-tab'"
-                                       href="#kyc-tab" 
+                                       href="#kyc-tab"
                                        role="tab">
                                         <i class="feather-shield me-2"></i>KYC Verification
                                     </a>
                                 </li>
                                 <li class="nav-item" role="presentation">
-                                    <a class="nav-link" 
+                                    <a class="nav-link"
                                        :class="{ 'active': activeTab === 'photo-tab' }"
                                        @click.prevent="activeTab = 'photo-tab'"
-                                       href="#photo-tab" 
+                                       href="#photo-tab"
                                        role="tab">
                                         <i class="feather-image me-2"></i>Profile Photo
                                     </a>
@@ -138,11 +138,11 @@
                                                 <div class="d-flex flex-wrap gap-1">
                                                     @foreach($languageOptions as $language)
                                                         <label class="language-chip" style="cursor: pointer;">
-                                                            <input type="checkbox" 
-                                                                   wire:model.defer="languages" 
-                                                                   value="{{ $language->id }}" 
+                                                            <input type="checkbox"
+                                                                   wire:model.defer="languages"
+                                                                   value="{{ $language->id }}"
                                                                    class="d-none language-checkbox">
-                                                            <span class="badge language-badge" 
+                                                            <span class="badge language-badge"
                                                                   style="font-size: 0.75rem; padding: 0.35rem 0.65rem; transition: all 0.2s ease;">
                                                                 <i class="feather-check" style="font-size: 0.7rem; margin-right: 0.2rem; display: none;"></i>
                                                                 {{ $language->name }}
@@ -154,23 +154,90 @@
                                             @error('languages') <small class="text-danger d-block mt-1">{{ $message }}</small> @enderror
                                         </div>
 
-                                        <div class="col-md-6">
-                                            <label class="form-label">Availability Date</label>
-                                            <input type="date" class="form-control" wire:model.defer="availability_date">
-                                            @error('availability_date') <small class="text-danger">{{ $message }}</small> @enderror
-                                        </div>
 
-                                        <div class="col-md-3">
-                                            <label class="form-label">Available From</label>
-                                            <input type="time" class="form-control" wire:model.defer="availability_time_from">
-                                            @error('availability_time_from') <small class="text-danger">{{ $message }}</small> @enderror
-                                        </div>
+                                  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+            <h6 class="mb-0 fw-semibold">
+                <i class="feather-clock me-1"></i> Availability
+            </h6>
 
-                                        <div class="col-md-3">
-                                            <label class="form-label">Available To</label>
-                                            <input type="time" class="form-control" wire:model.defer="availability_time_to">
-                                            @error('availability_time_to') <small class="text-danger">{{ $message }}</small> @enderror
-                                        </div>
+            <button type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    wire:click="addAvailabilityRow">
+                <i class="feather-plus"></i> Add Day
+            </button>
+        </div>
+
+        <div class="card-body">
+
+            @foreach($availabilities as $index => $row)
+                <div class="row g-2 align-items-end mb-3 border rounded p-2 bg-light"
+                     wire:key="availability-row-{{ $index }}">
+                    
+                    {{-- Slot List --}}
+                    @if(!empty($row['slots']))
+                        <div class="col-12 mt-2">
+                            <div class="d-flex flex-wrap gap-2">
+                                @foreach($row['slots'] as $sIndex => $slot)
+                                    <span class="badge bg-secondary d-flex align-items-center gap-2">
+                                        {{ $slot['from'] }} – {{ $slot['to'] }}
+                                        <i class="feather-x cursor-pointer"
+                                           wire:click="removeSlot({{ $index }}, {{ $sIndex }})"></i>
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">Day</label>
+                        <select class="form-select form-select-sm"
+                                wire:model.defer="availabilities.{{ $index }}.day">
+                            <option value="">Select Day</option>
+                            @foreach(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] as $day)
+                                <option value="{{ $day }}">{{ $day }}</option>
+                            @endforeach
+                        </select>
+                        @error("availabilities.$index.day")
+                            <small class="text-danger">{{ $message }}</small>
+                        @enderror
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">From</label>
+                        <input type="time"
+                               class="form-control form-control-sm"
+                               wire:model.defer="availabilities.{{ $index }}.from">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold small">To</label>
+                        <input type="time"
+                               class="form-control form-control-sm"
+                               wire:model.defer="availabilities.{{ $index }}.to">
+                    </div>
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="button"
+                                class="btn btn-sm btn-outline-success w-100"
+                                wire:click="addSlot({{ $index }})">
+                            <i class="feather-plus"></i> Slot
+                        </button>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-danger"
+                                wire:click="removeAvailabilityRow({{ $index }})">
+                            <i class="feather-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            @endforeach
+            @if(empty($availabilities))
+                <div class="text-muted small text-center py-3">
+                    No availability added yet.
+                </div>
+            @endif
+
+        </div>
+    </div>
+</div>
+
 
                                         <div class="col-md-3">
                                             <label class="form-label">KYC Status</label>
@@ -205,11 +272,11 @@
                                                 <div class="d-flex flex-wrap gap-1">
                                                     @foreach($skillOptions as $skill)
                                                         <label class="skill-chip" style="cursor: pointer;">
-                                                            <input type="checkbox" 
-                                                                   wire:model.defer="skills" 
-                                                                   value="{{ $skill->id }}" 
+                                                            <input type="checkbox"
+                                                                   wire:model.defer="skills"
+                                                                   value="{{ $skill->id }}"
                                                                    class="d-none skill-checkbox">
-                                                            <span class="badge skill-badge" 
+                                                            <span class="badge skill-badge"
                                                                   style="font-size: 0.75rem; padding: 0.35rem 0.65rem; transition: all 0.2s ease;">
                                                                 <i class="feather-check" style="font-size: 0.7rem; margin-right: 0.2rem; display: none;"></i>
                                                                 {{ $skill->name }}
@@ -283,12 +350,12 @@
                                                             <!-- Document Upload -->
                                                             <div class="col-md-2">
                                                                 <label class="form-label small text-muted">Certificate</label>
-                                                                
+
                                                                 <!-- Show existing document if available -->
                                                                 @if(isset($edu['document']) && is_string($edu['document']) && $edu['document'])
                                                                     <div class="mb-2">
-                                                                        <a href="{{ $edu['document'] }}" 
-                                                                           target="_blank" 
+                                                                        <a href="{{ $edu['document'] }}"
+                                                                           target="_blank"
                                                                            class="btn btn-sm btn-success w-100 d-flex align-items-center justify-content-center gap-1">
                                                                             <i class="feather-file" style="font-size: 0.875rem;"></i>
                                                                             <span class="small">View</span>
@@ -296,7 +363,7 @@
                                                                         <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">Current file</small>
                                                                     </div>
                                                                 @endif
-                                                                
+
                                                                 <div x-data="{ fileName: '' }" class="position-relative">
                                                                     <input type="file"
                                                                         class="d-none"
@@ -362,12 +429,12 @@
                                                     <h6 class="mb-3">
                                                         <i class="feather-credit-card text-primary me-2"></i>Aadhar Card
                                                     </h6>
-                                                    
+
                                                     <div class="mb-3">
                                                         <label class="form-label">Aadhar Number</label>
-                                                        <input type="text" 
-                                                               class="form-control" 
-                                                               wire:model.defer="aadhar_number" 
+                                                        <input type="text"
+                                                               class="form-control"
+                                                               wire:model.defer="aadhar_number"
                                                                placeholder="Enter 12 digit Aadhar number"
                                                                maxlength="12"
                                                                pattern="[0-9]{12}">
@@ -376,11 +443,11 @@
 
                                                     <div class="mb-3">
                                                         <label class="form-label">Aadhar Document</label>
-                                                        
+
                                                         @if($existingAadharDocUrl)
                                                         <div class="mb-2">
-                                                            <a href="{{ $existingAadharDocUrl }}" 
-                                                               target="_blank" 
+                                                            <a href="{{ $existingAadharDocUrl }}"
+                                                               target="_blank"
                                                                class="btn btn-sm btn-success">
                                                                 <i class="feather-file-text me-1"></i> View Current Document
                                                             </a>
@@ -388,14 +455,14 @@
                                                         @endif
 
                                                         <div x-data="{ fileName: '' }">
-                                                            <input type="file" 
-                                                                   class="d-none" 
+                                                            <input type="file"
+                                                                   class="d-none"
                                                                    x-ref="aadharInput"
                                                                    wire:model="aadhar_document"
                                                                    accept=".pdf,.jpg,.jpeg,.png"
                                                                    @change="fileName = $event.target.files[0]?.name || ''">
 
-                                                            <button type="button" 
+                                                            <button type="button"
                                                                     class="btn btn-outline-primary w-100"
                                                                     :class="{ 'btn-outline-success': fileName }"
                                                                     @click="$refs.aadharInput.click()">
@@ -403,8 +470,8 @@
                                                                 <span x-text="fileName ? 'File Selected' : (@if($existingAadharDocUrl) 'Replace Document' @else 'Upload Document' @endif)"></span>
                                                             </button>
 
-                                                            <small x-show="fileName" 
-                                                                   x-text="fileName" 
+                                                            <small x-show="fileName"
+                                                                   x-text="fileName"
                                                                    class="text-success d-block mt-2"
                                                                    :title="fileName"></small>
                                                         </div>
@@ -421,12 +488,12 @@
                                                     <h6 class="mb-3">
                                                         <i class="feather-credit-card text-primary me-2"></i>PAN Card
                                                     </h6>
-                                                    
+
                                                     <div class="mb-3">
                                                         <label class="form-label">PAN Number</label>
-                                                        <input type="text" 
-                                                               class="form-control text-uppercase" 
-                                                               wire:model.defer="pan_number" 
+                                                        <input type="text"
+                                                               class="form-control text-uppercase"
+                                                               wire:model.defer="pan_number"
                                                                placeholder="Enter 10 character PAN"
                                                                maxlength="10"
                                                                pattern="[A-Z]{5}[0-9]{4}[A-Z]{1}">
@@ -435,11 +502,11 @@
 
                                                     <div class="mb-3">
                                                         <label class="form-label">PAN Document</label>
-                                                        
+
                                                         @if($existingPanDocUrl)
                                                         <div class="mb-2">
-                                                            <a href="{{ $existingPanDocUrl }}" 
-                                                               target="_blank" 
+                                                            <a href="{{ $existingPanDocUrl }}"
+                                                               target="_blank"
                                                                class="btn btn-sm btn-success">
                                                                 <i class="feather-file-text me-1"></i> View Current Document
                                                             </a>
@@ -447,14 +514,14 @@
                                                         @endif
 
                                                         <div x-data="{ fileName: '' }">
-                                                            <input type="file" 
-                                                                   class="d-none" 
+                                                            <input type="file"
+                                                                   class="d-none"
                                                                    x-ref="panInput"
                                                                    wire:model="pan_document"
                                                                    accept=".pdf,.jpg,.jpeg,.png"
                                                                    @change="fileName = $event.target.files[0]?.name || ''">
 
-                                                            <button type="button" 
+                                                            <button type="button"
                                                                     class="btn btn-outline-primary w-100"
                                                                     :class="{ 'btn-outline-success': fileName }"
                                                                     @click="$refs.panInput.click()">
@@ -462,8 +529,8 @@
                                                                 <span x-text="fileName ? 'File Selected' : (@if($existingPanDocUrl) 'Replace Document' @else 'Upload Document' @endif)"></span>
                                                             </button>
 
-                                                            <small x-show="fileName" 
-                                                                   x-text="fileName" 
+                                                            <small x-show="fileName"
+                                                                   x-text="fileName"
                                                                    class="text-success d-block mt-2"
                                                                    :title="fileName"></small>
                                                         </div>
@@ -485,8 +552,8 @@
                                     @if($existingPhotoUrl)
                                         <div class="text-center mb-4">
                                             <div class="fw-semibold mb-2">Current Photo</div>
-                                            <img src="{{ $existingPhotoUrl }}" 
-                                                 alt="Current Photo" 
+                                            <img src="{{ $existingPhotoUrl }}"
+                                                 alt="Current Photo"
                                                  class="img-fluid rounded-3"
                                                  style="max-height:220px">
                                         </div>
@@ -532,11 +599,11 @@
                                 <a href="{{ route('astrologers.list') }}" class="btn btn-light" wire:navigate>
                                     Cancel
                                 </a>
-                                
+
                                 <div class="d-flex gap-2">
                                     <!-- Previous Button -->
-                                    <button type="button" 
-                                            class="btn btn-secondary" 
+                                    <button type="button"
+                                            class="btn btn-secondary"
                                             x-show="activeTab === 'profile-tab' || activeTab === 'skills-tab' || activeTab === 'kyc-tab' || activeTab === 'photo-tab'"
                                             @click="
                                                 if (activeTab === 'profile-tab') activeTab = 'account-tab';
@@ -546,10 +613,10 @@
                                             ">
                                         <i class="feather-arrow-left me-2"></i>Previous
                                     </button>
-                                    
+
                                     <!-- Save Button for Account Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'account-tab'"
                                             wire:click="saveTab('account-tab')"
                                             wire:loading.attr="disabled">
@@ -558,8 +625,8 @@
                                     </button>
 
                                     <!-- Next Button for Account Tab -->
-                                    <button type="button" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="button"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'account-tab'"
                                             wire:click="validateAndNext('account-tab')"
                                             x-on:move-to-tab.window="activeTab = $event.detail"
@@ -569,8 +636,8 @@
                                     </button>
 
                                     <!-- Save Button for Profile Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'profile-tab'"
                                             wire:click="saveTab('profile-tab')"
                                             wire:loading.attr="disabled">
@@ -579,8 +646,8 @@
                                     </button>
 
                                     <!-- Next Button for Profile Tab -->
-                                    <button type="button" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="button"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'profile-tab'"
                                             wire:click="validateAndNext('profile-tab')"
                                             x-on:move-to-tab.window="activeTab = $event.detail"
@@ -590,8 +657,8 @@
                                     </button>
 
                                     <!-- Save Button for Skills Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'skills-tab'"
                                             wire:click="saveTab('skills-tab')"
                                             wire:loading.attr="disabled">
@@ -600,8 +667,8 @@
                                     </button>
 
                                     <!-- Next Button for Skills Tab -->
-                                    <button type="button" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="button"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'skills-tab'"
                                             wire:click="validateAndNext('skills-tab')"
                                             x-on:move-to-tab.window="activeTab = $event.detail"
@@ -611,8 +678,8 @@
                                     </button>
 
                                     <!-- Save Button for Skills Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'skills-tab'"
                                             wire:click="saveTab('skills-tab')"
                                             wire:loading.attr="disabled">
@@ -621,8 +688,8 @@
                                     </button>
 
                                     <!-- Next Button for Skills Tab -->
-                                    <button type="button" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="button"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'skills-tab'"
                                             wire:click="validateAndNext('skills-tab')"
                                             x-on:move-to-tab.window="activeTab = $event.detail"
@@ -632,8 +699,8 @@
                                     </button>
 
                                     <!-- Save Button for KYC Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'kyc-tab'"
                                             wire:click="saveTab('kyc-tab')"
                                             wire:loading.attr="disabled">
@@ -642,8 +709,8 @@
                                     </button>
 
                                     <!-- Next Button for KYC Tab -->
-                                    <button type="button" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="button"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'kyc-tab'"
                                             wire:click="validateAndNext('kyc-tab')"
                                             x-on:move-to-tab.window="activeTab = $event.detail"
@@ -653,18 +720,18 @@
                                     </button>
 
                                     <!-- Save Button for Photo Tab -->
-                                    <button type="button" 
-                                            class="btn btn-success" 
+                                    <button type="button"
+                                            class="btn btn-success"
                                             x-show="activeTab === 'photo-tab'"
                                             wire:click="saveTab('photo-tab')"
                                             wire:loading.attr="disabled">
                                         <span wire:loading.remove wire:target="saveTab"><i class="feather-save me-2"></i>Save Photo</span>
                                         <span wire:loading wire:target="saveTab"><span class="spinner-border spinner-border-sm me-1"></span>Saving...</span>
                                     </button>
-                                    
+
                                     <!-- Save All & Exit Button for Photo Tab -->
-                                    <button type="submit" 
-                                            class="btn btn-primary px-4" 
+                                    <button type="submit"
+                                            class="btn btn-primary px-4"
                                             x-show="activeTab === 'photo-tab'"
                                             wire:loading.attr="disabled">
                                         <span wire:loading.remove wire:target="save"><i class="feather-check me-2"></i>Save All & Exit</span>
