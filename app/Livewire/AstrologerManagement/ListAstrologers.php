@@ -80,15 +80,51 @@ class ListAstrologers extends Component
         $this->online_status = 'offline';
     }
 
+    public function confirmDelete($astrologerId): void
+    {
+        $this->js("
+            Swal.fire({
+                title: 'Are you sure?',
+                text: 'This astrologer and all related data will be permanently deleted!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#3085d6',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    \$wire.delete({$astrologerId});
+                }
+            });
+        ");
+    }
+
+    public function delete($astrologerId): void
+    {
+        try {
+            $astrologer = Astrologer::findOrFail($astrologerId);
+            $astrologer->delete();
+            
+            $this->toast('Deleted!', 'Astrologer deleted successfully.', 'success');
+            $this->resetPage();
+        } catch (\Exception $e) {
+            $this->toast('Error', 'Failed to delete astrologer.', 'error');
+        }
+    }
+
     public function render()
     {
-        $query = Astrologer::with('languages');
+        $query = Astrologer::with(['languages', 'skills']);
 
         if ($this->search) {
             $query->where(function ($q) {
                 $q->where('name', 'like', "%{$this->search}%")
                   ->orWhereHas('languages', function($langQuery) {
                       $langQuery->where('name', 'like', "%{$this->search}%");
+                  })
+                  ->orWhereHas('skills', function($skillQuery) {
+                      $skillQuery->where('name', 'like', "%{$this->search}%");
                   });
             });
         }

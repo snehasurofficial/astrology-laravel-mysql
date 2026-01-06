@@ -26,10 +26,7 @@
                                     <span class="nav-link {{ $currentStep == 1 ? 'active' : '' }}">Profile</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 2 ? 'active' : '' }}">Contact</span>
-                                </li>
-                                <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 3 ? 'active' : '' }}">Work & Password</span>
+                                    <span class="nav-link {{ $currentStep == 2 ? 'active' : '' }}">Contact & Password</span>
                                 </li>
                             </ul>
                         </div>
@@ -53,13 +50,6 @@
                                             <div class="col-lg-8">
                                                 <input type="text" wire:model="last_name" class="form-control">
                                                 @error('last_name') <small class="text-danger">{{ $message }}</small> @enderror
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">User Name</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="username" class="form-control" readonly>
                                             </div>
                                         </div>
 
@@ -94,7 +84,7 @@
                                 </div>
                             @endif
 
-                            {{-- STEP 2: Contact --}}
+                            {{-- STEP 2: Contact & Password --}}
                             @if ($currentStep == 2)
                                 <div class="tab-pane fade show active">
                                     <div class="card-body">
@@ -103,13 +93,6 @@
                                             <div class="col-lg-8">
                                                 <input type="email" wire:model="email" class="form-control">
                                                 @error('email') <small class="text-danger">{{ $message }}</small> @enderror
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Corporate Email</label>
-                                            <div class="col-lg-8">
-                                                <input type="email" wire:model="corp_email" class="form-control">
                                             </div>
                                         </div>
 
@@ -155,7 +138,7 @@
                                                 <select wire:model="country_id" class="form-control">
                                                     <option value="">-- Select --</option>
                                                     @foreach($countries as $country)
-                                                        <option value="{{ $country->id }}">{{ $country->country_name }}</option>
+                                                        <option value="{{ $country->id }}">{{ $country->name }}</option>
                                                     @endforeach
                                                 </select>
                                             </div>
@@ -165,34 +148,6 @@
                                             <label class="col-lg-4 col-form-label">Pincode</label>
                                             <div class="col-lg-8">
                                                 <input type="text" wire:model="pincode" class="form-control">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-
-                            {{-- STEP 3: Work & Password --}}
-                            @if ($currentStep == 3)
-                                <div class="tab-pane fade show active">
-                                    <div class="card-body">
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Designation</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="designation" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Department</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="department" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Date of Joining</label>
-                                            <div class="col-lg-8">
-                                                <input type="date" wire:model="date_of_joining" class="form-control">
                                             </div>
                                         </div>
 

@@ -15,12 +15,11 @@ class CreateInstructor extends Component
 
     /** Step Control */
     public $currentStep = 1;
-    public $totalSteps = 4;
+    public $totalSteps = 3;
 
     /** Profile */
     public $first_name;
     public $last_name;
-    public $username;
     public $dob;
     public $education;
     public $skill;
@@ -29,7 +28,6 @@ class CreateInstructor extends Component
 
     /** Contact */
     public $email;
-    public $corp_email;
     public $mobile_no;
     public $alt_ph;
     public $address;
@@ -39,9 +37,6 @@ class CreateInstructor extends Component
     public $pincode;
 
     /** Work */
-    public $department = 'Education';
-    public $designation = 'Instructor';
-    public $date_of_joining;
     public $status = 'Y';
 
     /** Password */
@@ -53,35 +48,7 @@ class CreateInstructor extends Component
 
     public function mount()
     {
-        $this->countries = Country::orderBy('country_name')->get();
-        $this->date_of_joining = now()->format('Y-m-d');
-    }
-
-    /** Auto Username */
-    public function updatedFirstName()
-    {
-        $this->generateUsername();
-    }
-
-    public function updatedLastName()
-    {
-        $this->generateUsername();
-    }
-
-    private function generateUsername()
-    {
-        if (!$this->first_name) return;
-
-        $base = strtolower($this->first_name . ($this->last_name ? '.' . $this->last_name : ''));
-        $username = $base;
-        $i = 1;
-
-        while (User::where('user_name', $username)->exists()) {
-            $username = $base . $i;
-            $i++;
-        }
-
-        $this->username = $username;
+        $this->countries = Country::orderBy('name')->get();
     }
 
     /** Step Validation */
@@ -105,11 +72,6 @@ class CreateInstructor extends Component
                 'pincode' => 'nullable|string',
             ],
             3 => [
-                'designation' => 'nullable|string',
-                'department' => 'nullable|string',
-                'date_of_joining' => 'nullable|date',
-            ],
-            4 => [
                 'password' => 'required|min:8|confirmed',
             ],
         };
@@ -140,13 +102,21 @@ class CreateInstructor extends Component
         $nextId = $lastUser ? $lastUser->id + 1 : 1;
         $userCode = 'INST' . str_pad($nextId, 4, '0', STR_PAD_LEFT);
 
+        // Auto-generate username
+        $base = strtolower($this->first_name . ($this->last_name ? '.' . $this->last_name : ''));
+        $username = $base;
+        $i = 1;
+        while (User::where('user_name', $username)->exists()) {
+            $username = $base . $i;
+            $i++;
+        }
+
         $userData = [
             'user_code' => $userCode,
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
-            'user_name' => $this->username,
+            'user_name' => $username,
             'email' => $this->email,
-            'corp_email' => $this->corp_email,
             'mobile_no' => $this->mobile_no,
             'alt_ph' => $this->alt_ph,
             'dob' => $this->dob,
@@ -158,9 +128,6 @@ class CreateInstructor extends Component
             'state' => $this->state,
             'country_id' => $this->country_id,
             'pincode' => $this->pincode,
-            'designation' => $this->designation,
-            'department' => $this->department,
-            'date_of_joining' => $this->date_of_joining,
             'status' => $this->status,
             'password' => Hash::make($this->password),
         ];

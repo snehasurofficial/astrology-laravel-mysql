@@ -4,6 +4,7 @@ use App\Livewire\Dashboard;
 use App\Livewire\AstrologerManagement\CreateAstrologer;
 use App\Livewire\AstrologerManagement\EditAstrologer;
 use App\Livewire\AstrologerManagement\ListAstrologers;
+use App\Livewire\AstrologerManagement\ShowAstrologer;
 use App\Livewire\BookingManagement\ListBookings;
 use App\Livewire\BookingManagement\ViewBooking;
 use App\Livewire\CouponManagement\CouponsCreate;
@@ -225,7 +226,8 @@ Route::middleware(['auth'])->group(function () {
     // Admin routes for astrologer management
     Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
     Route::get('/astrologers/create', CreateAstrologer::class)->name('astrologers.create');
-    Route::get('/astrologers/{id}/edit', EditAstrologer::class)->name('astrologers.edit');
+    Route::get('/astrologers/{astrologer}', ShowAstrologer::class)->name('astrologers.show');
+    Route::get('/astrologers/{astrologer}/edit', EditAstrologer::class)->name('astrologers.edit');
 
     // Admin routes for booking and slot management
     Route::get('/bookings', ListBookings::class)->name('bookings.list');

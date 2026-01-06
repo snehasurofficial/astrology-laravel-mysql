@@ -7,11 +7,19 @@ use Livewire\WithFileUploads;
 use App\Models\Astrologer;
 use App\Models\Language;
 use App\Models\Skill;
+use App\Models\AstrologerAvailability;
 use App\Traits\WithSweetAlert;
+use Illuminate\Support\Facades\Log;
 
 class EditAstrologer extends Component
 {
     use WithSweetAlert, WithFileUploads;
+
+    /* =========================
+       STEP MANAGEMENT
+    ==========================*/
+    public int $currentStep = 1;
+    public int $totalSteps = 5;
 
     /* =========================
        CORE MODEL
@@ -19,7 +27,7 @@ class EditAstrologer extends Component
     public Astrologer $astrologer;
 
     /* =========================
-       ACCOUNT TAB
+       ACCOUNT TAB (STEP 1)
     ==========================*/
     public $first_name = '';
     public $last_name = '';
@@ -27,7 +35,7 @@ class EditAstrologer extends Component
     public $mobile_no = '';
 
     /* =========================
-       PROFILE TAB
+       PROFILE TAB (STEP 2)
     ==========================*/
     public $experience = 0;
     public $rate = 0;
@@ -42,13 +50,13 @@ class EditAstrologer extends Component
 
 
     /* =========================
-       SKILLS TAB
+       SKILLS TAB (STEP 3)
     ==========================*/
     public $skills = [];
     public $education = [];
 
     /* =========================
-       KYC TAB
+       KYC TAB (STEP 4)
     ==========================*/
     public $aadhar_number;
     public $pan_number;
@@ -67,25 +75,30 @@ class EditAstrologer extends Component
     /* =========================
        MOUNT
     ==========================*/
-    public function mount(Astrologer $astrologer)
+    public function mount($astrologer)
     {
+        // Handle both ID and model
+        if (is_numeric($astrologer)) {
+            $astrologer = Astrologer::findOrFail($astrologer);
+        }
+        
         $this->astrologer = $astrologer;
 
         if ($astrologer->user) {
-            $this->first_name = $astrologer->user->first_name;
-            $this->last_name  = $astrologer->user->last_name;
-            $this->email      = $astrologer->user->email;
-            $this->mobile_no  = $astrologer->user->mobile_no;
+            $this->first_name = $astrologer->user->first_name ?? '';
+            $this->last_name  = $astrologer->user->last_name ?? '';
+            $this->email      = $astrologer->user->email ?? '';
+            $this->mobile_no  = $astrologer->user->mobile_no ?? '';
         }
 
-        $this->experience = $astrologer->experience;
-        $this->rate = $astrologer->rate;
+        $this->experience = $astrologer->experience ?? 0;
+        $this->rate = $astrologer->rate ?? 0;
         $this->languages = $astrologer->languages()->pluck('languages.id')->toArray();
         $this->skills = $astrologer->skills()->pluck('skills.id')->toArray();
         $this->education = $astrologer->education ?? [];
 
-        $this->kyc_status = $astrologer->kyc_status;
-        $this->online_status = $astrologer->online_status;
+        $this->kyc_status = $astrologer->kyc_status ?? 'pending';
+        $this->online_status = $astrologer->online_status ?? 'offline';
 
         $this->aadhar_number = $astrologer->aadhar_number;
         $this->pan_number = $astrologer->pan_number;
@@ -95,14 +108,28 @@ class EditAstrologer extends Component
         $this->existingPanDocUrl = $astrologer->getFirstMediaUrl('pan_document');
 
         // Load availabilities from mapping table
-        $this->availabilities = $astrologer->availabilities()->get()->map(function($item) {
-            return [
+        $dbAvailabilities = $astrologer->availabilities()->get();
+        
+        // Group by day to create slots
+        $grouped = [];
+        foreach ($dbAvailabilities as $item) {
+            if (!isset($grouped[$item->day])) {
+                $grouped[$item->day] = [
+                    'id' => null,
+                    'day' => $item->day,
+                    'from' => null,
+                    'to' => null,
+                    'slots' => [],
+                ];
+            }
+            $grouped[$item->day]['slots'][] = [
                 'id' => $item->id,
-                'day' => $item->day,
                 'from' => $item->from_time,
                 'to' => $item->to_time,
             ];
-        })->toArray();
+        }
+        
+        $this->availabilities = array_values($grouped);
     }
 
     /* =========================
@@ -115,60 +142,77 @@ class EditAstrologer extends Component
             'day' => '',
             'from' => null,
             'to' => null,
+            'slots' => [],
         ];
     }
 
     public function removeAvailabilityRow($index)
     {
         $row = $this->availabilities[$index];
-        if (!empty($row['id'])) {
-            \App\Models\AstrologerAvailability::find($row['id'])?->delete();
+        
+        // Delete all slots for this day from database
+        if (!empty($row['slots'])) {
+            foreach ($row['slots'] as $slot) {
+                if (!empty($slot['id'])) {
+                    AstrologerAvailability::find($slot['id'])?->delete();
+                }
+            }
         }
+        
         unset($this->availabilities[$index]);
         $this->availabilities = array_values($this->availabilities);
+        
+        $this->toast('Success', 'Availability removed', 'success');
     }
 
     public function addSlot($rowIndex)
     {
-        $row = $this->availabilities[$rowIndex];
-
-        if ($row['from'] && $row['to']) {
-            $this->availabilities[$rowIndex]['slots'][] = [
-                'from' => $row['from'],
-                'to'   => $row['to'],
-            ];
-
-            $this->availabilities[$rowIndex]['from'] = null;
-            $this->availabilities[$rowIndex]['to'] = null;
+        if (!isset($this->availabilities[$rowIndex])) {
+            return;
         }
+
+        $row = $this->availabilities[$rowIndex];
+        
+        // Validate that day, from, and to are filled
+        if (empty($row['day']) || empty($row['from']) || empty($row['to'])) {
+            $this->toast('Error', 'Please fill day, from time and to time before adding a slot', 'error');
+            return;
+        }
+
+        // Initialize slots array if not exists
+        if (!isset($this->availabilities[$rowIndex]['slots'])) {
+            $this->availabilities[$rowIndex]['slots'] = [];
+        }
+
+        // Add the slot
+        $this->availabilities[$rowIndex]['slots'][] = [
+            'id' => null,
+            'from' => $row['from'],
+            'to' => $row['to'],
+        ];
+
+        // Clear the from/to fields for next slot entry
+        $this->availabilities[$rowIndex]['from'] = null;
+        $this->availabilities[$rowIndex]['to'] = null;
+
+        $this->toast('Success', 'Slot added successfully', 'success');
     }
 
     public function removeSlot($rowIndex, $slotIndex)
     {
-        unset($this->availabilities[$rowIndex]['slots'][$slotIndex]);
-        $this->availabilities[$rowIndex]['slots'] =
-            array_values($this->availabilities[$rowIndex]['slots']);
-    }
-
-    /* =========================
-       SYNC AVAILABILITY → DB
-    ==========================*/
-    protected function syncAvailabilities()
-    {
-        $days = [];
-        $slots = [];
-
-        foreach ($this->availabilities as $row) {
-            if (!empty($row['day'])) {
-                $days[] = $row['day'];
-                $slots[$row['day']] = [
-                    'list' => $row['slots'] ?? [],
-                ];
+        if (isset($this->availabilities[$rowIndex]['slots'][$slotIndex])) {
+            $slot = $this->availabilities[$rowIndex]['slots'][$slotIndex];
+            
+            // Delete from database if it has an ID
+            if (!empty($slot['id'])) {
+                AstrologerAvailability::find($slot['id'])?->delete();
             }
+            
+            unset($this->availabilities[$rowIndex]['slots'][$slotIndex]);
+            $this->availabilities[$rowIndex]['slots'] = array_values($this->availabilities[$rowIndex]['slots']);
+            
+            $this->toast('Success', 'Slot removed', 'success');
         }
-
-        $this->availability_days = $days;
-        $this->availability_slots = $slots;
     }
 
     /* =========================
@@ -184,6 +228,61 @@ class EditAstrologer extends Component
             'photo-tab'   => $this->savePhoto(),
             default       => null,
         };
+    }
+
+    /* =========================
+       LEGACY SAVE METHOD (for cached browser components)
+       This is a temporary workaround - will be removed once browser caches are cleared
+    ==========================*/
+    public function save()
+    {
+        // Default to saving the photo tab (last tab with "Save All & Exit")
+        $this->savePhoto();
+    }
+
+    /* =========================
+       VALIDATE AND MOVE TO NEXT TAB
+    ==========================*/
+    public function validateAndNext(string $currentTab)
+    {
+        // Map tab names to step numbers for backward compatibility with blade
+        $stepMap = [
+            'account-tab' => 1,
+            'profile-tab' => 2,
+            'skills-tab' => 3,
+            'kyc-tab' => 4,
+            'photo-tab' => 5,
+        ];
+
+        $currentStepNum = $stepMap[$currentTab] ?? $this->currentStep;
+
+        if ($currentStepNum < $this->totalSteps) {
+            $this->currentStep = $currentStepNum + 1;
+        }
+    }
+
+    /* =========================
+       STEP NAVIGATION METHODS
+    ==========================*/
+    public function nextStep(): void
+    {
+        if ($this->currentStep < $this->totalSteps) {
+            $this->currentStep++;
+        }
+    }
+
+    public function prevStep(): void
+    {
+        if ($this->currentStep > 1) {
+            $this->currentStep--;
+        }
+    }
+
+    public function goToStep(int $step): void
+    {
+        if ($step >= 1 && $step <= $this->totalSteps) {
+            $this->currentStep = $step;
+        }
     }
 
     /* =========================
@@ -228,24 +327,28 @@ class EditAstrologer extends Component
             'online_status' => $data['online_status'],
         ]);
 
-        // Save availabilities
+        // Save availabilities with slots
         foreach ($this->availabilities as $row) {
-            if (!empty($row['day']) && !empty($row['from']) && !empty($row['to'])) {
-                if (!empty($row['id'])) {
-                    $availability = \App\Models\AstrologerAvailability::find($row['id']);
-                    if ($availability) {
-                        $availability->update([
+            if (!empty($row['day']) && !empty($row['slots'])) {
+                foreach ($row['slots'] as $slot) {
+                    if (!empty($slot['id'])) {
+                        // Update existing slot
+                        $availability = AstrologerAvailability::find($slot['id']);
+                        if ($availability) {
+                            $availability->update([
+                                'day' => $row['day'],
+                                'from_time' => $slot['from'],
+                                'to_time' => $slot['to'],
+                            ]);
+                        }
+                    } else {
+                        // Create new slot
+                        $this->astrologer->availabilities()->create([
                             'day' => $row['day'],
-                            'from_time' => $row['from'],
-                            'to_time' => $row['to'],
+                            'from_time' => $slot['from'],
+                            'to_time' => $slot['to'],
                         ]);
                     }
-                } else {
-                    $this->astrologer->availabilities()->create([
-                        'day' => $row['day'],
-                        'from_time' => $row['from'],
-                        'to_time' => $row['to'],
-                    ]);
                 }
             }
         }

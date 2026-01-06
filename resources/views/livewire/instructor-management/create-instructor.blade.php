@@ -29,10 +29,7 @@
                                     <span class="nav-link {{ $currentStep == 2 ? 'active' : '' }}">Contact</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 3 ? 'active' : '' }}">Work Info</span>
-                                </li>
-                                <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 4 ? 'active' : '' }}">Password</span>
+                                    <span class="nav-link {{ $currentStep == 3 ? 'active' : '' }}">Password</span>
                                 </li>
                             </ul>
                         </div>
@@ -56,13 +53,6 @@
                                             <div class="col-lg-8">
                                                 <input type="text" wire:model="last_name" class="form-control">
                                                 @error('last_name') <small class="text-danger">{{ $message }}</small> @enderror
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">User Name</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="username" class="form-control" readonly>
                                             </div>
                                         </div>
 
@@ -114,13 +104,6 @@
                                         </div>
 
                                         <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Corporate Email</label>
-                                            <div class="col-lg-8">
-                                                <input type="email" wire:model="corp_email" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
                                             <label class="col-lg-4 col-form-label">Mobile No <span class="text-danger">*</span></label>
                                             <div class="col-lg-8">
                                                 <input type="text" wire:model="mobile_no" class="form-control">
@@ -162,7 +145,7 @@
                                                 <select wire:model="country_id" class="form-control">
                                                     <option value="">-- Select --</option>
                                                     @foreach($countries as $country)
-                                                        <option value="{{ $country->id }}">{{ $country->country_name }}</option>
+                                                        <option value="{{ $country->id }}">{{ $country->name }}</option>
                                                     @endforeach
                                                 </select>
                                             </div>
@@ -178,46 +161,8 @@
                                 </div>
                             @endif
 
-                            {{-- STEP 3: Work Info --}}
+                            {{-- STEP 3: Password --}}
                             @if ($currentStep == 3)
-                                <div class="tab-pane fade show active">
-                                    <div class="card-body">
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Designation</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="designation" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Department</label>
-                                            <div class="col-lg-8">
-                                                <input type="text" wire:model="department" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Date of Joining</label>
-                                            <div class="col-lg-8">
-                                                <input type="date" wire:model="date_of_joining" class="form-control">
-                                            </div>
-                                        </div>
-
-                                        <div class="row mb-3">
-                                            <label class="col-lg-4 col-form-label">Status</label>
-                                            <div class="col-lg-8">
-                                                <select wire:model="status" class="form-control">
-                                                    <option value="Y">Active</option>
-                                                    <option value="N">Inactive</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            @endif
-
-                            {{-- STEP 4: Password --}}
-                            @if ($currentStep == 4)
                                 <div class="tab-pane fade show active">
                                     <div class="card-body">
                                         <div class="row mb-3">

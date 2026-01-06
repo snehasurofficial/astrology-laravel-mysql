@@ -22,8 +22,8 @@
                     type="text"
                     wire:model.live="search"
                     class="form-control form-control-sm"
-                    placeholder="Search name / language"
-                    style="width:200px"
+                    placeholder="Search name / language / skill"
+                    style="width:220px"
                 />
 
                 <!-- KYC Filter -->
@@ -64,6 +64,7 @@
                                         <th>Name</th>
                                         <th>Experience</th>
                                         <th>Languages</th>
+                                        <th>Skills</th>
                                         <th>Rate</th>
                                         <th>KYC</th>
                                         <th>Status</th>
@@ -100,6 +101,17 @@
                                                     @endforelse
                                                 </div>
                                             </td>
+                                            <td>
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    @forelse($astrologer->skills as $skill)
+                                                        <span class="badge bg-info bg-opacity-10 text-white border border-info" style="font-size: 0.7rem; padding: 0.25rem 0.5rem; font-weight: 500;">
+                                                            {{ $skill->name }}
+                                                        </span>
+                                                    @empty
+                                                        <span class="text-muted small">-</span>
+                                                    @endforelse
+                                                </div>
+                                            </td>
                                             <td>₹{{ $astrologer->rate }}/min</td>
 
                                             <td>
@@ -119,15 +131,30 @@
                                             </td>
 
                                             <td class="text-end">
-                                                <a href="{{ route('astrologers.edit', $astrologer->id) }}"
-                                                   class="btn btn-sm btn-light-primary">
-                                                    <i class="feather-edit"></i>
-                                                </a>
+                                                <div class="d-flex gap-2 justify-content-end">
+                                                    <a href="{{ route('astrologers.show', $astrologer->id) }}"
+                                                       class="btn btn-sm btn-light-info"
+                                                       wire:navigate
+                                                       title="View">
+                                                        <i class="feather-eye"></i>
+                                                    </a>
+                                                    <a href="{{ route('astrologers.edit', $astrologer->id) }}"
+                                                       class="btn btn-sm btn-light-primary"
+                                                       title="Edit">
+                                                        <i class="feather-edit"></i>
+                                                    </a>
+                                                    <button type="button"
+                                                        wire:click="confirmDelete({{ $astrologer->id }})"
+                                                        class="btn btn-sm btn-light-danger"
+                                                        title="Delete">
+                                                        <i class="feather-trash-2"></i>
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="8" class="text-center py-4 text-muted">
+                                            <td colspan="9" class="text-center py-4 text-muted">
                                                 No astrologers found
                                             </td>
                                         </tr>

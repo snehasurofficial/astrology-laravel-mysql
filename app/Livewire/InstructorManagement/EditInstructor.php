@@ -16,12 +16,11 @@ class EditInstructor extends Component
 
     /** Step Control */
     public $currentStep = 1;
-    public $totalSteps = 3;
+    public $totalSteps = 2;
 
     /** Profile */
     public $first_name;
     public $last_name;
-    public $username;
     public $dob;
     public $education;
     public $skill;
@@ -29,7 +28,6 @@ class EditInstructor extends Component
 
     /** Contact */
     public $email;
-    public $corp_email;
     public $mobile_no;
     public $alt_ph;
     public $address;
@@ -39,9 +37,6 @@ class EditInstructor extends Component
     public $pincode;
 
     /** Work */
-    public $department;
-    public $designation;
-    public $date_of_joining;
     public $status;
 
     /** Password (optional) */
@@ -59,18 +54,16 @@ class EditInstructor extends Component
         }
 
         $this->instructor = $instructor;
-        $this->countries = Country::orderBy('country_name')->get();
+        $this->countries = Country::orderBy('name')->get();
 
         // Load existing data
         $this->first_name = $instructor->first_name;
         $this->last_name = $instructor->last_name;
-        $this->username = $instructor->user_name;
         $this->dob = $instructor->dob?->format('Y-m-d');
         $this->education = $instructor->education;
         $this->skill = $instructor->skill;
         $this->hobbies = $instructor->hobbies;
         $this->email = $instructor->email;
-        $this->corp_email = $instructor->corp_email;
         $this->mobile_no = $instructor->mobile_no;
         $this->alt_ph = $instructor->alt_ph;
         $this->address = $instructor->address;
@@ -78,9 +71,6 @@ class EditInstructor extends Component
         $this->state = $instructor->state;
         $this->country_id = $instructor->country_id;
         $this->pincode = $instructor->pincode;
-        $this->department = $instructor->department;
-        $this->designation = $instructor->designation;
-        $this->date_of_joining = $instructor->date_of_joining?->format('Y-m-d');
         $this->status = $instructor->status;
     }
 
@@ -101,11 +91,6 @@ class EditInstructor extends Component
                 'state' => 'nullable|string',
                 'country_id' => 'nullable|exists:countries,id',
                 'pincode' => 'nullable|string',
-            ],
-            3 => [
-                'designation' => 'nullable|string',
-                'department' => 'nullable|string',
-                'date_of_joining' => 'nullable|date',
                 'status' => 'required|in:Y,N',
                 'password' => 'nullable|min:8|confirmed',
             ],
@@ -135,9 +120,7 @@ class EditInstructor extends Component
         $userData = [
             'first_name' => $this->first_name,
             'last_name' => $this->last_name,
-            'user_name' => $this->username,
             'email' => $this->email,
-            'corp_email' => $this->corp_email,
             'mobile_no' => $this->mobile_no,
             'alt_ph' => $this->alt_ph,
             'dob' => $this->dob,
@@ -149,9 +132,6 @@ class EditInstructor extends Component
             'state' => $this->state,
             'country_id' => $this->country_id,
             'pincode' => $this->pincode,
-            'designation' => $this->designation,
-            'department' => $this->department,
-            'date_of_joining' => $this->date_of_joining,
             'status' => $this->status,
         ];
 
