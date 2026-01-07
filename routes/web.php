@@ -318,5 +318,20 @@ Route::middleware(['auth'])->group(function () {
 
 
 
+Route::get('/create-storage-link', function () {
 
+    $target = storage_path('app/public');
+    $link   = public_path('storage');
+
+    if (file_exists($link)) {
+        return 'Storage link already exists';
+    }
+
+    if (function_exists('symlink')) {
+        symlink($target, $link);
+        return 'Storage link created successfully';
+    }
+
+    return 'Symlink function is disabled on this server';
+});
 require __DIR__ . '/auth.php';
