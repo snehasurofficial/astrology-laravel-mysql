@@ -66,6 +66,13 @@ use App\Livewire\OrderManagement\Orders;
 use App\Livewire\EnrollmentManagement\EnrollmentList;
 use App\Livewire\EnrollmentManagement\CreateEnrollment;
 use App\Livewire\EnrollmentManagement\EditEnrollment;
+use App\Livewire\NotificationsPage;
+use App\Livewire\Wallet\WalletDashboard;
+use App\Livewire\Wallet\WalletRecharge;
+use App\Livewire\Wallet\WalletTransactions;
+use App\Livewire\Refund\UserRefunds;
+use App\Livewire\Refund\AdminRefunds;
+use App\Livewire\Reports\Dashboard as ReportsDashboard;
 use Illuminate\Support\Facades\Route;
 
 // Route::get('/course-categories', function () {
@@ -84,10 +91,56 @@ Route::view('profile', 'profile')
 
 Route::middleware(['auth'])->group(function () {
 
+    // Notifications
+    Route::get('/notifications', NotificationsPage::class)->name('notifications.all');
+
+    // Wallet
+    Route::prefix('wallet')->name('wallet.')->group(function () {
+        Route::get('/', WalletDashboard::class)->name('dashboard');
+        Route::get('/recharge', WalletRecharge::class)->name('recharge');
+        Route::get('/transactions', WalletTransactions::class)->name('transactions');
+    });
+
+    // Refunds
+    Route::prefix('refunds')->name('refunds.')->group(function () {
+        Route::get('/', UserRefunds::class)->name('index');
+        Route::get('/admin', AdminRefunds::class)->name('admin')->middleware('role:admin|Super Admin');
+    });
+
+    // Reports
+    Route::get('/reports', ReportsDashboard::class)->name('reports.dashboard')->middleware('role:admin|Super Admin');
+
+    // Reviews
+    Route::prefix('reviews')->name('reviews.')->group(function () {
+        Route::get('/manage', \App\Livewire\Reviews\ManageReviews::class)->name('manage')->middleware('role:admin|Super Admin');
+    });
+
+    // Chat
+    Route::prefix('chat')->name('chat.')->group(function () {
+        Route::get('/', \App\Livewire\Chat\UserChat::class)->name('index');
+        Route::get('/admin', \App\Livewire\Chat\AdminChat::class)->name('admin')->middleware('role:admin|Super Admin');
+    });
+
+    // Search
+    Route::prefix('search')->name('search.')->group(function () {
+        Route::get('/', \App\Livewire\Search\GlobalSearch::class)->name('global');
+        Route::get('/products', \App\Livewire\Search\AdvancedProductSearch::class)->name('products');
+        Route::get('/courses', \App\Livewire\Search\AdvancedCourseSearch::class)->name('courses');
+    });
+
+    // Email Campaigns (Admin only)
+    Route::middleware('role:Admin|Super Admin')->prefix('campaigns')->name('campaigns.')->group(function () {
+        Route::get('/', \App\Livewire\EmailCampaigns\CampaignList::class)->name('index');
+        Route::get('/create', \App\Livewire\EmailCampaigns\CreateCampaign::class)->name('create');
+        Route::get('/subscribers', \App\Livewire\EmailCampaigns\SubscriberList::class)->name('subscribers');
+    });
+
     Route::get('/roles', ManageRoles::class)->name('roles');
     Route::get('/permissions', ManagePermissions::class)->name('permissions');
     Route::get('permissions/{roleId}/asign-permissions', AsignPermission::class)->name('permissions.asign');
 
+    // Payment Gateway Settings
+    Route::get('/settings/payment-gateways', \App\Livewire\Settings\PaymentGatewaySettings::class)->name('settings.payment-gateways');
 
     Route::prefix('plan-and-pricing')->group(function () {
         Route::get('/', PlanList::class)->name('plans');

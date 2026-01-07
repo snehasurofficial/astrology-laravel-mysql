@@ -42,6 +42,7 @@ class DatabaseSeeder extends Seeder
             PlanSeeder::class,
             LanguageSeeder::class,
             SkillSeeder::class,
+            PaymentGatewaySeeder::class,
             StatesTableSeeder::class,
             CitiesTableOneSeeder::class,
             CitiesTableTwoSeeder::class,

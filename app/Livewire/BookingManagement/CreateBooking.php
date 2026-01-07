@@ -6,10 +6,15 @@ use Livewire\Component;
 use App\Models\Booking;
 use App\Models\Slot;
 use App\Models\Astrologer;
+use App\Traits\WithWalletPayment;
+use App\Services\NotificationService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CreateBooking extends Component
 {
+    use WithWalletPayment;
+
     public $name;
     public $phone;
     public $email;
@@ -27,10 +32,12 @@ class CreateBooking extends Component
 
     public $availableAstrologers = [];
     public $availableSlots = [];
+    public $bookingAmount = 0;
 
     public function mount()
     {
         $this->availableAstrologers = Astrologer::all();
+        $this->initializeWalletPayment();
     }
 
     public function updatedDate()
@@ -47,6 +54,23 @@ class CreateBooking extends Component
     public function updatedAstrologer()
     {
         $this->updatedDate();
+        $this->updateBookingAmount();
+    }
+
+    public function updatedDuration()
+    {
+        $this->updateBookingAmount();
+    }
+
+    public function updateBookingAmount()
+    {
+        if ($this->astrologer && $this->duration) {
+            $astrologer = Astrologer::find($this->astrologer);
+            if ($astrologer && $astrologer->rate) {
+                // Calculate based on duration (rate is per 30 minutes typically)
+                $this->bookingAmount = ($astrologer->rate / 30) * $this->duration;
+            }
+        }
     }
 
     public function submit()
@@ -59,7 +83,7 @@ class CreateBooking extends Component
             'duration' => 'required|integer',
             'date' => 'required|date',
             'timeSlot' => 'required|exists:slots,id',
-            'payment' => ['required', Rule::in(['upi','card','cod'])],
+            'payment' => ['required', Rule::in(['upi','card','cod','wallet'])],
         ]);
 
         $slot = Slot::find($this->timeSlot);
@@ -68,29 +92,72 @@ class CreateBooking extends Component
             return;
         }
 
-        $booking = Booking::create([
-            'name' => $this->name,
-            'phone' => $this->phone,
-            'email' => $this->email,
-            'consultation_type' => $this->consultationType,
-            'birth_date' => $this->birthDate,
-            'birth_time' => $this->birthTime,
-            'place' => $this->place,
-            'astrologer_id' => $this->astrologer,
-            'duration' => $this->duration,
-            'scheduled_at' => $slot->start_time,
-            'slot_id' => $slot->id,
-            'notes' => $this->notes,
-            'payment_method' => $this->payment,
-            'promo_code' => $this->promo,
-            'status' => 'pending',
-            'type' => 'scheduled',
-            'rate' => $slot->astrologer->rate ?? null,
-        ]);
-        $slot->is_booked = true;
-        $slot->save();
-        session()->flash('message', 'Booking created successfully!');
-        return redirect()->route('bookings.list');
+        try {
+            DB::beginTransaction();
+
+            // Calculate wallet payment split
+            $astrologer = Astrologer::find($this->astrologer);
+            $totalAmount = ($astrologer->rate / 30) * $this->duration;
+            
+            $paymentSplit = $this->calculateWalletPayment($totalAmount);
+            $walletAmount = $paymentSplit['wallet_amount'];
+            $remainingAmount = $paymentSplit['remaining_amount'];
+
+            // Process wallet payment if applicable
+            if ($walletAmount > 0) {
+                $this->processWalletPayment(
+                    userId: auth()->id(),
+                    amount: $walletAmount,
+                    type: 'booking_payment',
+                    description: "Booking payment for {$astrologer->name}",
+                    relatedId: null, // Will update after booking creation
+                    relatedType: 'App\Models\Booking'
+                );
+            }
+
+            $booking = Booking::create([
+                'user_id' => auth()->id(),
+                'name' => $this->name,
+                'phone' => $this->phone,
+                'email' => $this->email,
+                'consultation_type' => $this->consultationType,
+                'birth_date' => $this->birthDate,
+                'birth_time' => $this->birthTime,
+                'place' => $this->place,
+                'astrologer_id' => $this->astrologer,
+                'duration' => $this->duration,
+                'scheduled_at' => $slot->start_time,
+                'slot_id' => $slot->id,
+                'notes' => $this->notes,
+                'payment_method' => $this->getPaymentMethodWithWallet($this->payment, $paymentSplit['fully_paid']),
+                'promo_code' => $this->promo,
+                'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+                'type' => 'scheduled',
+                'rate' => $totalAmount,
+            ]);
+
+            $slot->is_booked = true;
+            $slot->save();
+
+            // Send notification
+            app(NotificationService::class)->send(
+                userId: auth()->id(),
+                title: 'Booking Confirmed',
+                message: "Your booking with {$astrologer->name} has been confirmed for " . $slot->start_time->format('M d, Y h:i A'),
+                type: 'booking',
+                relatedId: $booking->id,
+                relatedType: 'App\Models\Booking'
+            );
+
+            DB::commit();
+
+            session()->flash('message', 'Booking created successfully!' . ($walletAmount > 0 ? " ₹{$walletAmount} paid from wallet." : ''));
+            return redirect()->route('bookings.list');
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            session()->flash('error', 'Failed to create booking: ' . $e->getMessage());
+        }
     }
 
     public function render()

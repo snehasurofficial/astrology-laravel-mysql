@@ -10,6 +10,7 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        apiPrefix: 'api',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Temporary middleware to log incoming Livewire message requests for debugging
@@ -17,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->alias([
                 'auth' => \App\Http\Middleware\Authenticate::class,
             ]);
+            
+            // API rate limiting
+            $middleware->throttleApi('60,1'); // 60 requests per minute for authenticated users
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

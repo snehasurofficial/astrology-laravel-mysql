@@ -46,6 +46,7 @@ class User extends Authenticatable implements JWTSubject
         'warning',
 
         'password',
+        'wallet_balance',
         'create_date',
         'created_by',
         'last_modified_by',
@@ -74,6 +75,7 @@ class User extends Authenticatable implements JWTSubject
             'date_of_joining' => 'date',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'wallet_balance' => 'decimal:2',
         ];
     }
 
@@ -126,5 +128,29 @@ class User extends Authenticatable implements JWTSubject
         return $this->belongsToMany(Course::class, 'enrollments')
             ->withPivot('status', 'purchased_at')
             ->withTimestamps();
+    }
+
+    /** Wallet transactions */
+    public function walletTransactions()
+    {
+        return $this->hasMany(WalletTransaction::class);
+    }
+
+    /** Notifications */
+    public function notifications()
+    {
+        return $this->morphMany(Notification::class, 'notifiable');
+    }
+
+    /** Refunds requested by this user */
+    public function refunds()
+    {
+        return $this->hasMany(Refund::class);
+    }
+
+    /** Refunds processed by this admin */
+    public function processedRefunds()
+    {
+        return $this->hasMany(Refund::class, 'processed_by');
     }
 }

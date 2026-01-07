@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class ReviewHelpfulness extends Model
+{
+    protected $table = 'review_helpfulness';
+
+    protected $fillable = [
+        'review_id',
+        'user_id',
+        'is_helpful',
+    ];
+
+    protected $casts = [
+        'is_helpful' => 'boolean',
+    ];
+
+    /**
+     * Get the review
+     */
+    public function review(): BelongsTo
+    {
+        return $this->belongsTo(Review::class);
+    }
+
+    /**
+     * Get the user who voted
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+}

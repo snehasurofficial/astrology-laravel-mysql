@@ -24,6 +24,98 @@
                     </a>
                 </li>
 
+                <li class="nxl-item">
+                    <a href="{{ route('wallet.dashboard') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-success bg-opacity-10 rounded p-1">
+                            <i class="feather-credit-card text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">My Wallet</span>
+                    </a>
+                </li>
+
+                <li class="nxl-item">
+                    <a href="{{ route('refunds.index') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-info bg-opacity-10 rounded p-1">
+                            <i class="feather-rotate-ccw text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">My Refunds</span>
+                    </a>
+                </li>
+
+                <li class="nxl-item nxl-hasmenu">
+                    <a href="javascript:void(0);" class="nxl-link">
+                        <span class="nxl-micon bg-purple bg-opacity-10 rounded p-1">
+                            <i class="feather-search text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Search</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                    </a>
+                    <ul class="nxl-submenu">
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('search.global') }}" wire:navigate>
+                                <i class="feather-search text-primary me-1"></i> Global Search
+                            </a>
+                        </li>
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('search.products') }}" wire:navigate>
+                                <i class="feather-package text-warning me-1"></i> Search Products
+                            </a>
+                        </li>
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('search.courses') }}" wire:navigate>
+                                <i class="feather-book text-info me-1"></i> Search Courses
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+
+                <li class="nxl-item">
+                    <a href="{{ route('chat.index') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-pink bg-opacity-10 rounded p-1">
+                            <i class="feather-message-circle text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Support Chat</span>
+                    </a>
+                </li>
+
+                @hasanyrole('Admin|Super Admin')
+                <li class="nxl-item">
+                    <a href="{{ route('chat.admin') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-danger bg-opacity-10 rounded p-1">
+                            <i class="feather-headphones text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Admin Chat</span>
+                    </a>
+                </li>
+
+                <li class="nxl-item nxl-hasmenu">
+                    <a href="javascript:void(0);" class="nxl-link">
+                        <span class="nxl-micon bg-indigo bg-opacity-10 rounded p-1">
+                            <i class="feather-mail text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Email Campaigns</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                    </a>
+                    <ul class="nxl-submenu">
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('campaigns.index') }}" wire:navigate>
+                                <i class="feather-list text-primary me-1"></i> All Campaigns
+                            </a>
+                        </li>
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('campaigns.create') }}" wire:navigate>
+                                <i class="feather-plus-circle text-success me-1"></i> Create Campaign
+                            </a>
+                        </li>
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('campaigns.subscribers') }}" wire:navigate>
+                                <i class="feather-users text-info me-1"></i> Subscribers
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                @endhasanyrole
+
                 {{-- ================= LMS ================= --}}
                 <li class="nxl-item nxl-caption">
                     <label>Learning Management System</label>
@@ -305,10 +397,31 @@
                     </a>
                     <ul class="nxl-submenu">
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('plans') }}" wire:navigate>Plans & Pricing</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('settings.payment-gateways') }}" wire:navigate>Payment Gateways</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('roles') }}" wire:navigate>Roles</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('permissions') }}" wire:navigate>Permissions</a></li>
                     </ul>
                 </li>
+
+                @if(auth()->user()->hasAnyRole(['Admin','Super Admin']))
+                    <li class="nxl-item">
+                        <a href="{{ route('refunds.admin') }}" class="nxl-link" wire:navigate>
+                            <span class="nxl-micon bg-danger bg-opacity-10 rounded p-1">
+                                <i class="feather-rotate-ccw text-white"></i>
+                            </span>
+                            <span class="nxl-mtext">Refund Management</span>
+                        </a>
+                    </li>
+
+                    <li class="nxl-item">
+                        <a href="{{ route('reports.dashboard') }}" class="nxl-link" wire:navigate>
+                            <span class="nxl-micon bg-success bg-opacity-10 rounded p-1">
+                                <i class="feather-bar-chart-2 text-white"></i>
+                            </span>
+                            <span class="nxl-mtext">Reports & Analytics</span>
+                        </a>
+                    </li>
+                @endif
 
             </ul>
         </div>

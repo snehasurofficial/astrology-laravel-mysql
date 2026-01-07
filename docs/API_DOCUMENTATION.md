@@ -1,0 +1,493 @@
+# Mobile API Documentation
+
+## Base URL
+```
+https://yourdomain.com/api/v1
+```
+
+## Authentication
+All protected endpoints require Bearer token authentication using Laravel Sanctum.
+
+**Headers:**
+```
+Authorization: Bearer {your_token}
+Content-Type: application/json
+Accept: application/json
+```
+
+## Rate Limiting
+- Public endpoints: 60 requests per minute
+- Authenticated endpoints: 120 requests per minute
+
+---
+
+## Authentication Endpoints
+
+### Register
+**POST** `/register`
+
+**Request:**
+```json
+{
+  "first_name": "John",
+  "last_name": "Doe",
+  "email": "john@example.com",
+  "password": "password123",
+  "password_confirmation": "password123",
+  "phone": "+1234567890"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "message": "User registered successfully",
+  "data": {
+    "user": {
+      "id": 1,
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john@example.com"
+    },
+    "token": "1|laravel_sanctum_token..."
+  }
+}
+```
+
+### Login
+**POST** `/login`
+
+**Request:**
+```json
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "user": {...},
+    "token": "2|laravel_sanctum_token..."
+  }
+}
+```
+
+### Get User Profile
+**GET** `/user` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john@example.com",
+    "phone": "+1234567890"
+  }
+}
+```
+
+### Update Profile
+**PUT** `/profile` 🔒
+
+**Request:**
+```json
+{
+  "first_name": "John",
+  "last_name": "Smith",
+  "phone": "+1234567890",
+  "address": "123 Main St"
+}
+```
+
+### Change Password
+**POST** `/change-password` 🔒
+
+**Request:**
+```json
+{
+  "current_password": "oldpass123",
+  "password": "newpass123",
+  "password_confirmation": "newpass123"
+}
+```
+
+### Logout
+**POST** `/logout` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "message": "Logout successful"
+}
+```
+
+---
+
+## Products
+
+### Get All Products
+**GET** `/products`
+
+**Query Parameters:**
+- `search` - Search by name or description
+- `category_id` - Filter by category
+- `brand_id` - Filter by brand
+- `min_price` - Minimum price
+- `max_price` - Maximum price
+- `page` - Page number (default: 1)
+
+**Example:** `/products?search=astrology&min_price=100&page=1`
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "current_page": 1,
+    "data": [
+      {
+        "id": 1,
+        "name": "Product Name",
+        "price": 999.99,
+        "description": "...",
+        "stock_quantity": 50,
+        "image": "...",
+        "category": {...},
+        "brand": {...}
+      }
+    ],
+    "total": 100
+  }
+}
+```
+
+### Get Product Details
+**GET** `/products/{id}`
+
+### Get Featured Products
+**GET** `/products/featured/list`
+
+### Get Categories
+**GET** `/categories`
+
+### Get Brands
+**GET** `/brands`
+
+---
+
+## Bookings
+
+### Get User Bookings
+**GET** `/bookings` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "data": [
+      {
+        "id": 1,
+        "astrologer_id": 1,
+        "name": "John Doe",
+        "email": "john@example.com",
+        "phone": "+1234567890",
+        "date": "2026-01-15",
+        "time": "10:00 AM",
+        "rate": 500,
+        "status": "pending",
+        "astrologer": {...}
+      }
+    ]
+  }
+}
+```
+
+### Create Booking
+**POST** `/bookings` 🔒
+
+**Request:**
+```json
+{
+  "astrologer_id": 1,
+  "name": "John Doe",
+  "email": "john@example.com",
+  "phone": "+1234567890",
+  "date": "2026-01-15",
+  "time": "10:00 AM",
+  "birth_date": "1990-01-01",
+  "birth_time": "08:30 AM",
+  "birth_place": "New York",
+  "query": "Career guidance"
+}
+```
+
+### Get Booking Details
+**GET** `/bookings/{id}` 🔒
+
+### Cancel Booking
+**POST** `/bookings/{id}/cancel` 🔒
+
+### Get Astrologers
+**GET** `/astrologers`
+
+### Get Astrologer Details
+**GET** `/astrologers/{id}`
+
+---
+
+## Orders
+
+### Get User Orders
+**GET** `/orders` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "data": [
+      {
+        "id": 1,
+        "order_number": "ORD-ABC123",
+        "total_amount": 1999.99,
+        "payment_status": "paid",
+        "order_status": "processing",
+        "items": [...]
+      }
+    ]
+  }
+}
+```
+
+### Create Order
+**POST** `/orders` 🔒
+
+**Request:**
+```json
+{
+  "items": [
+    {
+      "product_id": 1,
+      "quantity": 2
+    },
+    {
+      "product_id": 3,
+      "quantity": 1
+    }
+  ],
+  "shipping_address": "123 Main St, City, State 12345",
+  "payment_method": "cod"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "message": "Order placed successfully",
+  "data": {
+    "id": 1,
+    "order_number": "ORD-ABC123",
+    "total_amount": 1999.99,
+    "items": [...]
+  }
+}
+```
+
+### Get Order Details
+**GET** `/orders/{id}` 🔒
+
+### Track Order
+**GET** `/orders/track/{orderNumber}` 🔒
+
+---
+
+## Courses
+
+### Get All Courses
+**GET** `/courses`
+
+**Query Parameters:**
+- `search` - Search by title or description
+- `category_id` - Filter by category
+- `level` - Filter by level (beginner, intermediate, advanced)
+- `page` - Page number
+
+### Get Course Details
+**GET** `/courses/{id}`
+
+### Get Enrolled Courses
+**GET** `/enrollments` 🔒
+
+### Enroll in Course
+**POST** `/courses/{id}/enroll` 🔒
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "message": "Enrolled successfully",
+  "data": {
+    "id": 1,
+    "course_id": 5,
+    "enrollment_date": "2026-01-08",
+    "status": "active",
+    "course": {...}
+  }
+}
+```
+
+### Get Enrollment Details
+**GET** `/enrollments/{id}` 🔒
+
+---
+
+## Wallet
+
+### Get Balance
+**GET** `/wallet/balance` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "balance": 5000.00,
+    "currency": "INR"
+  }
+}
+```
+
+### Get Transactions
+**GET** `/wallet/transactions` 🔒
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "data": [
+      {
+        "id": 1,
+        "type": "credit",
+        "amount": 1000.00,
+        "description": "Wallet recharge via card",
+        "balance_after": 5000.00,
+        "created_at": "2026-01-08T10:30:00"
+      }
+    ]
+  }
+}
+```
+
+### Add Money
+**POST** `/wallet/add-money` 🔒
+
+**Request:**
+```json
+{
+  "amount": 1000,
+  "payment_method": "card"
+}
+```
+
+### Request Withdrawal
+**POST** `/wallet/withdraw` 🔒
+
+**Request:**
+```json
+{
+  "amount": 500,
+  "bank_details": {
+    "account_number": "1234567890",
+    "ifsc_code": "ABCD0001234",
+    "account_holder": "John Doe"
+  }
+}
+```
+
+---
+
+## Error Responses
+
+### Validation Error (422)
+```json
+{
+  "message": "The given data was invalid.",
+  "errors": {
+    "email": ["The email field is required."]
+  }
+}
+```
+
+### Authentication Error (401)
+```json
+{
+  "message": "Unauthenticated."
+}
+```
+
+### Not Found (404)
+```json
+{
+  "message": "Resource not found."
+}
+```
+
+### Server Error (500)
+```json
+{
+  "success": false,
+  "message": "An error occurred. Please try again."
+}
+```
+
+---
+
+## Response Format
+All API responses follow this structure:
+
+**Success Response:**
+```json
+{
+  "success": true,
+  "message": "Optional success message",
+  "data": {...}
+}
+```
+
+**Error Response:**
+```json
+{
+  "success": false,
+  "message": "Error description"
+}
+```
+
+---
+
+## Pagination
+Paginated responses include:
+- `current_page` - Current page number
+- `data` - Array of items
+- `first_page_url` - URL to first page
+- `last_page_url` - URL to last page
+- `next_page_url` - URL to next page
+- `prev_page_url` - URL to previous page
+- `per_page` - Items per page
+- `total` - Total number of items
+
+---
+
+🔒 = Requires authentication
