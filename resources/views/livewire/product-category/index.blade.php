@@ -98,7 +98,7 @@
                                     @forelse($categories as $row)
                                     <tr class="single-item">
                                         <td>{{ $row->name }}</td>
-                                        <td>{{ $row->description }}</td>
+                                        <td>{{ \Illuminate\Support\Str::limit(strip_tags($row->description), 20) }}</td>
                                         <td>
                                             <a href="#" wire:navigate class="hstack gap-3">
                                                 <div class="avatar-image avatar-md">

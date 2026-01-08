@@ -80,7 +80,7 @@ Route::prefix('v1')->group(function () {
 
 // ==================== Legacy API Routes ====================
 Route::post('login', [AuthController::class, 'login']);
-Route::get('delete-wishlist/{id}', [CartController::class, 'delete_from_wishlist']);
+Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
 Route::get('products',[ProductController::class,'index']);
 Route::get('product/details/{slug?}',[ProductController::class,'product_details']);
 Route::get('brands',[ProductController::class,'all_brands']);

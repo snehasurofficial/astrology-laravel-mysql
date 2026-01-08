@@ -46,7 +46,24 @@ class CartController extends Controller
             ], 401);
         };
 
-        $wishlists = Wishlist::where('user_id', $userId)->get();
+        $wishlists = Wishlist::with(['product','product.media'])
+        ->where('user_id', $userId)
+        ->get()
+        ->map(function ($item) {
+            $item->product->image_url = $item->product->getMedia('product_image')
+                ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+            if ($item->product_variation_options_id) {
+                $variation = $item->productVariationOption;
+                $item->variation_name = $variation ? $variation->variation_name : '';
+                $item->variation_price = $variation ? $variation->price : 0;
+            } else {
+                $item->variation_name = '';
+                $item->variation_price = 0;
+            }
+            return $item;
+        });
+        
         return response()->json(['status'=>true,'message'=>'Data fetched successfully','data'=>$wishlists]);
     }
 
@@ -142,7 +159,7 @@ class CartController extends Controller
             if (!$variation) {
                 return response()->json([
                     'status' => false,
-                    'massage' => 'Selected variation is invalid.'
+                    'message' => 'Selected variation is invalid.'
                 ]);
             }
             $availableStock = $variation->stock;
@@ -153,7 +170,7 @@ class CartController extends Controller
         if ($availableStock < $request->quantity) {
             return response()->json([
                 'status' => false,
-                'massage' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
+                'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
             ]);
         }
 
@@ -169,7 +186,7 @@ class CartController extends Controller
             if ($existingCartItem->quantity + $request->quantity > $availableStock) {
                 return response()->json([
                     'status' => false,
-                    'massage' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
+                    'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
                 ]);
             }
 
@@ -179,7 +196,7 @@ class CartController extends Controller
 
             return response()->json([
                 'status' => true,
-                'massage' => $existingCartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' updated in cart successfully'
+                'message' => $existingCartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' updated in cart successfully'
             ]);
         }
 
@@ -193,7 +210,7 @@ class CartController extends Controller
 
         return response()->json([
             'status' => true,
-            'massage' => $cartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' added to cart successfully'
+            'message' => $cartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' added to cart successfully'
         ]);
     }
 
@@ -242,15 +259,15 @@ class CartController extends Controller
         ]);
     }
     
-    public function delete_from_wishlist($id)
+    public function delete_from_wishlist(Request $request)
     {
-        $wishlist = Wishlist::findOrFail($id);
+        $wishlist = Wishlist::findOrFail($request->id);
         if ($wishlist) {
-            $msg = $wishlist->product?->name.' Deleted from Cart Successfully';
+            $msg = $wishlist->product?->name.' Deleted from Wishlist Successfully';
             $wishlist->delete();
-            return redirect()->back()->with('true',$msg);
+            return response()->json(['status'=>true, 'message'=>$msg]);
         }
-        return response()->json(['status'=>true, 'message'=>'wishlist data deleted successfully.']);
+        return response()->json(['status'=>false, 'message'=>'wishlist data Not deleted.']);
     }
 
     public function updateCartQuantity(Request $request)
@@ -280,7 +297,7 @@ class CartController extends Controller
         if ($cart) {
             $msg = $cart->product->name.' Deleted from Cart Successfully';
             $cart->delete();
-            return response()->json(['status'=>true,'massage' => $msg]);
+            return response()->json(['status'=>true,'message' => $msg]);
         }
         return response()->json(['status'=>true,'message' => 'Item not found.']);
     }
@@ -299,7 +316,7 @@ class CartController extends Controller
                         ->get()
                         ->map(function ($cartItem) {
                             // Add the main image URL to the associated product
-                            $cartItem->product->image_url = $cartItem->product->getMedia('products-media')
+                            $cartItem->product->image_url = $cartItem->product->getMedia('product_image')
                                 ->firstWhere('custom_properties.is_main', true)?->getUrl();
     
                             // If variation exists, add the variation name and price

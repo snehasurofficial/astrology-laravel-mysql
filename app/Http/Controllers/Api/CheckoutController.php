@@ -27,21 +27,29 @@ use App\Models\Transaction;
 
 class CheckoutController extends Controller
 {
-    public function index(){
-        $userId = Auth::check() ? Auth::id() : Cookie::get('guest_user_id');
+    public function index(Request $request){
+
+        $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
         $cart_items = Cart::with('product', 'productVariationOption')
                 ->where('user_id', $userId)
                 ->get();
         if($cart_items->isNotEmpty()){
             $countrys = Country::where('is_visible',1)->get();
             $address = AddressBook::where('user_id',Auth::id())->get();
-            return view('site.checkout.checkout',compact('countrys','address','cart_items'));
+            return response()->json([
+                'status'=>true, 
+                'message'=>'data fetched successfully',
+                'countrys' =>$countrys,
+                'address' => $address,
+                'cart_items' => $cart_items
+            ]);
         }else{
-            return redirect()->back()->with('error','Your Cart is empty');
+            return response()->json(['status'=>false, 'message'=> 'Your Cart is empty']);
         }
     }
 
-    public function process_checkout(Request $request){
+    public function process_checkout(Request $request)
+    {
         $request->validate([
             'addrradio' => 'required',
         ]);
@@ -65,7 +73,7 @@ class CheckoutController extends Controller
             ]);
 
             return response()->json([
-                'success' => true,
+                'status' => true,
                 'razorpay' => true,
                 'order_id' => $order->id,
                 'amount' => $amount,
@@ -76,22 +84,11 @@ class CheckoutController extends Controller
             $this->place_order('COD');
             // return redirect(route('user-profile'))->with('success', 'Order Placed Successfully');
             return response()->json([
-                'success' => true,
-                'redirect' => route('user-dashboard.orders'),
-                'message' => 'Order placed successfully!',
-            ]);
-        } else if($request->payment_method == 'direct_bonus_wallet'){
-            $this->place_order('direct_bonus_wallet');
-            return response()->json([
-                'success' => true,
+                'status' => true,
                 'redirect' => route('user-dashboard.orders'),
                 'message' => 'Order placed successfully!',
             ]);
         }
-
-        // $this->place_order();
-
-        // return redirect(route('user-profile'))->with('success','Order Placed Successfully');
     }
 
     public function razorpay_callback(Request $request)

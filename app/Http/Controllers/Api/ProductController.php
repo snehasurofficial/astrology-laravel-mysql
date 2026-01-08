@@ -12,7 +12,7 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::query();
+        $query = Product::with(['media', 'variations'])->where('is_visible', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -31,9 +31,25 @@ class ProductController extends Controller
         }
 
         $perPage = $request->input('show', 4);
-        $query->where('is_visible',1);
-
         $products = $query->paginate($perPage)->withQueryString();
+        
+        $products->getCollection()->transform(function ($product) {
+
+            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+
+                $minVariation = $product->variations->sortBy('price')->first();
+
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
         return response()->json(['status'=>true, 'message'=>'products fetched successfully.','data'=>$products]);
     }
 

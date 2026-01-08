@@ -6,7 +6,7 @@
                 <h5 class="m-b-10">Product Create</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="./">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{route('product')}}" wire:navigate>products list</a></li>
                 <li class="breadcrumb-item">Create</li>
             </ul>
         </div>
@@ -521,6 +521,9 @@
                                                             wire:model.defer="available_variables.{{ $index }}.title"
                                                             class="form-control"
                                                             placeholder="Title">
+                                                    @error('available_variables.' . $index . '.title')
+                                                        <small class="text-danger">{{ $message }}</small>
+                                                    @enderror
                                                     </div>
 
                                                     <!-- Description -->
@@ -529,6 +532,9 @@
                                                             wire:model.defer="available_variables.{{ $index }}.description"
                                                             class="form-control"
                                                             placeholder="Description">
+                                                        @error('available_variables.' . $index . '.description')
+                                                            <small class="text-danger">{{ $message }}</small>
+                                                        @enderror
                                                     </div>
 
                                                     <!-- Delete -->
@@ -571,6 +577,9 @@
                                                         wire:model.defer="video_links.{{ $index }}"
                                                         class="form-control"
                                                         placeholder="Enetr Link">
+                                                    @error('video_links.' . $index)
+                                                        <small class="text-danger">{{ $message }}</small>
+                                                    @enderror
 
                                                     <button type="button"
                                                             wire:click="removeVideolinks({{ $index }})"
