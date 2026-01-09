@@ -13,7 +13,7 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Product::where('status', 'active');
+        $query = Product::where('is_visible', true);
 
         if ($request->has('search')) {
             $query->where(function($q) use ($request) {
@@ -66,7 +66,7 @@ class ProductController extends Controller
      */
     public function featured()
     {
-        $products = Product::where('status', 'active')
+        $products = Product::where('is_visible', true)
             ->where('is_featured', true)
             ->with(['category', 'brand'])
             ->limit(10)

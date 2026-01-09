@@ -33,6 +33,7 @@ class EditAstrologer extends Component
     public $last_name = '';
     public $email = '';
     public $mobile_no = '';
+    public $is_active = true;
 
     /* =========================
        PROFILE TAB (STEP 2)
@@ -81,7 +82,7 @@ class EditAstrologer extends Component
         if (is_numeric($astrologer)) {
             $astrologer = Astrologer::findOrFail($astrologer);
         }
-        
+
         $this->astrologer = $astrologer;
 
         if ($astrologer->user) {
@@ -99,6 +100,7 @@ class EditAstrologer extends Component
 
         $this->kyc_status = $astrologer->kyc_status ?? 'pending';
         $this->online_status = $astrologer->online_status ?? 'offline';
+        $this->is_active = $astrologer->is_active ?? true;
 
         $this->aadhar_number = $astrologer->aadhar_number;
         $this->pan_number = $astrologer->pan_number;
@@ -109,7 +111,7 @@ class EditAstrologer extends Component
 
         // Load availabilities from mapping table
         $dbAvailabilities = $astrologer->availabilities()->get();
-        
+
         // Group by day to create slots
         $grouped = [];
         foreach ($dbAvailabilities as $item) {
@@ -128,7 +130,7 @@ class EditAstrologer extends Component
                 'to' => $item->to_time,
             ];
         }
-        
+
         $this->availabilities = array_values($grouped);
     }
 
@@ -149,7 +151,7 @@ class EditAstrologer extends Component
     public function removeAvailabilityRow($index)
     {
         $row = $this->availabilities[$index];
-        
+
         // Delete all slots for this day from database
         if (!empty($row['slots'])) {
             foreach ($row['slots'] as $slot) {
@@ -158,10 +160,10 @@ class EditAstrologer extends Component
                 }
             }
         }
-        
+
         unset($this->availabilities[$index]);
         $this->availabilities = array_values($this->availabilities);
-        
+
         $this->toast('Success', 'Availability removed', 'success');
     }
 
@@ -172,7 +174,7 @@ class EditAstrologer extends Component
         }
 
         $row = $this->availabilities[$rowIndex];
-        
+
         // Validate that day, from, and to are filled
         if (empty($row['day']) || empty($row['from']) || empty($row['to'])) {
             $this->toast('Error', 'Please fill day, from time and to time before adding a slot', 'error');
@@ -202,15 +204,15 @@ class EditAstrologer extends Component
     {
         if (isset($this->availabilities[$rowIndex]['slots'][$slotIndex])) {
             $slot = $this->availabilities[$rowIndex]['slots'][$slotIndex];
-            
+
             // Delete from database if it has an ID
             if (!empty($slot['id'])) {
                 AstrologerAvailability::find($slot['id'])?->delete();
             }
-            
+
             unset($this->availabilities[$rowIndex]['slots'][$slotIndex]);
             $this->availabilities[$rowIndex]['slots'] = array_values($this->availabilities[$rowIndex]['slots']);
-            
+
             $this->toast('Success', 'Slot removed', 'success');
         }
     }
@@ -318,6 +320,7 @@ class EditAstrologer extends Component
             'languages.*' => 'exists:languages,id',
             'kyc_status' => 'required|in:approved,pending,rejected',
             'online_status' => 'required|in:online,offline',
+            'is_active' => 'boolean',
         ]);
 
         $this->astrologer->update([
@@ -325,6 +328,7 @@ class EditAstrologer extends Component
             'rate' => $data['rate'],
             'kyc_status' => $data['kyc_status'],
             'online_status' => $data['online_status'],
+            'is_active' => $this->is_active,
         ]);
 
         // Save availabilities with slots

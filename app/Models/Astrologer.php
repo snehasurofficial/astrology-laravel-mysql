@@ -17,6 +17,7 @@ class Astrologer extends Model implements HasMedia
         'rate',
         'kyc_status',
         'online_status',
+        'is_active',
         'education',
         'aadhar_number',
         'pan_number',
@@ -24,6 +25,7 @@ class Astrologer extends Model implements HasMedia
 
     protected $casts = [
         'education' => 'array',
+        'is_active' => 'boolean',
     ];
 
     public function availabilities()

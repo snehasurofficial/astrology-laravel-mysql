@@ -18,7 +18,7 @@ class CreateAstrologer extends Component
     use WithFileUploads;
 
     /* =============================== COMPONENT PROPERTIES ================================*/
-    
+
     // Step management
     public int $currentStep = 1;
     public int $totalSteps = 5;
@@ -29,6 +29,7 @@ class CreateAstrologer extends Component
     public string $email = '';
     public string $mobile_no = '';
     public string $password = '';
+    public bool $is_active = true;
 
     // Step 2: Professional Details
     public ?int $experience = null;
@@ -50,7 +51,7 @@ class CreateAstrologer extends Component
     public array $availabilities = [];
 
     /* =============================== MOUNT ================================*/
-    
+
     public function mount(): void
     {
         $this->initializeDefaultValues();
@@ -71,7 +72,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== VALIDATION RULES ================================*/
-    
+
     public function rules(): array
     {
         return [
@@ -81,6 +82,7 @@ class CreateAstrologer extends Component
             'email' => ['required', 'email', 'unique:users,email'],
             'mobile_no' => ['required', 'digits:10'],
             'password' => ['required', 'min:8'],
+            'is_active' => ['boolean'],
 
             // Step 2: Professional Details
             'experience' => ['nullable', 'integer', 'min:0'],
@@ -114,7 +116,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== VALIDATION MESSAGES ================================*/
-    
+
     public function messages(): array
     {
         return [
@@ -134,7 +136,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== STEP VALIDATION ================================*/
-    
+
     protected function getStepRules(): array
     {
         return match ($this->currentStep) {
@@ -144,6 +146,7 @@ class CreateAstrologer extends Component
                 'email' => ['required', 'email', 'unique:users,email'],
                 'mobile_no' => ['required', 'digits:10'],
                 'password' => ['required', 'min:8'],
+                'is_active' => ['boolean'],
             ],
             2 => [
                 'experience' => ['nullable', 'integer', 'min:0'],
@@ -174,11 +177,11 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== STEP NAVIGATION ================================*/
-    
+
     public function nextStep(): void
     {
         //$this->validate($this->getStepRules());
-        
+
         if ($this->currentStep < $this->totalSteps) {
             $this->currentStep++;
         }
@@ -199,7 +202,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== AVAILABILITY MANAGEMENT ================================*/
-    
+
     public function addAvailabilityRow(): void
     {
         $this->availabilities[] = [
@@ -262,7 +265,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== EDUCATION MANAGEMENT ================================*/
-    
+
     public function addEducation(): void
     {
         $this->education[] = [
@@ -284,7 +287,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== FILE UPLOAD HELPERS ================================*/
-    
+
     private function uploadFile($file, string $directory): ?string
     {
         if (!$file) {
@@ -302,7 +305,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== SAVE ASTROLOGER ================================*/
-    
+
     public function save()
     {
         // Validate all fields before saving
@@ -349,6 +352,7 @@ class CreateAstrologer extends Component
                 'rate' => $this->rate,
                 'kyc_status' => $this->kyc_status,
                 'online_status' => $this->online_status,
+                'is_active' => $this->is_active,
                 'aadhar_number' => $this->aadhar_number,
                 'pan_number' => $this->pan_number,
                 'education' => $educationData,
@@ -407,7 +411,7 @@ class CreateAstrologer extends Component
 
             // Show success message
             session()->flash('success', 'Astrologer created successfully!');
-            
+
             // Redirect to list
             return $this->redirect(route('astrologers.list'), navigate: true);
 
@@ -427,7 +431,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== TOAST HELPER ================================*/
-    
+
     protected function toast(string $title, string $message, string $type = 'info'): void
     {
         $this->dispatch('toast', [
@@ -438,7 +442,7 @@ class CreateAstrologer extends Component
     }
 
     /* =============================== RENDER ================================*/
-    
+
     public function render()
     {
         return view('livewire.astrologer-management.create-astrologer', [
