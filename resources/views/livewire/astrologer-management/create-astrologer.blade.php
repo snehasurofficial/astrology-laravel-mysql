@@ -81,6 +81,16 @@
                                 </div>
 
                                 <div class="row g-3">
+                                                                        <div class="col-md-6">
+                                                                            <label class="form-label">Active Status</label>
+                                                                            <div class="form-check form-switch">
+                                                                                <input class="form-check-input" type="checkbox" id="isActiveSwitch" wire:model.defer="is_active">
+                                                                                <label class="form-check-label" for="isActiveSwitch">
+                                                                                    {{ $is_active ? 'Active' : 'Inactive' }}
+                                                                                </label>
+                                                                            </div>
+                                                                            @error('is_active') <small class="text-danger">{{ $message }}</small> @enderror
+                                                                        </div>
                                     <div class="col-md-6">
                                         <label class="form-label required">First Name</label>
                                         <input type="text" class="form-control" wire:model.defer="first_name" placeholder="Enter first name">

@@ -48,11 +48,11 @@ class SearchService
     {
         return Product::where(function($q) use ($query) {
             $q->where('name', 'like', "%{$query}%")
-              ->orWhere('description', 'like', "%{$query}%")
-              ->orWhere('short_description', 'like', "%{$query}%")
+              ->orWhere('long_description', 'like', "%{$query}%")
+              ->orWhere('sort_description', 'like', "%{$query}%")
               ->orWhere('sku', 'like', "%{$query}%");
         })
-        ->where('status', 'active')
+        ->where('is_visible', true)
         ->limit($limit)
         ->get();
     }
@@ -64,8 +64,8 @@ class SearchService
     {
         return Course::where(function($q) use ($query) {
             $q->where('title', 'like', "%{$query}%")
-              ->orWhere('description', 'like', "%{$query}%")
-              ->orWhere('short_description', 'like', "%{$query}%");
+              ->orWhere('summary', 'like', "%{$query}%");
+             // ->orWhere('short_description', 'like', "%{$query}%")
         })
         ->where('status', 'published')
         ->limit($limit)
@@ -77,14 +77,14 @@ class SearchService
      */
     public function searchAstrologers(string $query, int $limit = 20): Collection
     {
-        return Astrologer::where(function($q) use ($query) {
-            $q->where('name', 'like', "%{$query}%")
-              ->orWhere('specialization', 'like', "%{$query}%")
-              ->orWhere('bio', 'like', "%{$query}%");
-        })
-        ->where('is_active', true)
-        ->limit($limit)
-        ->get();
+                return Astrologer::where(function($q) use ($query) {
+                        $q->where('name', 'like', "%{$query}%");
+                          //  ->orWhere('specialization', 'like', "%{$query}%")
+                           // ->orWhere('bio', 'like', "%{$query}%");
+                })
+                ->where('is_active', true)
+                ->limit($limit)
+                ->get();
     }
 
     /**
@@ -226,7 +226,7 @@ class SearchService
 
         if ($type === 'all' || $type === 'products') {
             $suggestions['products'] = Product::where('name', 'like', "%{$query}%")
-                ->where('status', 'active')
+                ->where('is_visible', true)
                 ->limit($limit)
                 ->pluck('name')
                 ->toArray();
