@@ -23,6 +23,8 @@ use App\Models\Product;
 use App\Models\ProductVariationOption;
 use App\Models\MlmSetting;
 use App\Models\Transaction;
+use App\Services\PaymentGatewayService;
+use Razorpay\Api\Api;
 
 
 class CheckoutController extends Controller
@@ -32,10 +34,11 @@ class CheckoutController extends Controller
         $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
         $cart_items = Cart::with('product', 'productVariationOption')
                 ->where('user_id', $userId)
+                ->orWhere('user_id',$request->guest_user_id)
                 ->get();
         if($cart_items->isNotEmpty()){
             $countrys = Country::where('is_visible',1)->get();
-            $address = AddressBook::where('user_id',Auth::id())->get();
+            $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
             return response()->json([
                 'status'=>true, 
                 'message'=>'data fetched successfully',
@@ -64,20 +67,34 @@ class CheckoutController extends Controller
         }
 
         if ($request->payment_method == 'razorpay') {
-            $amount = calculate_cart_total() * 100;
-            $api = new Api(env('RAZORPAY_KEY'), env('RAZORPAY_SECRET'));
+
+            $gatewayService = new PaymentGatewayService();
+            $gateway = $gatewayService->getActiveGateway($request->payment_method);
+            if (!$gateway) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Payment gateway not available'
+                ]);
+            }
+
+            $credentials = $gateway->credentials;
+            
+            $amount = calculate_cart_total($request->guest_user_id) * 100;
+             
+            $api = new Api($credentials['key_id'], $credentials['key_secret']);
+
             $order = $api->order->create([
                 'receipt' => 'order_' . time(),
                 'amount' => $amount,
                 'currency' => 'INR',
             ]);
-
+            
             return response()->json([
                 'status' => true,
                 'razorpay' => true,
                 'order_id' => $order->id,
                 'amount' => $amount,
-                'key' => env('RAZORPAY_KEY'),
+                'key' => $credentials['key_id'],
                 'user' => Auth::user(),
             ]);
         } elseif ($request->payment_method == 'cod') {
@@ -93,25 +110,26 @@ class CheckoutController extends Controller
 
     public function razorpay_callback(Request $request)
     {
+        $gatewayService = new PaymentGatewayService();
+        $gateway = $gatewayService->getActiveGateway('razorpay');
+        $credentials = $gateway->credentials;
         try {
-            $api = new Api(env('RAZORPAY_KEY'), env('RAZORPAY_SECRET'));
+            $api = new Api($credentials['key_id'], $credentials['key_secret']);
             $payment = $api->payment->fetch($request->razorpay_payment_id);
 
             if ($payment->status == 'captured') {
-                $this->place_order('Razorpay',$request->razorpay_payment_id);
-                // return redirect(route('user-profile'))->with('success', 'Payment Successful and Order Placed');
+                $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id);
                 return response()->json([
-                    'success' => true,
-                    'redirect' => route('user-dashboard.orders'),
+                    'status' => true,
                     'message' => 'Payment successful, and order placed!',
                 ]);
             } else {
-                // return redirect()->back()->with('error', 'Payment Failed');
-                return response()->json(['success' => false, 'message' => 'Payment failed.']);
+                return response()->json(['status' => false, 'message' => 'Payment failed.']);
             }
         } catch (\Exception $e) {
-            // return redirect()->back()->with('error', 'Something went wrong. Please try again.');
-            return response()->json(['success' => false, 'message' => 'Something went wrong. Please try again.']);
+            return response()->json(['status' => false,  'message' => $e->getMessage(),
+        'file' => $e->getFile(),
+        'line' => $e->getLine(),]);
         }
     }
 
@@ -155,12 +173,13 @@ class CheckoutController extends Controller
         $address->save();
     }
 
-    protected function place_order(string $payment_method=null, $razorpay_payment_id = null){
-        $cart_items = Cart::where('user_id', (string) Auth::id())->get();
+    protected function place_order(string $payment_method=null, $razorpay_payment_id = null, $guest_user_id){
+        
+        $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
         if($cart_items){
 
-            $cart_sub_total = calculate_cart_sub_total_by_userId(Auth::id());
-            $cart_total = calculate_cart_total();
+            $cart_sub_total = calculate_cart_sub_total_by_userId(Auth::id(), $guest_user_id);
+            $cart_total = calculate_cart_total($guest_user_id);
             $coupone_discount = 0.00;
             $coupone_code = null;
 
@@ -184,7 +203,7 @@ class CheckoutController extends Controller
             $order->price_subtotal = $cart_sub_total;
             $order->price_gst = 0.00;
             $order->price_shipping = 0.00;
-            $order->total_amount = calculate_cart_total();
+            $order->total_amount = calculate_cart_total($guest_user_id);
             $order->discounted_price = $cart_sub_total-$order->total_amount;
             $order->payment_method = $pay_method;
             $order->payment_status = $payment_status;
@@ -242,59 +261,11 @@ class CheckoutController extends Controller
             
             $user = User::find(Auth::user()->id);
 
-            if($order->payment_status == 'success' && Auth::user()->membership_status == 'active')
-            {
-                $repurchase_bonus = MlmSetting::where('name',MlmSetting::REPURCHASE_BONUS)->orderBy('level', 'asc')->get();
-                $repurchase_bonus_counts = $repurchase_bonus->count();
-
-                $uplines = [];
-                $currentParentId = $user->parent_id;
-
-                for ($i = 0; $i < $repurchase_bonus_counts; $i++) {
-
-                    if (!$currentParentId) break;
-                    $parent = User::find($currentParentId);
-                    if (!$parent) break;
-                    $uplines[] = $parent;
-                    $currentParentId = $parent->parent_id;
-                }
-
-                $investAmount = $order->total_amount ?? 0;
-
-                foreach ($uplines as $level => $parent) {
-
-                    if($parent->membership_status != 'active') continue;
-
-                    $bonusSetting = $repurchase_bonus->where('level', $level + 1)->first();
-
-                    if (!$bonusSetting) continue;
-                    if ($bonusSetting->status != 'active') continue;
-                    $percentage = (float)$bonusSetting->percentage;
-                    $percentage_amount = ($investAmount * $percentage) / 100;
-
-                    // Save transaction
-                    $transaction = new Transaction();
-                    $transaction->transaction_type = Transaction::REPURCHASE_BONUS;
-                    $transaction->amount = $percentage_amount;
-                    $transaction->created_by_id = Auth::id();
-                    $transaction->generated_against = Auth::id();
-                    $transaction->user_id = $parent->id;
-                    $transaction->transaction_date = now()->toDateString();
-                    $transaction->transaction_time = now()->toTimeString();
-                    $transaction->status = 'success';
-                    $transaction->save();
-                    $parent->direct_bonus_wallet += $percentage_amount;
-                    $parent->save();
-                }
-            }
-
-            if($payment_method == 'direct_bonus_wallet'){
-                $user->direct_bonus_wallet = $user->direct_bonus_wallet - $order->total_amount;
-                $user->save();
-            }
-
             //clear cart
-            $cart_items = Cart::where('user_id', (string) Auth::id())->delete();
+            $cart_items = Cart::with('product', 'productVariationOption')
+                ->where('user_id', Auth::id())
+                ->orWhere('user_id',$guest_user_id)
+                ->delete();
             session()->forget('applied_coupon'); 
         }
     }

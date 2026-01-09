@@ -11,6 +11,7 @@
         "laravel/tinker": "^2.10.1",
         "livewire/livewire": "^3.6.4",
         "livewire/volt": "^1.7.0",
+        "razorpay/razorpay": "2.9",
         "spatie/laravel-database-mail-templates": "^3.7",
         "spatie/laravel-medialibrary": "^11.17",
         "spatie/laravel-permission": "^6.21",

@@ -7,9 +7,12 @@
     use Illuminate\Support\Facades\Cookie;
 
     if(!function_exists('calculate_cart_total')){
-        function calculate_cart_total(){
+        function calculate_cart_total($guest_user_id){
             $userId = Auth::check() ? Auth::id() : Cookie::get('guest_user_id');
-            $carts = Cart::where('user_id', $userId)->with('product', 'productVariationOption')->get(); 
+            $carts = Cart::with('product', 'productVariationOption')
+                ->where('user_id', $userId)
+                ->orWhere('user_id',$guest_user_id)
+                ->get();
 
             $totalPrice = $carts->sum(function ($cart) {
                 if ($cart->product_variation_options_id) {
@@ -31,10 +34,13 @@
     }
 
     if(!function_exists('calculate_cart_sub_total_by_userId')){
-        function calculate_cart_sub_total_by_userId(int $userId)
+        function calculate_cart_sub_total_by_userId($userId, $guest_user_id)
         {
             $total = 0;
-            $cartItems = Cart::where('user_id', $userId)->with('product', 'productVariationOption')->get(); // Include variations
+            $cartItems = Cart::with('product', 'productVariationOption')
+                ->where('user_id', $userId)
+                ->orWhere('user_id',$guest_user_id)
+                ->get();
 
             foreach ($cartItems as $cartItem) {
                 // If variation is selected, add its price

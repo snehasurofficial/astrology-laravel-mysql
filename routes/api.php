@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\LocationController;
 
 Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
 
@@ -79,6 +80,11 @@ Route::prefix('v1')->group(function () {
 });
 
 // ==================== Legacy API Routes ====================
+
+Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
+Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
+
+
 Route::post('login', [AuthController::class, 'login']);
 Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
 Route::get('products',[ProductController::class,'index']);
@@ -102,15 +108,16 @@ Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist
 
 
 
-Route::get('checkout',[CheckoutController::class, 'index'])->name('checkout')->middleware(['auth', 'verified']);
-Route::post('checkout/process',[CheckoutController::class, 'process_checkout']);
-Route::post('/razorpay/callback', [CheckoutController::class, 'razorpay_callback']);
-Route::get('order/{order_number}/invoice',[CheckoutController::class, 'invoice'])->middleware(['auth', 'verified']);
+Route::get('checkout',[CheckoutController::class, 'index'])->name('checkout')->middleware(['auth:api']);
+Route::post('checkout/process',[CheckoutController::class, 'process_checkout'])->middleware(['auth:api']);;
+Route::post('razorpay/callback', [CheckoutController::class, 'razorpay_callback'])->middleware(['auth:api']);;
+Route::get('order/{order_number}/invoice',[CheckoutController::class, 'invoice'])->middleware(['auth:api']);
 
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
     Route::post('refresh', [AuthController::class, 'refresh']);
+    Route::post('address-save', [AuthController::class, 'addressSave']);
     
     Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 });

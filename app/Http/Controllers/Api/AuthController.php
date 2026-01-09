@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\User;
+use App\Models\AddressBook;
+use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
@@ -18,11 +21,13 @@ class AuthController extends Controller
                 'message' => 'Invalid credentials'
             ], 401);
         }
+        $user = User::where('email', $request->email)->first();
 
         return response()->json([
             'status' => true,
             'token' => $token,
             'type' => 'bearer',
+            'user' => $user,
             'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
         ]);
     }
@@ -46,5 +51,50 @@ class AuthController extends Controller
         return response()->json([
             'token' => Auth::guard('api')->refresh()
         ]);
+    }
+
+    public function addressSave(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'first_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
+            'last_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
+            'email' => 'required|email',
+            'phone' => 'required|digits:10|regex:/^[6789]/',
+            'country' => 'required|exists:countries,id',
+            'state' => 'required|exists:states,id',
+            'city' => 'nullable|exists:cities,id',
+            'pincode' => 'required|digits:6',
+            'address' => 'nullable|string|max:255',
+        ],[
+            'pincode.digits' => 'The pincode must be exactly 6 digits.',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status'=>false,'message'=>$validator->errors()->all()]);
+        }
+
+        $findExistAddress = AddressBook::where('user_id',Auth::id())->first();
+        if($findExistAddress){
+            $findExistAddress->is_default = 0;
+            $findExistAddress->update();
+        }
+
+        $address = new AddressBook();
+        $address->user_id = Auth::id();
+        $address->shipping_first_name = $address->billing_first_name = $request->first_name;
+        $address->shipping_last_name = $address->billing_last_name = $request->last_name;
+        $address->shipping_email = $address->billing_email = $request->email;
+        $address->shipping_phone_number = $address->billing_phone_number = $request->phone;
+        $address->shipping_address = $address->billing_address = $request->address;
+        $address->shipping_country = $address->billing_country = $request->country;
+        $address->shipping_state = $address->billing_state = $request->state;
+        $address->shipping_city = $address->billing_city = $request->city;
+        $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
+        $address->is_default = 1;
+        if($address->save()){
+            return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Save Successfully.']);
+        }else{
+            
+            return response()->json(['status'=>false,'message'=>'Address Not Saved']);
+        }
     }
 }
