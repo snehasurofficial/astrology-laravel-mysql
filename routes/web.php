@@ -52,6 +52,10 @@ use App\Livewire\InstructorManagement\Instructors;
 use App\Livewire\InstructorManagement\CreateInstructor;
 use App\Livewire\InstructorManagement\EditInstructor;
 use App\Livewire\InstructorManagement\ShowInstructor;
+use App\Livewire\StudentManagement\Students;
+use App\Livewire\StudentManagement\ShowStudent;
+use App\Livewire\StudentManagement\CreateStudent;
+use App\Livewire\StudentManagement\EditStudent;
 use App\Livewire\DonationManagement\CampaignsIndex;
 use App\Livewire\DonationManagement\DonationCreate;
 use App\Livewire\DonationManagement\DonationsIndex;
@@ -229,6 +233,20 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/{instructor}/edit', EditInstructor::class)
                 ->middleware(['permission:edit instructors'])
                 ->name('instructors.edit');
+        });
+
+    // Student Management
+    Route::prefix('students')
+        ->middleware(['permission:view students'])
+        ->group(function () {
+            Route::get('/', Students::class)->name('students.index');
+            Route::get('/create', CreateStudent::class)
+                ->middleware(['permission:create students'])
+                ->name('students.create');
+            Route::get('/{student}', ShowStudent::class)->name('students.show');
+            Route::get('/{student}/edit', EditStudent::class)
+                ->middleware(['permission:edit students'])
+                ->name('students.edit');
         });
 
 

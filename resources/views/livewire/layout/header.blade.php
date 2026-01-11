@@ -89,7 +89,7 @@ new class extends Component
                     </div>
                    
                     {{-- Notification Bell Component --}}
-                    <div class="nxl-h-item">
+                    <div class="dropdown nxl-h-item">
                         <livewire:notification-bell />
                     </div>
                     <div class="dropdown nxl-h-item">

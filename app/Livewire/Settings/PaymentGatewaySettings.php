@@ -65,6 +65,14 @@ class PaymentGatewaySettings extends Component
     public $cashfreeAppId = '';
     public $cashfreeSecretKey = '';
 
+    // Atom credentials
+    public $atomMerchantId = '';
+    public $atomLogin = '';
+    public $atomPassword = '';
+    public $atomProductId = '';
+    public $atomRequestHashKey = '';
+    public $atomResponseHashKey = '';
+
     public $supportedCurrencies = [];
 
     protected $listeners = ['refreshGateways' => '$refresh'];
@@ -109,6 +117,14 @@ class PaymentGatewaySettings extends Component
                 'logo_url' => '/assets/images/gateways/razorpay.svg',
                 'supported_currencies' => ['INR'],
                 'sort_order' => 3,
+            ],
+            [
+                'gateway_name' => 'atom',
+                'display_name' => 'Atom',
+                'description' => 'Accept payments via Atom (India)',
+                'logo_url' => '/assets/images/gateways/atom.svg',
+                'supported_currencies' => ['INR'],
+                'sort_order' => 10,
             ],
         ];
 
@@ -182,6 +198,14 @@ class PaymentGatewaySettings extends Component
             case 'cashfree':
                 $this->cashfreeAppId = $credentials['app_id'] ?? '';
                 $this->cashfreeSecretKey = $credentials['secret_key'] ?? '';
+                break;
+            case 'atom':
+                $this->atomMerchantId = $credentials['merchant_id'] ?? '';
+                $this->atomLogin = $credentials['login'] ?? '';
+                $this->atomPassword = $credentials['password'] ?? '';
+                $this->atomProductId = $credentials['product_id'] ?? '';
+                $this->atomRequestHashKey = $credentials['request_hash_key'] ?? '';
+                $this->atomResponseHashKey = $credentials['response_hash_key'] ?? '';
                 break;
         }
 
@@ -284,6 +308,23 @@ class PaymentGatewaySettings extends Component
                     'secret_key' => $this->cashfreeSecretKey,
                 ];
                 break;
+            case 'atom':
+                if (empty($this->atomMerchantId) || empty($this->atomLogin) || empty($this->atomPassword) || empty($this->atomProductId)) {
+                    $this->dispatch('show-alert', [
+                        'type' => 'error',
+                        'message' => 'Atom Merchant ID, Login, Password, and Product ID are required'
+                    ]);
+                    return;
+                }
+                $credentials = [
+                    'merchant_id' => $this->atomMerchantId,
+                    'login' => $this->atomLogin,
+                    'password' => $this->atomPassword,
+                    'product_id' => $this->atomProductId,
+                    'request_hash_key' => $this->atomRequestHashKey,
+                    'response_hash_key' => $this->atomResponseHashKey,
+                ];
+                break;
         }
 
         $gateway->update([
@@ -367,6 +408,13 @@ class PaymentGatewaySettings extends Component
         $this->payuMerchantSalt = '';
         $this->cashfreeAppId = '';
         $this->cashfreeSecretKey = '';
+
+        $this->atomMerchantId = '';
+        $this->atomLogin = '';
+        $this->atomPassword = '';
+        $this->atomProductId = '';
+        $this->atomRequestHashKey = '';
+        $this->atomResponseHashKey = '';
     }
 
     public function render()

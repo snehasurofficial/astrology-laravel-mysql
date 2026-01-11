@@ -44,7 +44,7 @@
 
                 <li class="nxl-item nxl-hasmenu">
                     <a href="javascript:void(0);" class="nxl-link">
-                        <span class="nxl-micon bg-purple bg-opacity-10 rounded p-1">
+                        <span class="nxl-micon bg-warning bg-opacity-10 rounded p-1">
                             <i class="feather-search text-white"></i>
                         </span>
                         <span class="nxl-mtext">Search</span>
@@ -71,7 +71,7 @@
 
                 <li class="nxl-item">
                     <a href="{{ route('chat.index') }}" class="nxl-link" wire:navigate>
-                        <span class="nxl-micon bg-pink bg-opacity-10 rounded p-1">
+                        <span class="nxl-micon bg-success bg-opacity-10 rounded p-1">
                             <i class="feather-message-circle text-white"></i>
                         </span>
                         <span class="nxl-mtext">Support Chat</span>
@@ -202,6 +202,33 @@
                         <li class="nxl-item">
                             <a class="nxl-link" href="{{ route('instructors.create') }}" wire:navigate>
                                 <i class="feather-plus text-success me-1"></i> Add Instructor
+                            </a>
+                        </li>
+                        @endcan
+                    </ul>
+                </li>
+                @endcan
+
+                {{-- ================= STUDENTS ================= --}}
+                @can('view students')
+                <li class="nxl-item nxl-hasmenu">
+                    <a href="javascript:void(0);" class="nxl-link">
+                        <span class="nxl-micon bg-primary bg-opacity-10 rounded p-1">
+                            <i class="feather-user text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Students</span>
+                        <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+                    </a>
+                    <ul class="nxl-submenu">
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('students.index') }}" wire:navigate>
+                                <i class="feather-list text-primary me-1"></i> All Students
+                            </a>
+                        </li>
+                        @can('create students')
+                        <li class="nxl-item">
+                            <a class="nxl-link" href="{{ route('students.create') }}" wire:navigate>
+                                <i class="feather-plus text-success me-1"></i> Add Student
                             </a>
                         </li>
                         @endcan

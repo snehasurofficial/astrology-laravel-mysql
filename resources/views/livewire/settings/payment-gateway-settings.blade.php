@@ -455,6 +455,42 @@
                                         <input type="password" class="form-control" wire:model="cashfreeSecretKey" placeholder="Enter Secret Key">
                                     </div>
                                 </div>
+                            @elseif($gatewayName === 'atom')
+                                <div class="row">
+                                    <div class="col-12 mb-3">
+                                        <h6 class="fw-bold mb-3">
+                                            <i class="feather-key me-2 text-secondary"></i>Atom API Credentials
+                                        </h6>
+                                        <div class="alert alert-info fs-13">
+                                            <i class="feather-info me-2"></i>
+                                            Get your credentials from your Atom merchant portal.
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Merchant ID <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" wire:model="atomMerchantId" placeholder="Enter Merchant ID">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Product ID <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" wire:model="atomProductId" placeholder="Enter Product ID">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Login <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" wire:model="atomLogin" placeholder="Enter Login">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Password <span class="text-danger">*</span></label>
+                                        <input type="password" class="form-control" wire:model="atomPassword" placeholder="Enter Password">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Request Hash Key</label>
+                                        <input type="password" class="form-control" wire:model="atomRequestHashKey" placeholder="Enter Request Hash Key (Optional)">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Response Hash Key</label>
+                                        <input type="password" class="form-control" wire:model="atomResponseHashKey" placeholder="Enter Response Hash Key (Optional)">
+                                    </div>
+                                </div>
                             @endif
                         </form>
                     </div>

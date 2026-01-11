@@ -63,6 +63,13 @@ class PermissionSeeder extends Seeder
             ['name' => 'Delete Template', 'module' => 'Email Templates'],
 
             ['name' => 'View Dashboard', 'module' => 'Dashboard'],
+
+            // Learning Management System - Students
+            ['name' => 'view students', 'module' => 'Learning Management System'],
+            ['name' => 'create students', 'module' => 'Learning Management System'],
+            ['name' => 'edit students', 'module' => 'Learning Management System'],
+            ['name' => 'delete students', 'module' => 'Learning Management System'],
+            ['name' => 'grade students', 'module' => 'Learning Management System'],
         ];
 
         foreach ($permissions as $permission) {

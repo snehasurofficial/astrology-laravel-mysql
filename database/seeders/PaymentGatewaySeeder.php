@@ -166,6 +166,28 @@ class PaymentGatewaySeeder extends Seeder
                 'logo_url' => '/assets/images/gateways/cashfree.svg',
                 'sort_order' => 9,
             ],
+            [
+                'gateway_name' => 'atom',
+                'display_name' => 'Atom',
+                'is_active' => false,
+                'is_sandbox' => true,
+                'description' => 'Accept payments via Atom (India).',
+                'credentials' => env('ATOM_MERCHANT_ID') ? [
+                    'merchant_id' => env('ATOM_MERCHANT_ID'),
+                    'login' => env('ATOM_LOGIN', ''),
+                    'password' => env('ATOM_PASSWORD', ''),
+                    'product_id' => env('ATOM_PRODUCT_ID', ''),
+                    'request_hash_key' => env('ATOM_REQUEST_HASH_KEY', ''),
+                    'response_hash_key' => env('ATOM_RESPONSE_HASH_KEY', ''),
+                ] : null,
+                'settings' => [
+                    'return_url' => '',
+                ],
+                'currency' => 'INR',
+                'supported_currencies' => ['INR'],
+                'logo_url' => '/assets/images/gateways/atom.svg',
+                'sort_order' => 10,
+            ],
         ];
 
         foreach ($gateways as $gateway) {

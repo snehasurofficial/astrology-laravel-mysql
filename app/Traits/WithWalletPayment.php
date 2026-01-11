@@ -2,8 +2,10 @@
 
 namespace App\Traits;
 
+use App\Models\User;
 use App\Services\WalletService;
 use App\Services\NotificationService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 trait WithWalletPayment
@@ -18,11 +20,13 @@ trait WithWalletPayment
      */
     public function initializeWalletPayment(?int $userId = null): void
     {
-        $userId = $userId ?? auth()->id();
-        
-        if ($userId) {
-            $this->walletBalance = app(WalletService::class)->getBalance($userId);
+        $user = $this->resolveWalletUser($userId);
+        if (!$user) {
+            $this->walletBalance = 0;
+            return;
         }
+
+        $this->walletBalance = app(WalletService::class)->getBalance($user);
     }
 
     /**
@@ -67,15 +71,21 @@ trait WithWalletPayment
             DB::beginTransaction();
 
             $walletService = app(WalletService::class);
+
+            $user = $this->resolveWalletUser($userId);
+            if (!$user) {
+                throw new \Exception('User not found');
+            }
+
+            $reference = $this->resolveReferenceModel($relatedId, $relatedType);
             
             // Deduct from wallet
             $transaction = $walletService->deduct(
-                userId: $userId,
+                user: $user,
                 amount: $amount,
                 type: $type,
                 description: $description,
-                relatedId: $relatedId,
-                relatedType: $relatedType
+                reference: $reference
             );
 
             // Send notification
@@ -122,8 +132,10 @@ trait WithWalletPayment
             return;
         }
 
-        $userId = auth()->id();
-        $currentBalance = app(WalletService::class)->getBalance($userId);
+        $user = $this->resolveWalletUser();
+        $currentBalance = $user
+            ? app(WalletService::class)->getBalance($user)
+            : 0;
 
         if ($currentBalance < $requiredAmount) {
             $this->addError('useWallet', "Insufficient wallet balance. Current balance: ₹{$currentBalance}");
@@ -146,14 +158,19 @@ trait WithWalletPayment
         }
 
         $walletService = app(WalletService::class);
+
+        $user = $this->resolveWalletUser($userId);
+        if (!$user) {
+            throw new \Exception('User not found');
+        }
+
+        $reference = $this->resolveReferenceModel($relatedId, $relatedType);
         
-        $transaction = $walletService->credit(
-            userId: $userId,
+        $transaction = $walletService->refund(
+            user: $user,
             amount: $amount,
-            type: 'refund',
             description: "Refund: {$reason}",
-            relatedId: $relatedId,
-            relatedType: $relatedType
+            reference: $reference
         );
 
         app(NotificationService::class)->send(
@@ -164,5 +181,27 @@ trait WithWalletPayment
             relatedId: $transaction->id,
             relatedType: 'App\Models\WalletTransaction'
         );
+    }
+
+    protected function resolveWalletUser(?int $userId = null): ?User
+    {
+        if ($userId !== null) {
+            return User::query()->find($userId);
+        }
+
+        return auth()->user();
+    }
+
+    protected function resolveReferenceModel(?int $relatedId = null, ?string $relatedType = null): ?Model
+    {
+        if (!$relatedId || !$relatedType) {
+            return null;
+        }
+
+        if (!class_exists($relatedType) || !is_subclass_of($relatedType, Model::class)) {
+            return null;
+        }
+
+        return $relatedType::query()->find($relatedId);
     }
 }

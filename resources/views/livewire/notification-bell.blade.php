@@ -1,13 +1,20 @@
 <div class="dropdown">
-    <a href="javascript:void(0)" class="dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside">
+    <a href="javascript:void(0)"
+       class="nxl-head-link dropdown-toggle position-relative d-inline-flex align-items-center"
+       data-bs-toggle="dropdown"
+       data-bs-auto-close="outside"
+       data-bs-display="static"
+       data-bs-offset="0,10">
         <i class="feather-bell"></i>
         @if($unreadCount > 0)
-            <span class="badge bg-danger badge-sm rounded-pill position-absolute top-0 end-0">
+            <span class="badge bg-danger badge-sm rounded-pill position-absolute top-0 start-100 translate-middle">
                 {{ $unreadCount > 99 ? '99+' : $unreadCount }}
             </span>
         @endif
     </a>
-    <div class="dropdown-menu dropdown-menu-end dropdown-menu-lg p-0" style="min-width: 350px;">
+
+    <div class="dropdown-menu dropdown-menu-end dropdown-menu-lg p-0"
+         style="left: auto; right: 0; width: min(350px, calc(100vw - 2rem)); overflow-x: hidden;">
         <div class="card shadow-none border-0 m-0">
             <div class="card-header border-bottom">
                 <div class="d-flex align-items-center justify-content-between">
@@ -27,7 +34,7 @@
             </div>
             <div class="card-body p-0" style="max-height: 400px; overflow-y: auto;">
                 @forelse($notifications as $notification)
-                    <div class="d-flex align-items-start p-3 border-bottom {{ $notification->isUnread() ? 'bg-soft-primary' : '' }}" 
+                    <div class="d-flex align-items-start p-3 border-bottom {{ $notification->isUnread() ? 'bg-soft-primary' : '' }}"
                          wire:key="notification-{{ $notification->id }}">
                         <div class="avatar-text avatar-sm bg-soft-{{ $notification->icon_color }} text-{{ $notification->icon_color }} me-3">
                             <i class="feather-{{ $notification->icon }}"></i>
@@ -42,33 +49,45 @@
                                         {{ $notification->time_ago }}
                                     </span>
                                 </div>
-                                <div class="dropdown">
-                                    <button class="btn btn-sm btn-icon btn-light" data-bs-toggle="dropdown">
+
+                                <div class="dropdown dropstart">
+                                    <button type="button"
+                                            class="btn btn-sm btn-icon btn-light"
+                                            data-bs-toggle="dropdown"
+                                            data-bs-offset="0,6"
+                                            aria-expanded="false"
+                                            aria-label="Notification actions">
                                         <i class="feather-more-vertical"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end">
+
+                                    <div class="dropdown-menu" style="min-width: 180px;">
                                         @if($notification->isUnread())
-                                            <li>
-                                                <a class="dropdown-item" href="javascript:void(0)" 
-                                                   wire:click="markAsRead({{ $notification->id }})">
-                                                    <i class="feather-check me-2"></i>Mark as read
-                                                </a>
-                                            </li>
+                                            <button type="button"
+                                                    class="dropdown-item d-flex align-items-center"
+                                                    wire:click="markAsRead({{ $notification->id }})">
+                                                <i class="feather-check me-2"></i>
+                                                <span>Mark as read</span>
+                                            </button>
                                         @endif
+
                                         @if($notification->action_url)
-                                            <li>
-                                                <a class="dropdown-item" href="{{ $notification->action_url }}">
-                                                    <i class="feather-external-link me-2"></i>View details
-                                                </a>
-                                            </li>
-                                        @endif
-                                        <li>
-                                            <a class="dropdown-item text-danger" href="javascript:void(0)" 
-                                               wire:click="deleteNotification({{ $notification->id }})">
-                                                <i class="feather-trash-2 me-2"></i>Delete
+                                            <a class="dropdown-item d-flex align-items-center"
+                                               href="{{ $notification->action_url }}"
+                                               wire:click="markAsRead({{ $notification->id }})">
+                                                <i class="feather-external-link me-2"></i>
+                                                <span>View details</span>
                                             </a>
-                                        </li>
-                                    </ul>
+                                        @endif
+
+                                        <div class="dropdown-divider"></div>
+
+                                        <button type="button"
+                                                class="dropdown-item text-danger d-flex align-items-center"
+                                                wire:click="deleteNotification({{ $notification->id }})">
+                                            <i class="feather-trash-2 me-2"></i>
+                                            <span>Delete</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                             @if($notification->action_url)
