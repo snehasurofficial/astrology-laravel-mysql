@@ -13,6 +13,7 @@ class AdminChat extends Component
     use WithPagination;
 
     public $selectedConversation;
+    public int $selectedConversationId = 0;
     public $messages = [];
     public $newMessage = '';
     public $statusFilter = 'active';
@@ -38,6 +39,7 @@ class AdminChat extends Component
     public function selectConversation($conversationId)
     {
         $this->selectedConversation = ChatConversation::with('user')->find($conversationId);
+        $this->selectedConversationId = (int) ($this->selectedConversation?->id ?? 0);
         
         if ($this->selectedConversation) {
             $this->loadMessages();
@@ -51,29 +53,31 @@ class AdminChat extends Component
 
     public function loadMessages()
     {
-        if ($this->selectedConversation) {
-            $this->messages = $this->chatService->getMessages($this->selectedConversation->id);
-            $this->chatService->markAsRead($this->selectedConversation->id, auth()->id());
+        if ($this->selectedConversationId > 0) {
+            $this->messages = $this->chatService->getMessages($this->selectedConversationId);
+            $this->chatService->markAsRead($this->selectedConversationId, auth()->id());
         }
     }
 
-    #[On('echo:chat.{selectedConversation.id},MessageSent')]
+    #[On('echo:chat.{selectedConversationId},MessageSent')]
     public function messageReceived()
     {
-        $this->loadMessages();
+        if ($this->selectedConversationId > 0) {
+            $this->loadMessages();
+        }
     }
 
     public function sendMessage()
     {
         $this->validate();
 
-        if (!$this->selectedConversation) {
+        if ($this->selectedConversationId <= 0) {
             return;
         }
 
         try {
             $this->chatService->sendMessage(
-                conversationId: $this->selectedConversation->id,
+                conversationId: $this->selectedConversationId,
                 senderId: auth()->id(),
                 message: $this->newMessage,
                 senderType: 'admin'
@@ -91,9 +95,10 @@ class AdminChat extends Component
 
     public function closeConversation($status = 'resolved')
     {
-        if ($this->selectedConversation) {
-            $this->chatService->closeConversation($this->selectedConversation->id, $status);
+        if ($this->selectedConversationId > 0) {
+            $this->chatService->closeConversation($this->selectedConversationId, $status);
             $this->selectedConversation = null;
+            $this->selectedConversationId = 0;
             $this->messages = [];
         }
     }

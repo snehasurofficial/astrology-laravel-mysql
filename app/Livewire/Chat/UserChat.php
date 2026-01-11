@@ -9,6 +9,7 @@ use Livewire\Attributes\On;
 class UserChat extends Component
 {
     public $conversation;
+    public int $conversationId = 0;
     public $messages = [];
     public $newMessage = '';
     public $isTyping = false;
@@ -28,6 +29,7 @@ class UserChat extends Component
     {
         if (auth()->check()) {
             $this->conversation = $this->chatService->getOrCreateConversation(auth()->id());
+            $this->conversationId = (int) ($this->conversation?->id ?? 0);
             $this->loadMessages();
             $this->chatService->updateOnlineStatus(auth()->id(), true);
         }
@@ -35,16 +37,18 @@ class UserChat extends Component
 
     public function loadMessages()
     {
-        if ($this->conversation) {
-            $this->messages = $this->chatService->getMessages($this->conversation->id);
-            $this->chatService->markAsRead($this->conversation->id, auth()->id());
+        if ($this->conversationId > 0) {
+            $this->messages = $this->chatService->getMessages($this->conversationId);
+            $this->chatService->markAsRead($this->conversationId, auth()->id());
         }
     }
 
-    #[On('echo:chat.{conversation.id},MessageSent')]
+    #[On('echo:chat.{conversationId},MessageSent')]
     public function messageReceived()
     {
-        $this->loadMessages();
+        if ($this->conversationId > 0) {
+            $this->loadMessages();
+        }
     }
 
     public function sendMessage()
@@ -57,7 +61,7 @@ class UserChat extends Component
 
         try {
             $this->chatService->sendMessage(
-                conversationId: $this->conversation->id,
+                conversationId: $this->conversationId,
                 senderId: auth()->id(),
                 message: $this->newMessage,
                 senderType: 'user'
@@ -75,7 +79,9 @@ class UserChat extends Component
 
     public function typing()
     {
-        $this->dispatch('user-typing', conversationId: $this->conversation->id);
+        if ($this->conversationId > 0) {
+            $this->dispatch('user-typing', conversationId: $this->conversationId);
+        }
     }
 
     public function render()

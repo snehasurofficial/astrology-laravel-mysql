@@ -1,14 +1,32 @@
-<div>
-    <div class="main-content">
-        <div class="page-header">
-            <h2 class="page-title">Reports & Analytics</h2>
-            <div class="breadcrumb-wrapper">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" wire:navigate>Home</a></li>
-                    <li class="breadcrumb-item active">Reports</li>
-                </ol>
+<div class="nxl-content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-left d-flex align-items-center">
+            <div class="page-header-title">
+                <h5 class="m-b-10">Reports & Analytics</h5>
             </div>
+            <ul class="breadcrumb ms-3">
+                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}" wire:navigate>Home</a></li>
+                <li class="breadcrumb-item">Reports</li>
+            </ul>
         </div>
+
+        <div class="page-header-right ms-auto d-flex align-items-center gap-2">
+            <button wire:click="loadReports" class="btn btn-outline-primary" wire:loading.attr="disabled" wire:target="loadReports">
+                <span wire:loading wire:target="loadReports" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                <i wire:loading.remove wire:target="loadReports" class="feather-refresh-cw me-2"></i>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="row">
+            <div class="col-lg-12">
+
+                <div class="card stretch stretch-full">
+                    <div class="card-body p-4">
 
         <!-- Date Filter Section -->
         <div class="card mb-4">
@@ -53,8 +71,9 @@
                             </div>
                         </div>
                         <div class="col-md-3">
-                            <button wire:click="loadReports" class="btn btn-outline-primary w-100">
-                                <i class="feather-refresh-cw me-2"></i>Refresh
+                            <button wire:click="loadReports" class="btn btn-outline-primary w-100" wire:loading.attr="disabled" wire:target="loadReports">
+                                <span wire:loading wire:target="loadReports" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                <i wire:loading.remove wire:target="loadReports" class="feather-refresh-cw me-2"></i>Refresh
                             </button>
                         </div>
                     @endif
@@ -440,6 +459,10 @@
                         </div>
                     </div>
                 </div>
+            </div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>

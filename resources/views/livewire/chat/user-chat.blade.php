@@ -1,76 +1,251 @@
-<div class="bg-white rounded-lg shadow-lg flex flex-col h-[600px] max-w-4xl mx-auto">
-    <!-- Header -->
-    <div class="bg-blue-600 text-white px-6 py-4 rounded-t-lg flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-            </svg>
-            <div>
-                <h3 class="font-semibold">Support Chat</h3>
-                @if($conversation && $conversation->admin)
-                <p class="text-xs text-blue-100">{{ $conversation->admin->first_name }} {{ $conversation->admin->last_name }}</p>
-                @else
-                <p class="text-xs text-blue-100">We'll respond shortly</p>
-                @endif
+<div class="nxl-content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="page-header-left d-flex align-items-center">
+            <div class="page-header-title">
+                <h5 class="m-b-10">Support Chat</h5>
             </div>
-        </div>
-        <div class="flex items-center gap-2">
-            <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-            <span class="text-sm">Online</span>
+            <ul class="breadcrumb ms-3">
+                <li class="breadcrumb-item">Chat</li>
+                <li class="breadcrumb-item">Support</li>
+            </ul>
         </div>
     </div>
 
-    <!-- Messages Area -->
-    <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50" wire:poll.5s="loadMessages">
-        @forelse($messages as $message)
-        <div class="flex {{ $message->sender_id === auth()->id() ? 'justify-end' : 'justify-start' }}">
-            <div class="max-w-[70%]">
-                <div class="flex items-end gap-2 {{ $message->sender_id === auth()->id() ? 'flex-row-reverse' : 'flex-row' }}">
-                    <div class="w-8 h-8 rounded-full flex items-center justify-center {{ $message->sender_id === auth()->id() ? 'bg-blue-100 text-blue-600' : 'bg-gray-200 text-gray-600' }} flex-shrink-0">
-                        {{ strtoupper(substr($message->sender->first_name ?? 'U', 0, 1)) }}
-                    </div>
-                    <div>
-                        <div class="px-4 py-2 rounded-lg {{ $message->sender_id === auth()->id() ? 'bg-blue-600 text-white' : 'bg-white text-gray-900' }} shadow-sm">
-                            {{ $message->message }}
+    <div class="main-content">
+        <div class="row">
+            <div class="col-lg-12">
+
+                <style>
+                    .uc-chat-wrap {
+                        height: 650px;
+                    }
+
+                    .uc-messages {
+                        background: #f8f9fa;
+                    }
+
+                    .uc-avatar {
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 999px;
+                        display: inline-flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-weight: 700;
+                        font-size: 0.85rem;
+                        flex: 0 0 auto;
+                    }
+
+                    .uc-bubble {
+                        padding: .55rem .75rem;
+                        border-radius: .75rem;
+                        box-shadow: 0 .125rem .25rem rgba(0,0,0,.06);
+                        white-space: pre-wrap;
+                        word-break: break-word;
+                    }
+
+                    .uc-bubble-me {
+                        background: #0d6efd;
+                        color: #fff;
+                        border-top-right-radius: .35rem;
+                    }
+
+                    .uc-bubble-them {
+                        background: #fff;
+                        color: #212529;
+                        border-top-left-radius: .35rem;
+                        border: 1px solid rgba(0,0,0,.06);
+                    }
+
+                    .uc-jump-btn {
+                        position: sticky;
+                        bottom: .75rem;
+                        display: flex;
+                        justify-content: center;
+                        pointer-events: none;
+                        z-index: 5;
+                    }
+
+                    .uc-jump-btn > button {
+                        pointer-events: auto;
+                    }
+                </style>
+
+                <div class="card stretch stretch-full uc-chat-wrap">
+                    <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="feather-message-circle"></i>
+                            <div>
+                                <div class="fw-semibold">Support Chat</div>
+                                @if($conversation && $conversation->admin)
+                                    <div class="small text-white-50">
+                                        {{ $conversation->admin->first_name }} {{ $conversation->admin->last_name }}
+                                    </div>
+                                @else
+                                    <div class="small text-white-50">We'll respond shortly</div>
+                                @endif
+                            </div>
                         </div>
-                        <p class="text-xs text-gray-500 mt-1 {{ $message->sender_id === auth()->id() ? 'text-right' : 'text-left' }}">
-                            {{ $message->created_at->format('h:i A') }}
-                        </p>
+
+                        <div class="d-flex align-items-center gap-2 small">
+                            <span class="badge bg-success-subtle text-success border">
+                                <i class="feather-wifi me-1"></i>Online
+                            </span>
+                            <span wire:loading class="spinner-border spinner-border-sm text-white" role="status" aria-hidden="true"></span>
+                        </div>
+                    </div>
+
+                    <!-- Messages Area -->
+                    <div id="ucMessages" class="card-body uc-messages overflow-auto" wire:poll.5s="loadMessages">
+                        @forelse($messages as $message)
+                            @php $isMe = $message->sender_id === auth()->id(); @endphp
+                            <div class="d-flex {{ $isMe ? 'justify-content-end' : 'justify-content-start' }} mb-3">
+                                <div class="d-flex align-items-end gap-2" style="max-width: 78%;">
+                                    @if(!$isMe)
+                                        <div class="uc-avatar bg-light text-secondary border">
+                                            {{ strtoupper(substr($message->sender->first_name ?? 'U', 0, 1)) }}
+                                        </div>
+                                    @endif
+
+                                    <div>
+                                        <div class="uc-bubble {{ $isMe ? 'uc-bubble-me' : 'uc-bubble-them' }}">
+                                            {{ $message->message }}
+                                        </div>
+                                        <div class="small text-muted mt-1 {{ $isMe ? 'text-end' : '' }}">
+                                            {{ $message->created_at->format('h:i A') }}
+                                        </div>
+                                    </div>
+
+                                    @if($isMe)
+                                        <div class="uc-avatar" style="background: rgba(13,110,253,.12); color: #0d6efd; border: 1px solid rgba(13,110,253,.15);">
+                                            {{ strtoupper(substr(auth()->user()->first_name ?? 'U', 0, 1)) }}
+                                        </div>
+                                    @endif
+                                </div>
+                            </div>
+                        @empty
+                            <div class="text-center py-5">
+                                <i class="feather-message-circle d-block mb-2" style="font-size: 28px; color: #adb5bd;"></i>
+                                <div class="text-muted">Start a conversation with our support team.</div>
+                            </div>
+                        @endforelse
+
+                        <div class="uc-jump-btn">
+                            <button id="ucScrollToBottom" type="button" class="btn btn-sm btn-primary" style="display:none;">
+                                <i class="feather-arrow-down me-2"></i>Jump to latest
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Input Area -->
+                    <div class="card-footer bg-white">
+                        <form wire:submit="sendMessage">
+                            <div class="input-group">
+                                <input
+                                    type="text"
+                                    wire:model="newMessage"
+                                    wire:keydown="typing"
+                                    placeholder="Type your message..."
+                                    class="form-control"
+                                    autocomplete="off"
+                                >
+                                <button
+                                    type="submit"
+                                    class="btn btn-primary"
+                                    wire:loading.attr="disabled"
+                                    wire:target="sendMessage"
+                                >
+                                    <span wire:loading wire:target="sendMessage" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <i wire:loading.remove wire:target="sendMessage" class="feather-send me-2"></i>
+                                    Send
+                                </button>
+                            </div>
+
+                            @error('newMessage')
+                                <div class="text-danger small mt-2">{{ $message }}</div>
+                            @enderror
+                        </form>
                     </div>
                 </div>
+
+                <script>
+                    (function () {
+                        const THRESHOLD_PX = 120;
+
+                        function getMessagesEl() {
+                            return document.getElementById('ucMessages');
+                        }
+
+                        function getJumpBtn() {
+                            return document.getElementById('ucScrollToBottom');
+                        }
+
+                        function isNearBottom(el) {
+                            return (el.scrollHeight - el.scrollTop - el.clientHeight) <= THRESHOLD_PX;
+                        }
+
+                        function scrollToBottom(el) {
+                            el.scrollTop = el.scrollHeight;
+                        }
+
+                        function showJump(show) {
+                            const btn = getJumpBtn();
+                            if (!btn) return;
+                            btn.style.display = show ? '' : 'none';
+                        }
+
+                        function init() {
+                            const el = getMessagesEl();
+                            const btn = getJumpBtn();
+                            if (!el || !btn) return;
+
+                            // Initial scroll
+                            requestAnimationFrame(() => scrollToBottom(el));
+
+                            btn.addEventListener('click', () => {
+                                scrollToBottom(el);
+                                showJump(false);
+                            });
+
+                            el.addEventListener('scroll', () => {
+                                if (isNearBottom(el)) showJump(false);
+                            });
+
+                            // Livewire v3 hook: after any commit, scroll if user was near bottom.
+                            document.addEventListener('livewire:init', () => {
+                                if (!window.Livewire || !Livewire.hook) return;
+
+                                Livewire.hook('commit', ({ succeed }) => {
+                                    const wasNear = isNearBottom(el);
+                                    succeed(() => {
+                                        const elAfter = getMessagesEl();
+                                        if (!elAfter) return;
+                                        requestAnimationFrame(() => {
+                                            if (wasNear) {
+                                                scrollToBottom(elAfter);
+                                                showJump(false);
+                                            } else {
+                                                // New messages may have arrived while user is reading older ones.
+                                                showJump(true);
+                                            }
+                                        });
+                                    });
+                                });
+                            });
+                        }
+
+                        if (document.readyState === 'loading') {
+                            document.addEventListener('DOMContentLoaded', init);
+                        } else {
+                            init();
+                        }
+                    })();
+                </script>
+
             </div>
         </div>
-        @empty
-        <div class="text-center py-12">
-            <svg class="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-            </svg>
-            <p class="text-gray-500">Start a conversation with our support team</p>
-        </div>
-        @endforelse
     </div>
 
-    <!-- Input Area -->
-    <div class="border-t p-4 bg-white rounded-b-lg">
-        <form wire:submit="sendMessage" class="flex gap-3">
-            <input 
-                type="text" 
-                wire:model="newMessage"
-                wire:keydown="typing"
-                placeholder="Type your message..."
-                class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                autocomplete="off">
-            <button 
-                type="submit"
-                class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
-                </svg>
-                Send
-            </button>
-        </form>
-        @error('newMessage')
-            <p class="text-red-600 text-sm mt-2">{{ $message }}</p>
-        @enderror
-    </div>
 </div>

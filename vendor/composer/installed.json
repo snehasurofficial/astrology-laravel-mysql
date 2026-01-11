@@ -6165,7 +6165,7 @@
             },
             "time": "2023-12-18T04:19:46+00:00",
             "type": "library",
-            "installation-source": "dist",
+            "installation-source": "source",
             "autoload": {
                 "files": [
                     "Deprecated.php"
@@ -6244,7 +6244,7 @@
             },
             "time": "2025-12-12T17:47:19+00:00",
             "type": "library",
-            "installation-source": "dist",
+            "installation-source": "source",
             "autoload": {
                 "files": [
                     "library/Deprecated.php"
