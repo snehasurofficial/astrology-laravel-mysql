@@ -192,7 +192,7 @@
 
                                         <!-- Status -->
                                         <div class="row mb-4">
-                                            <div class="form-section col-md-2">
+                                            <div class="form-section col-md-3">
                                                 <div class="form-section-title">Product Type</div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <div class="switcher">
@@ -202,6 +202,9 @@
                                                         <input type="radio" id="ProductTypeAttribute" name="product_type" value="attribute"
                                                             wire:model.defer="product_type">
                                                         <label for="ProductTypeAttribute">Attribute</label>
+                                                         <input type="radio" id="ProductTypeGems" name="product_type" value="gems"
+                                                            wire:model.defer="product_type">
+                                                        <label for="ProductTypeGems">Gems</label>
                                                     </div>
                                                 </div>
                                             </div>
@@ -499,6 +502,8 @@
                                             @endforeach
                                         @endif
 
+                                        @if($product_type == 'gems')
+                                        @endif
                                     </div>
                                 </div>
                             @endif

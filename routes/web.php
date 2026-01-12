@@ -78,6 +78,9 @@ use App\Livewire\Refund\UserRefunds;
 use App\Livewire\Refund\AdminRefunds;
 use App\Livewire\Reports\Dashboard as ReportsDashboard;
 use Illuminate\Support\Facades\Route;
+use App\Livewire\ProductRattiCaratManagement\RattiCarats;
+use App\Livewire\ProductRattiCaratManagement\RattiCaratCreate;
+use App\Livewire\ProductRattiCaratManagement\RattiCaratEdit;
 
 // Route::get('/course-categories', function () {
 //     return view('pages.course-categories');
@@ -321,6 +324,10 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', Brands::class)->name('brand');
             Route::get('/create', BrandCreate::class)->name('brand.create');
         });
+         
+        Route::get('ratti-carat', RattiCarats::class)->name('ratti.carat');
+        Route::get('ratti-carat/create', RattiCaratCreate::class)->name('ratti.carat.create');
+        Route::get('ratti-carat/{id}/edit', RattiCaratEdit::class)->name('ratti.carat.edit');
 
         Route::get('/', Products::class)->name('product');
         Route::get('/create', ProductCreate::class)->name('product.create');
