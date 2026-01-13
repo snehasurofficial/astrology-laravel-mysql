@@ -17,6 +17,7 @@ use App\Models\ProductSpecification;
 use App\Models\ProductVideo;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
+use App\Models\RattiCarat;
 
 
 class ProductCreate extends Component
@@ -68,6 +69,9 @@ class ProductCreate extends Component
     public $showVariationInput = false;
     public $newVariationName = '';
     public $optionImage = null;
+
+    public $ratti;
+    public $carat;
 
     public function mount()
     {
@@ -254,6 +258,24 @@ class ProductCreate extends Component
             array_values($this->variations[$vIndex]['options']);
     }
 
+    public function updatedRatti($value)
+    {
+        if (!$value || $value <= 0) {
+            $this->carat = 0;
+            $this->price = 0;
+            return;
+        }
+        $rate = RattiCarat::first();
+
+        if (!$rate) {
+            $this->carat = 0;
+            $this->price = 0;
+            return;
+        }
+        $this->carat = round($value * $rate->carat, 3);
+        $this->price = round($value * $rate->amount, 2);
+    }
+
     /** Step Validation */
     protected function stepRules()
     {
@@ -318,6 +340,12 @@ class ProductCreate extends Component
             $this->discount_price = 0;
             $this->gst_amount = 0;
             $this->total_price = 0;
+        }else if($this->product_type == 'gems'){
+            $this->discount_rate = 0;
+            $this->gst_rate = 0;
+            $this->discount_price = 0;
+            $this->gst_amount = 0;
+            $this->total_price = $this->price;
         }
         $this->validate($this->stepRules());
 
@@ -326,6 +354,8 @@ class ProductCreate extends Component
         $product->slug = createSlug($this->name, Product::class);
         $product->brand_id = $this->brand_id;
         $product->product_type = $this->product_type ?? 'simple';
+        $product->ratti = $this->ratti;
+        $product->carat = $this->carat;
         $product->sort_description = $this->short_description;
         $product->long_description = $this->long_description;
         $product->price = $this->price;

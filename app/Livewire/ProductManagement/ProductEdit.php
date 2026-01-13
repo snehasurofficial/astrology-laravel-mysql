@@ -18,6 +18,7 @@ use App\Models\ProductVideo;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use App\Models\RattiCarat;
 
 class ProductEdit extends Component
 {
@@ -77,6 +78,9 @@ class ProductEdit extends Component
     public $deletedVariations = [];
     public $deletedOptions = [];
 
+    public $ratti;
+    public $carat;
+
     public function mount($id)
     {
         $this->productId = $id;
@@ -86,6 +90,8 @@ class ProductEdit extends Component
             'name' => $this->product->name,
             'brand_id' => $this->product->brand_id,
             'product_type' => $this->product->product_type,
+            'ratti' => $this->product->ratti,
+            'carat' => $this->product->carat,
             'sort_description' => $this->product->sort_description,
             'long_description' => $this->product->long_description,
             'price' => $this->product->price,
@@ -381,6 +387,24 @@ class ProductEdit extends Component
             array_values($this->variations[$vIndex]['options']);
     }
 
+    public function updatedRatti($value)
+    {
+        if (!$value || $value <= 0) {
+            $this->carat = 0;
+            $this->price = 0;
+            return;
+        }
+        $rate = RattiCarat::first();
+
+        if (!$rate) {
+            $this->carat = 0;
+            $this->price = 0;
+            return;
+        }
+        $this->carat = round($value * $rate->carat, 3);
+        $this->price = round($value * $rate->amount, 2);
+    }
+
     protected function stepRules()
     {
         return match ($this->currentStep) {
@@ -468,12 +492,20 @@ class ProductEdit extends Component
             $this->discount_price = 0;
             $this->gst_amount = 0;
             $this->total_price = 0;
+        }else if($this->product_type == 'gems'){
+            $this->discount_rate = 0;
+            $this->gst_rate = 0;
+            $this->discount_price = 0;
+            $this->gst_amount = 0;
+            $this->total_price = $this->price;
         }
 
         $this->product->name = $this->name;
         $this->product->slug = createSlug($this->name, Product::class);
         $this->product->brand_id = $this->brand_id;
         $this->product->product_type = $this->product_type ?? 'simple';
+        $this->product->ratti = $this->ratti;
+        $this->product->carat = $this->carat;
         $this->product->sort_description = $this->sort_description;
         $this->product->long_description = $this->long_description;
         $this->product->price = $this->price;

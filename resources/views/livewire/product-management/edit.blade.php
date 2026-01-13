@@ -192,7 +192,7 @@
 
                                         <!-- Status -->
                                         <div class="row mb-4">
-                                            <div class="form-section col-md-2">
+                                            <div class="form-section col-md-3">
                                                 <div class="form-section-title">Product Type</div>
                                                 <div class="d-flex align-items-center gap-2">
                                                     <div class="switcher">
@@ -202,6 +202,9 @@
                                                         <input type="radio" id="ProductTypeAttribute" name="product_type" value="attribute"
                                                             wire:model.defer="product_type">
                                                         <label for="ProductTypeAttribute">Attribute</label>
+                                                        <input type="radio" id="ProductTypeGems" name="product_type" value="gems"
+                                                            wire:model.defer="product_type">
+                                                        <label for="ProductTypeGems">Gems</label>
                                                     </div>
                                                 </div>
                                             </div>
@@ -500,6 +503,39 @@
                                                 @endif
                                                 </div>
                                             @endforeach
+                                        @endif
+
+                                        @if($product_type == 'gems')
+                                        <div class="row g-3">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Enter Ratti <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="number" class="form-control"
+                                                    step="0.01"
+                                                    wire:model.live="ratti"
+                                                    placeholder="Enter Ratti">
+                                                @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Carat <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="number" class="form-control"
+                                                    wire:model="carat"
+                                                    placeholder="Enter carat" readonly>
+                                                @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">
+                                                    Price <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="number" class="form-control"
+                                                    wire:model="price"
+                                                    placeholder="Enter price" readonly>
+                                                @error('price') <p class="text-danger small">{{ $message }}</p> @enderror
+                                            </div>
+                                        </div>
                                         @endif
 
                                     </div>

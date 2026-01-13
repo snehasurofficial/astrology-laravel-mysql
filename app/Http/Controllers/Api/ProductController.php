@@ -30,7 +30,7 @@ class ProductController extends Controller
             }
         }
 
-        $perPage = $request->input('show', 4);
+        $perPage = $request->input('show', 8);
         $products = $query->paginate($perPage)->withQueryString();
         
         $products->getCollection()->transform(function ($product) {
@@ -55,18 +55,34 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
-        $product = Product::where('slug',$slug)->first();
+        $product = Product::with('media')->where('slug',$slug)->first();
 
         $categoryIds = $product->categories->pluck('id');
         
-        $relatedProducts = Product::whereHas('categories', function ($query) use ($categoryIds) {
+        $relatedProducts = Product::with('media', 'variations')->whereHas('categories', function ($query) use ($categoryIds) {
                                         $query->whereIn('category_id', $categoryIds);
                                     })
                                     ->orWhere('brand_id', $product->brand_id)
                                     ->where('id', '!=', $product->id)
                                     ->inRandomOrder()
                                     ->take(4)
-                                    ->get();
+                                    ->get()
+                                    ->transform(function ($p) {
+
+                                    $p->image_url = $p->getMedia('product_image')
+                                        ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                                    $p->final_price = $p->price;
+                                    $p->variation_name = '';
+
+                                    if ($p->variations->count()) {
+                                        $minVariation = $p->variations->sortBy('price')->first();
+                                        $p->final_price = $minVariation->price;
+                                        $p->variation_name = $minVariation->variation_name;
+                                    }
+
+                                    return $p;
+                                });
 
         $relatedProducts = $relatedProducts->reject(function ($relatedProduct) use ($product) {
             return $relatedProduct->id == $product->id;
@@ -212,6 +228,11 @@ class ProductController extends Controller
         $query->where('parent_id',null);
 
         $categorys = $query->paginate($perPage)->withQueryString();
+
+        $categorys->getCollection()->transform(function ($category) {
+            $category->image_url = $category->getMedia('category')->firstWhere('custom_properties', [])?->getUrl();
+            return $category;
+        });
         return response()->json(['status'=>true, 'message'=>'Categorys fetched successfully.','data'=>$categorys]);
     }
 
