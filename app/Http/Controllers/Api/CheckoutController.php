@@ -35,7 +35,21 @@ class CheckoutController extends Controller
         $cart_items = Cart::with('product', 'productVariationOption')
                 ->where('user_id', $userId)
                 ->orWhere('user_id',$request->guest_user_id)
-                ->get();
+                ->get()
+                ->map(function ($item) {
+                    $item->product->image_url = $item->product->getMedia('product_image')
+                        ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                    if ($item->product_variation_options_id) {
+                        $variation = $item->productVariationOption;
+                        $item->variation_name = $variation ? $variation->variation_name : '';
+                        $item->variation_price = $variation ? $variation->price : 0;
+                    } else {
+                        $item->variation_name = '';
+                        $item->variation_price = 0;
+                    }
+                    return $item;
+                });
         if($cart_items->isNotEmpty()){
             $countrys = Country::where('is_visible',1)->get();
             $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
