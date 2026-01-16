@@ -142,6 +142,16 @@
                                         @error('rate') <small class="text-danger">{{ $message }}</small> @enderror
                                     </div>
 
+                                    <div class="col-md-3">
+                                        <label class="form-label">Session Duration</label>
+                                        <select class="form-select" wire:model.defer="duration">
+                                            <option value="15">15 minutes</option>
+                                            <option value="30">30 minutes</option>
+                                            <option value="60">60 minutes</option>
+                                        </select>
+                                        @error('duration') <small class="text-danger">{{ $message }}</small> @enderror
+                                    </div>
+
                                     <div class="col-md-12">
                                         <label class="form-label d-block mb-2">Languages</label>
                                         <div class="border rounded p-2 bg-light" style="max-height: 180px; overflow-y: auto;">

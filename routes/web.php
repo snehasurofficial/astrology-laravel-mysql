@@ -305,6 +305,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Admin routes for booking and slot management
     Route::get('/bookings', ListBookings::class)->name('bookings.list');
+    Route::get('/bookings/create', \App\Livewire\BookingManagement\CreateBooking::class)->name('bookings.create');
     Route::get('/bookings/{id}', ViewBooking::class)->name('bookings.view');
     Route::get('/slots', ListSlots::class)->name('slots.list');
     Route::get('/slots/create', CreateSlot::class)->name('slots.create');
@@ -324,7 +325,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/', Brands::class)->name('brand');
             Route::get('/create', BrandCreate::class)->name('brand.create');
         });
-         
+
         Route::get('ratti-carat', RattiCarats::class)->name('ratti.carat');
         Route::get('ratti-carat/create', RattiCaratCreate::class)->name('ratti.carat.create');
         Route::get('ratti-carat/{id}/edit', RattiCaratEdit::class)->name('ratti.carat.edit');

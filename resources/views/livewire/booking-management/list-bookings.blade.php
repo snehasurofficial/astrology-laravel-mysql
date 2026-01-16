@@ -1,4 +1,3 @@
-
 <div class="nxl-content">
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
@@ -23,6 +22,12 @@
                     </select>
                 </div>
             </div>
+        </div>
+        <div class="page-header-right ms-auto">
+            <a href="{{ route('bookings.create')}}" wire:navigate class="btn btn-primary">
+                <i class="feather-plus me-2"></i>
+               Create Booking
+            </a>
         </div>
     </div>
     <div class="main-content">
@@ -59,6 +64,7 @@
                                         <td>{{ $booking->duration }} min</td>
                                         <td>{{ $booking->rate }}</td>
                                         <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-info" wire:click="preview({{ $booking->id }})">Preview</button>
                                             <a href="{{ route('bookings.view', $booking->id) }}" class="btn btn-sm btn-primary">View</a>
                                             <button type="button" class="btn btn-sm btn-danger" wire:click="deleteBooking({{ $booking->id }})" onclick="if(!confirm('Are you sure you want to delete this booking?')) return false;">Delete</button>
                                         </td>
@@ -80,4 +86,46 @@
         </div>
     </div>
 </div>
+
+@push('modals')
+@if($showPreviewModal && $previewBooking)
+<div class="modal fade show" tabindex="-1" style="display:block; background:rgba(0,0,0,0.5);" aria-modal="true" role="dialog">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Booking Preview</h5>
+                <button type="button" class="btn-close" wire:click="closePreviewModal"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="row">
+                    <dt class="col-sm-4">Customer</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->name }}</dd>
+                    <dt class="col-sm-4">Phone</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->phone }}</dd>
+                    <dt class="col-sm-4">Email</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->email }}</dd>
+                    <dt class="col-sm-4">Astrologer</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->astrologer->name ?? '-' }}</dd>
+                    <dt class="col-sm-4">Type</dt>
+                    <dd class="col-sm-8">{{ ucfirst($previewBooking->type) }}</dd>
+                    <dt class="col-sm-4">Status</dt>
+                    <dd class="col-sm-8">{{ ucfirst($previewBooking->status) }}</dd>
+                    <dt class="col-sm-4">Scheduled At</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->scheduled_at }}</dd>
+                    <dt class="col-sm-4">Duration</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->duration }} min</dd>
+                    <dt class="col-sm-4">Rate</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->rate }}</dd>
+                    <dt class="col-sm-4">Notes</dt>
+                    <dd class="col-sm-8">{{ $previewBooking->notes }}</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" wire:click="closePreviewModal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
+@endpush
 

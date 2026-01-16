@@ -40,6 +40,7 @@ class EditAstrologer extends Component
     ==========================*/
     public $experience = 0;
     public $rate = 0;
+    public $duration = 30;
     public $languages = [];
     public $kyc_status = 'pending';
     public $online_status = 'offline';
@@ -94,6 +95,7 @@ class EditAstrologer extends Component
 
         $this->experience = $astrologer->experience ?? 0;
         $this->rate = $astrologer->rate ?? 0;
+        $this->duration = $astrologer->duration ?? 30;
         $this->languages = $astrologer->languages()->pluck('languages.id')->toArray();
         $this->skills = $astrologer->skills()->pluck('skills.id')->toArray();
         $this->education = $astrologer->education ?? [];
@@ -316,6 +318,7 @@ class EditAstrologer extends Component
         $data = $this->validate([
             'experience' => 'nullable|numeric|min:0',
             'rate' => 'nullable|numeric|min:0',
+            'duration' => 'required|integer|in:15,30,60',
             'languages' => 'required|array|min:1',
             'languages.*' => 'exists:languages,id',
             'kyc_status' => 'required|in:approved,pending,rejected',
@@ -326,6 +329,7 @@ class EditAstrologer extends Component
         $this->astrologer->update([
             'experience' => $data['experience'],
             'rate' => $data['rate'],
+            'duration' => $data['duration'],
             'kyc_status' => $data['kyc_status'],
             'online_status' => $data['online_status'],
             'is_active' => $this->is_active,

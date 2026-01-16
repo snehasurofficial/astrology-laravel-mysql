@@ -15,6 +15,7 @@ class Astrologer extends Model implements HasMedia
         'name',
         'experience',
         'rate',
+        'duration',
         'kyc_status',
         'online_status',
         'is_active',

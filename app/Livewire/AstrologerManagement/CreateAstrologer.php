@@ -34,6 +34,7 @@ class CreateAstrologer extends Component
     // Step 2: Professional Details
     public ?int $experience = null;
     public ?float $rate = null;
+    public ?int $duration = 30;
     public array $languages = [];
     public array $skills = [];
     public array $education = [];
@@ -87,6 +88,7 @@ class CreateAstrologer extends Component
             // Step 2: Professional Details
             'experience' => ['nullable', 'integer', 'min:0'],
             'rate' => ['nullable', 'numeric', 'min:0'],
+            'duration' => ['required', 'integer', 'in:15,30,60'],
             'languages' => ['required', 'array', 'min:1'],
             'languages.*' => ['exists:languages,id'],
             'skills' => ['nullable', 'array'],
@@ -349,6 +351,7 @@ class CreateAstrologer extends Component
                 'user_id' => $user->id,
                 'name' => trim($this->first_name . ' ' . $this->last_name),
                 'experience' => $this->experience,
+                'duration' => $this->duration,
                 'rate' => $this->rate,
                 'kyc_status' => $this->kyc_status,
                 'online_status' => $this->online_status,

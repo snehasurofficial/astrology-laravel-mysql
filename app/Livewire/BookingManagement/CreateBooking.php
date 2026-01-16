@@ -8,12 +8,14 @@ use App\Models\Slot;
 use App\Models\Astrologer;
 use App\Traits\WithWalletPayment;
 use App\Services\NotificationService;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class CreateBooking extends Component
 {
-    use WithWalletPayment;
+    use WithWalletPayment, WithSweetAlert;
 
     public $name;
     public $phone;
@@ -23,7 +25,6 @@ class CreateBooking extends Component
     public $birthTime;
     public $place;
     public $astrologer;
-    public $duration = 30;
     public $date;
     public $timeSlot;
     public $notes;
@@ -38,16 +39,56 @@ class CreateBooking extends Component
     {
         $this->availableAstrologers = Astrologer::all();
         $this->initializeWalletPayment();
+        $this->updatedDate();
     }
 
     public function updatedDate()
     {
-        $this->availableSlots = [];
+        $this->availableSlots = collect();
         if ($this->astrologer && $this->date) {
-            $this->availableSlots = Slot::where('astrologer_id', $this->astrologer)
-                ->whereDate('start_time', $this->date)
-                ->where('is_booked', false)
-                ->get();
+            $astrologer = Astrologer::find($this->astrologer);
+            $duration = $astrologer?->duration ?? 30;
+            $dayOfWeek = date('l', strtotime($this->date));
+            $availabilities = $astrologer?->availabilities()->where('day', $dayOfWeek)->get();
+            $existingBookings = Booking::where('astrologer_id', $this->astrologer)
+                ->whereDate('scheduled_at', $this->date)
+                ->whereIn('status', ['pending', 'confirmed'])
+                ->get(['scheduled_at', 'duration']);
+
+            $slots = collect();
+            foreach ($availabilities as $availability) {
+                $from = strtotime($this->date . ' ' . $availability->from_time);
+                $to = strtotime($this->date . ' ' . $availability->to_time);
+                $durationSec = $duration * 60;
+                for ($start = $from; $start + $durationSec <= $to; $start += $durationSec) {
+                    $end = $start + $durationSec;
+                    $overlap = false;
+                    foreach ($existingBookings as $booking) {
+                        $bookingStart = strtotime($booking->scheduled_at);
+                        $bookingEnd = $bookingStart + ($booking->duration * 60);
+                        if ($start < $bookingEnd && $end > $bookingStart) {
+                            $overlap = true;
+                            break;
+                        }
+                    }
+                    if (!$overlap) {
+                        $slots->push((object) [
+                            'id' => 'generated_' . $availability->id . '_' . $start,
+                            'start_time' => date('H:i', $start),
+                            'end_time' => date('H:i', $end),
+                            'is_generated' => true
+                        ]);
+                    }
+                }
+            }
+            $this->availableSlots = $slots;
+            logger()->debug('Generated slots:', [
+                'astrologer_id' => $this->astrologer,
+                'date' => $this->date,
+                'duration' => $duration,
+                'count' => $slots->count(),
+                'slots' => $slots->map(fn($s) => $s->start_time . ' - ' . $s->end_time)->toArray()
+            ]);
         }
     }
 
@@ -57,48 +98,74 @@ class CreateBooking extends Component
         $this->updateBookingAmount();
     }
 
-    public function updatedDuration()
-    {
-        $this->updateBookingAmount();
-    }
 
     public function updateBookingAmount()
     {
-        if ($this->astrologer && $this->duration) {
+        if ($this->astrologer) {
             $astrologer = Astrologer::find($this->astrologer);
+            $duration = $astrologer?->duration ?? 30;
             if ($astrologer && $astrologer->rate) {
-                // Calculate based on duration (rate is per 30 minutes typically)
-                $this->bookingAmount = ($astrologer->rate / 30) * $this->duration;
+                $this->bookingAmount = ($astrologer->rate / 30) * $duration;
             }
         }
     }
 
     public function submit()
     {
+        $isPseudo = is_string($this->timeSlot) && str_starts_with($this->timeSlot, 'availability_');
         $this->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email',
             'consultationType' => ['required', Rule::in(['video','phone','inperson'])],
-            'duration' => 'required|integer',
             'date' => 'required|date',
-            'timeSlot' => 'required|exists:slots,id',
+            'timeSlot' => ['required', function($attribute, $value, $fail) {
+                $validIds = collect($this->availableSlots)->pluck('id')->all();
+                if (!in_array($value, $validIds)) {
+                    $fail('The selected time slot is invalid.');
+                }
+            }],
             'payment' => ['required', Rule::in(['upi','card','cod','wallet'])],
         ]);
 
-        $slot = Slot::find($this->timeSlot);
-        if (!$slot || $slot->is_booked) {
+        // Determine requested start and end time
+        $astrologer = Astrologer::find($this->astrologer);
+        $duration = $astrologer?->duration ?? 30;
+        $pseudoSlot = collect($this->availableSlots)->first(function($slot) {
+            return $slot->id == $this->timeSlot;
+        });
+        $requestedStart = $this->date . ' ' . (isset($pseudoSlot->start_time) ? $pseudoSlot->start_time : '00:00:00');
+        $requestedEnd = $this->date . ' ' . (isset($pseudoSlot->end_time) ? $pseudoSlot->end_time : '00:00:00');
+        if (!$pseudoSlot) {
             $this->addError('timeSlot', 'Selected slot is no longer available.');
             return;
         }
+
+        // Check for overlapping bookings for this astrologer on this date
+        $overlap = Booking::where('astrologer_id', $this->astrologer)
+            ->whereDate('scheduled_at', $this->date)
+            ->where(function($query) use ($requestedStart, $requestedEnd) {
+                $query->where(function($q) use ($requestedStart, $requestedEnd) {
+                    $q->where('scheduled_at', '<', $requestedEnd)
+                      ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$requestedStart]);
+                });
+            })
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->exists();
+        if ($overlap) {
+            $this->addError('timeSlot', 'This time slot is already booked for the selected astrologer.');
+            return;
+        }
+
+        $slot = $slot ?? null;
 
         try {
             DB::beginTransaction();
 
             // Calculate wallet payment split
             $astrologer = Astrologer::find($this->astrologer);
-            $totalAmount = ($astrologer->rate / 30) * $this->duration;
-            
+            $totalAmount = ($astrologer->rate / 30) * $duration;
+
             $paymentSplit = $this->calculateWalletPayment($totalAmount);
             $walletAmount = $paymentSplit['wallet_amount'];
             $remainingAmount = $paymentSplit['remaining_amount'];
@@ -106,17 +173,17 @@ class CreateBooking extends Component
             // Process wallet payment if applicable
             if ($walletAmount > 0) {
                 $this->processWalletPayment(
-                    userId: auth()->id(),
+                    userId: Auth::id(),
                     amount: $walletAmount,
                     type: 'booking_payment',
                     description: "Booking payment for {$astrologer->name}",
                     relatedId: null, // Will update after booking creation
-                    relatedType: 'App\Models\Booking'
+                    relatedType: 'App\\Models\\Booking'
                 );
             }
 
             $booking = Booking::create([
-                'user_id' => auth()->id(),
+                'user_id' => Auth::id(),
                 'name' => $this->name,
                 'phone' => $this->phone,
                 'email' => $this->email,
@@ -125,9 +192,9 @@ class CreateBooking extends Component
                 'birth_time' => $this->birthTime,
                 'place' => $this->place,
                 'astrologer_id' => $this->astrologer,
-                'duration' => $this->duration,
-                'scheduled_at' => $slot->start_time,
-                'slot_id' => $slot->id,
+                'duration' => $duration,
+                'scheduled_at' => $this->date . ' ' . (isset($pseudoSlot->start_time) ? $pseudoSlot->start_time : '00:00:00'),
+                'slot_id' => null,
                 'notes' => $this->notes,
                 'payment_method' => $this->getPaymentMethodWithWallet($this->payment, $paymentSplit['fully_paid']),
                 'promo_code' => $this->promo,
@@ -136,27 +203,26 @@ class CreateBooking extends Component
                 'rate' => $totalAmount,
             ]);
 
-            $slot->is_booked = true;
-            $slot->save();
-
-            // Send notification
+            // Prepare start time for notification
+            $startTime = $this->date . ' ' . (isset($pseudoSlot->start_time) ? $pseudoSlot->start_time : '00:00:00');
+            $startTime = date('M d, Y h:i A', strtotime($startTime));
             app(NotificationService::class)->send(
-                userId: auth()->id(),
+                userId: Auth::id(),
                 title: 'Booking Confirmed',
-                message: "Your booking with {$astrologer->name} has been confirmed for " . $slot->start_time->format('M d, Y h:i A'),
+                message: "Your booking with {$astrologer->name} has been confirmed for $startTime",
                 type: 'booking',
                 relatedId: $booking->id,
-                relatedType: 'App\Models\Booking'
+                relatedType: 'App\\Models\\Booking'
             );
 
             DB::commit();
 
-            session()->flash('message', 'Booking created successfully!' . ($walletAmount > 0 ? " ₹{$walletAmount} paid from wallet." : ''));
+            $this->toast('Booking created successfully!' . ($walletAmount > 0 ? " ₹{$walletAmount} paid from wallet." : ''), 'success');
             return redirect()->route('bookings.list');
 
         } catch (\Exception $e) {
             DB::rollBack();
-            session()->flash('error', 'Failed to create booking: ' . $e->getMessage());
+            $this->toast('Failed to create booking: ' . $e->getMessage(), 'error');
         }
     }
 

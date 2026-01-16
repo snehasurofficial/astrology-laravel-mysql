@@ -10,6 +10,21 @@ use App\Models\User;
 
 class ListBookings extends Component
 {
+    public $previewBooking = null;
+    public $showPreviewModal = false;
+
+    public function preview($id)
+    {
+        $this->previewBooking = Booking::with(['user', 'astrologer'])->find($id);
+        $this->showPreviewModal = true;
+    }
+
+    public function closePreviewModal()
+    {
+        $this->showPreviewModal = false;
+        $this->previewBooking = null;
+    }
+
     use WithPagination;
 
     public $search = '';

@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-CeoyEnUU.css",
+    "file": "assets/app-CWkzoGIj.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "names": [
@@ -11,6 +11,12 @@
     "file": "assets/app-C0G0cght.js",
     "name": "app",
     "src": "resources/js/app.js",
+    "isEntry": true
+  },
+  "resources/js/livewire-modals.v3.js": {
+    "file": "assets/livewire-modals.v3-BIXsc0t9.js",
+    "name": "livewire-modals.v3",
+    "src": "resources/js/livewire-modals.v3.js",
     "isEntry": true
   }
 }

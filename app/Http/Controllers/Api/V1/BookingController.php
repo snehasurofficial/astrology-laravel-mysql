@@ -30,8 +30,13 @@ class BookingController extends Controller
      */
     public function astrologers()
     {
-        $astrologers = Astrologer::where('is_active', true)
-            ->get();
+        $astrologers = Astrologer::where('is_active', true)->get();
+
+        $astrologers = $astrologers->map(function ($astrologer) {
+            $astrologerArray = $astrologer->toArray();
+            $astrologerArray['image_url'] = $astrologer->getFirstMediaUrl('photo');
+            return $astrologerArray;
+        });
 
         return response()->json([
             'success' => true,
