@@ -35,6 +35,10 @@ class BookingController extends Controller
         $astrologers = $astrologers->map(function ($astrologer) {
             $astrologerArray = $astrologer->toArray();
             $astrologerArray['image_url'] = $astrologer->getFirstMediaUrl('photo');
+            // Add skills (assuming relation or attribute 'skills')
+            $astrologerArray['skills'] = method_exists($astrologer, 'skills') ? $astrologer->skills : ($astrologer->skills ?? []);
+            // Add availability slots (assuming relation or attribute 'availability_slots')
+            $astrologerArray['availability_slots'] = method_exists($astrologer, 'availability_slots') ? $astrologer->availability_slots : ($astrologer->availability_slots ?? []);
             return $astrologerArray;
         });
 
