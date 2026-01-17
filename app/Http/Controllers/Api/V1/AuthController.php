@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
@@ -23,23 +24,29 @@ class AuthController extends Controller
             'phone' => 'nullable|string|max:20',
         ]);
 
+        $lastCode = User::max('user_code');
+        $number = $lastCode ? (int) substr($lastCode, 1) + 1 : 1;
+        $userCode = 'U' . str_pad($number, 3, '0', STR_PAD_LEFT);
+
         $user = User::create([
             'first_name' => $request->first_name,
             'last_name' => $request->last_name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'phone' => $request->phone,
+            'mobile_no' => $request->phone,
+            'user_code' => $userCode,
         ]);
 
-        $token = $user->createToken('mobile-app')->plainTextToken;
+        // $token = $user->createToken('mobile-app')->plainTextToken;
+        $token = Auth::guard('api')->login($user);
 
         return response()->json([
             'success' => true,
             'message' => 'User registered successfully',
-            'data' => [
-                'user' => $user,
-                'token' => $token,
-            ]
+            'token' => $token,
+            'type' => 'bearer',
+            'user' => $user,
+            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
         ], 201);
     }
 
