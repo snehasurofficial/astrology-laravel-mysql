@@ -26,9 +26,7 @@ class BookingController extends Controller
             'name',
             'rate',
             'duration',
-            'experience',
-            'rating',
-            'reviews_count'
+            'experience'
         ])->with(['skills:id,name', 'languages:id,name'])->get();
 
         $data = $astrologers->map(function ($astrologer) {
