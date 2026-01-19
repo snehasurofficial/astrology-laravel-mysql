@@ -44,7 +44,8 @@ Route::prefix('v1')->group(function () {
     // Astrologers
     Route::get('/astrologers', [BookingController::class, 'astrologers']);
     Route::get('/astrologers/{id}', [BookingController::class, 'astrologerDetails']);
-    
+    // Get available slots
+    Route::get('/available-slots', [BookingController::class, 'availableSlots']);
     // Protected endpoints (require authentication)
     Route::middleware('auth:sanctum')->group(function () {
         
