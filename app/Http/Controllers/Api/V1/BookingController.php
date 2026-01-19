@@ -27,7 +27,6 @@ class BookingController extends Controller
             'rate',
             'duration',
             'experience',
-            'about',
             'rating',
             'reviews_count'
         ])->with(['skills:id,name', 'languages:id,name'])->get();
@@ -40,7 +39,6 @@ class BookingController extends Controller
                 'duration' => $astrologer->duration,
                 'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
                 'experience' => $astrologer->experience,
-                'about' => $astrologer->about,
                 'rating' => $astrologer->rating,
                 'reviews_count' => $astrologer->reviews_count,
                 'skills' => $astrologer->skills->pluck('name'),
