@@ -58,7 +58,7 @@ class OrderController extends Controller
 
         foreach ($request->items as $item) {
             $product = Product::findOrFail($item['product_id']);
-            
+
             if ($product->stock_quantity < $item['quantity']) {
                 return response()->json([
                     'success' => false,
@@ -89,7 +89,7 @@ class OrderController extends Controller
 
         foreach ($orderItems as $item) {
             $order->items()->create($item);
-            
+
             // Decrease stock
             Product::where('id', $item['product_id'])
                 ->decrement('stock_quantity', $item['quantity']);
