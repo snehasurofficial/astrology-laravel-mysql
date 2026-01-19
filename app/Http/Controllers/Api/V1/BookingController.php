@@ -217,4 +217,23 @@ class BookingController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Get session duration by astrologer ID
+     */
+    public function sessionDuration(Request $request, $astrologerId)
+    {
+        $astrologer = Astrologer::find($astrologerId);
+        if (!$astrologer) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Astrologer not found'
+            ], 404);
+        }
+        return response()->json([
+            'status' => true,
+            'astrologer_id' => $astrologer->id,
+            'duration' => $astrologer->duration
+        ]);
+    }
 }

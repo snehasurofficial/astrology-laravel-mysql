@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function () {
     // Astrologers
     Route::get('/astrologers', [BookingController::class, 'astrologers']);
     Route::get('/astrologers/{id}', [BookingController::class, 'astrologerDetails']);
+    Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
     // Get available slots
     Route::get('/available-slots', [BookingController::class, 'availableSlots']);
     //Route::post('/bookings', [BookingController::class, 'store']);
