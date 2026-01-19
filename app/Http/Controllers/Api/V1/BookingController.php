@@ -21,9 +21,38 @@ class BookingController extends Controller
      */
     public function astrologers()
     {
+        $astrologers = Astrologer::select([
+            'id',
+            'name',
+            'rate',
+            'duration',
+            'profile_picture',
+            'experience',
+            'about',
+            'rating',
+            'reviews_count'
+        ])->with(['skills:id,name', 'languages:id,name'])->get();
+
+        $data = $astrologers->map(function ($astrologer) {
+            return [
+                'id' => $astrologer->id,
+                'name' => $astrologer->name,
+                'rate' => $astrologer->rate,
+                'duration' => $astrologer->duration,
+                'profile_picture' => $astrologer->profile_picture,
+                'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
+                'experience' => $astrologer->experience,
+                'about' => $astrologer->about,
+                'rating' => $astrologer->rating,
+                'reviews_count' => $astrologer->reviews_count,
+                'skills' => $astrologer->skills->pluck('name'),
+                'languages' => $astrologer->languages->pluck('name'),
+            ];
+        });
+
         return response()->json([
             'status' => true,
-            'data' => Astrologer::select('id','name','rate','duration')->get()
+            'data' => $data
         ]);
     }
 
