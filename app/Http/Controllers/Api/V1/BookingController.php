@@ -116,109 +116,242 @@ class BookingController extends Controller
      * Create booking
      */
     public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'phone' => 'required|string|max:20',
-            'email' => 'nullable|email',
-            'consultation_type' => ['required', Rule::in(['video','phone','inperson'])],
-            'astrologer_id' => 'required|exists:astrologers,id',
-            'date' => 'required|date',
-            'slot_id' => 'required|string',
-            'payment_method' => ['required', Rule::in(['upi','card','cod','wallet'])],
-        ]);
+{
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'phone' => 'required|string|max:20',
+        'email' => 'nullable|email',
+        'consultation_type' => ['required', Rule::in(['video','phone','inperson'])],
+        'astrologer_id' => 'required|exists:astrologers,id',
+        'date' => 'required|date',
+        'slot_id' => 'required|string',
+        'payment_method' => ['required', Rule::in(['upi','card','cod','wallet'])],
+    ]);
 
-        $astrologer = Astrologer::find($request->astrologer_id);
-        $duration   = $astrologer->duration ?? 30;
+    $astrologer = Astrologer::find($request->astrologer_id);
+    $duration   = $astrologer->duration ?? 30;
 
-        [$availabilityId, $startTimestamp] = explode('_', $request->slot_id, 3);
-        $startTime = date('H:i:s', $startTimestamp);
+    // Parse slot_id: 'generated_3_1705833600' or 'availability_3_1705833600'
+    $parts = explode('_', $request->slot_id);
+    if (count($parts) !== 3) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Invalid slot_id format'
+        ], 422);
+    }
+    [$prefix, $availabilityId, $startTimestamp] = $parts;
 
-        $scheduledAt = $request->date.' '.$startTime;
-        $endTime = date('Y-m-d H:i:s', strtotime($scheduledAt) + ($duration * 60));
+    // Create Carbon instance from timestamp
+    $slotStart = \Carbon\Carbon::createFromTimestamp((int)$startTimestamp);
+    
+    // Combine the requested date with the slot's time
+    $scheduledAt = \Carbon\Carbon::parse($request->date)
+        ->setTimeFrom($slotStart)
+        ->format('Y-m-d H:i:s');
+    
+    // Calculate end time
+    $endTime = \Carbon\Carbon::parse($scheduledAt)
+        ->addMinutes($duration)
+        ->format('Y-m-d H:i:s');
 
-        // Overlap check
-        $overlap = Booking::where('astrologer_id', $astrologer->id)
-            ->whereDate('scheduled_at', $request->date)
-            ->whereIn('status',['pending','confirmed'])
-            ->where(function($q) use ($scheduledAt, $endTime) {
-                $q->where('scheduled_at','<',$endTime)
-                  ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
-            })
-            ->exists();
+    // Overlap check
+    $overlap = Booking::where('astrologer_id', $astrologer->id)
+        ->whereDate('scheduled_at', $request->date)
+        ->whereIn('status',['pending','confirmed'])
+        ->where(function($q) use ($scheduledAt, $endTime) {
+            $q->where('scheduled_at','<',$endTime)
+              ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
+        })
+        ->exists();
 
-        if ($overlap) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Selected slot is already booked'
-            ], 422);
-        }
+    if ($overlap) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Selected slot is already booked'
+        ], 422);
+    }
 
-        DB::beginTransaction();
+    DB::beginTransaction();
 
-        try {
-            $totalAmount = ($astrologer->rate / 30) * $duration;
+    try {
+        $totalAmount = ($astrologer->rate / 30) * $duration;
 
-            $paymentSplit = $this->calculateWalletPayment($totalAmount);
+        $paymentSplit = $this->calculateWalletPayment($totalAmount);
 
-            $userId = $request->user_id;
+        $userId = $request->user_id;
 
-            if ($paymentSplit['wallet_amount'] > 0) {
-                $this->processWalletPayment(
-                    userId: $userId,
-                    amount: $paymentSplit['wallet_amount'],
-                    type: 'booking_payment',
-                    description: "Booking payment for {$astrologer->name}",
-                    relatedId: null,
-                    relatedType: Booking::class
-                );
-            }
-
-            $booking = Booking::create([
-                'user_id' => $userId,
-                'name' => $request->name,
-                'phone' => $request->phone,
-                'email' => $request->email,
-                'consultation_type' => $request->consultation_type,
-                'astrologer_id' => $astrologer->id,
-                'duration' => $duration,
-                'scheduled_at' => $scheduledAt,
-                'notes' => $request->notes,
-                'payment_method' => $this->getPaymentMethodWithWallet(
-                    $request->payment_method,
-                    $paymentSplit['fully_paid']
-                ),
-                'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
-                'type' => 'scheduled',
-                'rate' => $totalAmount,
-            ]);
-
-            app(NotificationService::class)->send(
+        if ($paymentSplit['wallet_amount'] > 0) {
+            $this->processWalletPayment(
                 userId: $userId,
-                title: 'Booking Confirmed',
-                message: "Your booking with {$astrologer->name} is scheduled on ".date('M d, Y h:i A', strtotime($scheduledAt)),
-                type: 'booking',
-                relatedId: $booking->id,
+                amount: $paymentSplit['wallet_amount'],
+                type: 'booking_payment',
+                description: "Booking payment for {$astrologer->name}",
+                relatedId: null,
                 relatedType: Booking::class
             );
-
-            DB::commit();
-
-            return response()->json([
-                'status' => true,
-                'message' => 'Booking created successfully',
-                'data' => $booking
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-
-            return response()->json([
-                'status' => false,
-                'message' => $e->getMessage()
-            ], 500);
         }
+
+        $booking = Booking::create([
+            'user_id' => $userId,
+            'name' => $request->name,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'consultation_type' => $request->consultation_type,
+            'astrologer_id' => $astrologer->id,
+            'duration' => $duration,
+            'scheduled_at' => $scheduledAt,
+            'slot_id' => $request->slot_id, // Store the original slot_id
+            'notes' => $request->notes,
+            'payment_method' => $this->getPaymentMethodWithWallet(
+                $request->payment_method,
+                $paymentSplit['fully_paid']
+            ),
+            'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+            'type' => 'scheduled',
+            'rate' => $totalAmount,
+        ]);
+
+        // Format notification time properly
+        $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
+        
+        app(NotificationService::class)->send(
+            userId: $userId,
+            title: 'Booking Confirmed',
+            message: "Your booking with {$astrologer->name} is scheduled on {$formattedTime}",
+            type: 'booking',
+            relatedId: $booking->id,
+            relatedType: Booking::class
+        );
+
+        DB::commit();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Booking created successfully',
+            'data' => $booking
+        ]);
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+
+        return response()->json([
+            'status' => false,
+            'message' => $e->getMessage()
+        ], 500);
     }
+}
+    // public function store(Request $request)
+    // {
+    //     $request->validate([
+    //         'name' => 'required|string|max:255',
+    //         'phone' => 'required|string|max:20',
+    //         'email' => 'nullable|email',
+    //         'consultation_type' => ['required', Rule::in(['video','phone','inperson'])],
+    //         'astrologer_id' => 'required|exists:astrologers,id',
+    //         'date' => 'required|date',
+    //         'slot_id' => 'required|string',
+    //         'payment_method' => ['required', Rule::in(['upi','card','cod','wallet'])],
+    //     ]);
+
+    //     $astrologer = Astrologer::find($request->astrologer_id);
+    //     $duration   = $astrologer->duration ?? 30;
+
+    //     // Example slot_id: 'generated_3_1705833600'
+    //     $parts = explode('_', $request->slot_id);
+    //     if (count($parts) !== 3) {
+    //         return response()->json([
+    //             'status' => false,
+    //             'message' => 'Invalid slot_id format'
+    //         ], 422);
+    //     }
+    //     [$prefix, $availabilityId, $startTimestamp] = $parts;
+
+    //     $startTime = date('H:i:s', (int)$startTimestamp);
+    //     $scheduledAt = $request->date . ' ' . $startTime;
+    //     $endTime = date('Y-m-d H:i:s', strtotime($scheduledAt) + ($duration * 60));
+
+    //     // Overlap check
+    //     $overlap = Booking::where('astrologer_id', $astrologer->id)
+    //         ->whereDate('scheduled_at', $request->date)
+    //         ->whereIn('status',['pending','confirmed'])
+    //         ->where(function($q) use ($scheduledAt, $endTime) {
+    //             $q->where('scheduled_at','<',$endTime)
+    //               ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
+    //         })
+    //         ->exists();
+
+    //     if ($overlap) {
+    //         return response()->json([
+    //             'status' => false,
+    //             'message' => 'Selected slot is already booked'
+    //         ], 422);
+    //     }
+
+    //     DB::beginTransaction();
+
+    //     try {
+    //         $totalAmount = ($astrologer->rate / 30) * $duration;
+
+    //         $paymentSplit = $this->calculateWalletPayment($totalAmount);
+
+    //         $userId = $request->user_id;
+
+    //         if ($paymentSplit['wallet_amount'] > 0) {
+    //             $this->processWalletPayment(
+    //                 userId: $userId,
+    //                 amount: $paymentSplit['wallet_amount'],
+    //                 type: 'booking_payment',
+    //                 description: "Booking payment for {$astrologer->name}",
+    //                 relatedId: null,
+    //                 relatedType: Booking::class
+    //             );
+    //         }
+
+    //         $booking = Booking::create([
+    //             'user_id' => $userId,
+    //             'name' => $request->name,
+    //             'phone' => $request->phone,
+    //             'email' => $request->email,
+    //             'consultation_type' => $request->consultation_type,
+    //             'astrologer_id' => $astrologer->id,
+    //             'duration' => $duration,
+    //             'scheduled_at' => $scheduledAt,
+    //             'notes' => $request->notes,
+    //             'payment_method' => $this->getPaymentMethodWithWallet(
+    //                 $request->payment_method,
+    //                 $paymentSplit['fully_paid']
+    //             ),
+    //             'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+    //             'type' => 'scheduled',
+    //             'rate' => $totalAmount,
+    //         ]);
+
+    //         app(NotificationService::class)->send(
+    //             userId: $userId,
+    //             title: 'Booking Confirmed',
+    //             message: "Your booking with {$astrologer->name} is scheduled on ".date('M d, Y h:i A', strtotime($scheduledAt)),
+    //             type: 'booking',
+    //             relatedId: $booking->id,
+    //             relatedType: Booking::class
+    //         );
+
+    //         DB::commit();
+
+    //         return response()->json([
+    //             'status' => true,
+    //             'message' => 'Booking created successfully',
+    //             'data' => $booking
+    //         ]);
+
+    //     } catch (\Exception $e) {
+    //         DB::rollBack();
+
+    //         return response()->json([
+    //             'status' => false,
+    //             'message' => $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
 
     /**
      * Get session duration by astrologer ID
