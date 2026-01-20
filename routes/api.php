@@ -16,81 +16,16 @@ use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
 
-Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
 
-// Campaign tracking (public endpoints)
-Route::get('/campaigns/track/open/{token}', [EmailCampaignController::class, 'trackOpen'])->name('campaigns.track-open');
-Route::get('/campaigns/track/click/{token}', [EmailCampaignController::class, 'trackClick'])->name('campaigns.track-click');
-Route::get('/campaigns/unsubscribe', [EmailCampaignController::class, 'unsubscribe'])->name('campaigns.unsubscribe');
-Route::post('/campaigns/unsubscribe', [EmailCampaignController::class, 'processUnsubscribe']);
 
-// ==================== Mobile API V1 ====================
-Route::prefix('v1')->group(function () {
-    // Payment Gateways
-    Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
+// ==================== Modular API Route Includes ====================
+require __DIR__.'/api/astrologer.php';
+require __DIR__.'/api/ecommerce.php';
+require __DIR__.'/api/lms.php';
+require __DIR__.'/api/other.php';
 
-    // Public endpoints
-    Route::post('/register', [V1AuthController::class, 'register']);
-    Route::post('/login', [V1AuthController::class, 'login']);
-
-    // Products
-    Route::get('/products', [V1ProductController::class, 'index']);
-    Route::get('/products/{id}', [V1ProductController::class, 'show']);
-    Route::get('/products/featured/list', [V1ProductController::class, 'featured']);
-    Route::get('/categories', [V1ProductController::class, 'categories']);
-    Route::get('/brands', [V1ProductController::class, 'brands']);
-
-    // Courses
-    Route::get('/courses', [CourseController::class, 'index']);
-    Route::get('/courses/{id}', [CourseController::class, 'show']);
-
-    // Astrologers
-    Route::get('/astrologers', [BookingController::class, 'astrologers']);
-    Route::get('/astrologers/{id}', [BookingController::class, 'astrologerDetails']);
-    Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
-    // Get available slots
-    Route::get('/available-slots', [BookingController::class, 'availableSlots']);
-    //Route::post('/bookings', [BookingController::class, 'store']);
-    // Protected endpoints (require authentication)
-    Route::middleware('auth:sanctum')->group(function () {
-
-        // Auth
-        Route::get('/user', [V1AuthController::class, 'user']);
-        Route::post('/logout', [V1AuthController::class, 'logout']);
-        Route::put('/profile', [V1AuthController::class, 'updateProfile']);
-        Route::post('/change-password', [V1AuthController::class, 'changePassword']);
-
-        // Bookings
-        Route::get('/bookings', [BookingController::class, 'index']);
-        Route::post('/bookings', [BookingController::class, 'store']);
-        Route::get('/bookings/{id}', [BookingController::class, 'show']);
-        Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
-
-        // Orders
-        Route::get('/orders', [OrderController::class, 'index']);
-        Route::post('/orders', [OrderController::class, 'store']);
-        Route::get('/orders/{id}', [OrderController::class, 'show']);
-        Route::get('/orders/track/{orderNumber}', [OrderController::class, 'track']);
-
-        // Courses/Enrollments
-        Route::get('/enrollments', [CourseController::class, 'enrolled']);
-        Route::post('/courses/{id}/enroll', [CourseController::class, 'enroll']);
-        Route::get('/enrollments/{id}', [CourseController::class, 'enrollmentDetails']);
-
-        // Wallet
-        Route::get('/wallet/balance', [WalletController::class, 'balance']);
-        Route::get('/wallet/transactions', [WalletController::class, 'transactions']);
-        Route::post('/wallet/add-money', [WalletController::class, 'addMoney']);
-        Route::post('/wallet/withdraw', [WalletController::class, 'withdraw']);
-    });
-});
-
-// ==================== Legacy API Routes ====================
-
-// require __DIR__.'/api/payment-gateways.php';
-
-Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
-Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
+// Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
+// Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
 
 
 Route::post('login', [AuthController::class, 'login']);
