@@ -15,16 +15,7 @@ class PaymentGatewayController extends Controller
     {
         $gateways = PaymentGateway::where('is_active', true)
             ->orderBy('sort_order')
-            ->get([
-                'id',
-                'gateway_name',
-                'display_name',
-                'description',
-                'currency',
-                'supported_currencies',
-                'logo_url',
-                'is_sandbox'
-            ]);
+            ->get(); // fetch all columns
 
         return response()->json([
             'status' => true,
