@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
+use App\Http\Controllers\Api\V1\PaymentGatewayController;
 
 Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
 
@@ -25,22 +26,24 @@ Route::post('/campaigns/unsubscribe', [EmailCampaignController::class, 'processU
 
 // ==================== Mobile API V1 ====================
 Route::prefix('v1')->group(function () {
-    
+    // Payment Gateways
+    Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
+
     // Public endpoints
     Route::post('/register', [V1AuthController::class, 'register']);
     Route::post('/login', [V1AuthController::class, 'login']);
-    
+
     // Products
     Route::get('/products', [V1ProductController::class, 'index']);
     Route::get('/products/{id}', [V1ProductController::class, 'show']);
     Route::get('/products/featured/list', [V1ProductController::class, 'featured']);
     Route::get('/categories', [V1ProductController::class, 'categories']);
     Route::get('/brands', [V1ProductController::class, 'brands']);
-    
+
     // Courses
     Route::get('/courses', [CourseController::class, 'index']);
     Route::get('/courses/{id}', [CourseController::class, 'show']);
-    
+
     // Astrologers
     Route::get('/astrologers', [BookingController::class, 'astrologers']);
     Route::get('/astrologers/{id}', [BookingController::class, 'astrologerDetails']);
@@ -50,30 +53,30 @@ Route::prefix('v1')->group(function () {
     //Route::post('/bookings', [BookingController::class, 'store']);
     // Protected endpoints (require authentication)
     Route::middleware('auth:sanctum')->group(function () {
-        
+
         // Auth
         Route::get('/user', [V1AuthController::class, 'user']);
         Route::post('/logout', [V1AuthController::class, 'logout']);
         Route::put('/profile', [V1AuthController::class, 'updateProfile']);
         Route::post('/change-password', [V1AuthController::class, 'changePassword']);
-        
+
         // Bookings
         Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
         Route::get('/bookings/{id}', [BookingController::class, 'show']);
         Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
-        
+
         // Orders
         Route::get('/orders', [OrderController::class, 'index']);
         Route::post('/orders', [OrderController::class, 'store']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
         Route::get('/orders/track/{orderNumber}', [OrderController::class, 'track']);
-        
+
         // Courses/Enrollments
         Route::get('/enrollments', [CourseController::class, 'enrolled']);
         Route::post('/courses/{id}/enroll', [CourseController::class, 'enroll']);
         Route::get('/enrollments/{id}', [CourseController::class, 'enrollmentDetails']);
-        
+
         // Wallet
         Route::get('/wallet/balance', [WalletController::class, 'balance']);
         Route::get('/wallet/transactions', [WalletController::class, 'transactions']);
@@ -83,6 +86,8 @@ Route::prefix('v1')->group(function () {
 });
 
 // ==================== Legacy API Routes ====================
+
+require __DIR__.'/api/payment-gateways.php';
 
 Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
 Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
@@ -121,6 +126,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('logout', [AuthController::class, 'logout']);
     Route::post('refresh', [AuthController::class, 'refresh']);
     Route::post('address-save', [AuthController::class, 'addressSave']);
-    
+
     Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 });
