@@ -43,7 +43,7 @@ class AuthController extends Controller
             // 'alt_email' => 'nullable|email',
             // 'shift' => 'nullable|string|max:50',
             // 'warning' => 'nullable|string',
-               'password' => 'required|string|min:8|confirmed',
+               'password' => 'required|string|min:8',
             // 'wallet_balance' => 'nullable|numeric',
             // 'create_date' => 'nullable|date',
             // 'created_by' => 'nullable|integer',
