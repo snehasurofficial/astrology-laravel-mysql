@@ -22,6 +22,12 @@ class BookingController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User not authenticated'
+            ], 403);
+        }
         $bookings = Booking::where('user_id', $user->id)
             ->orderByDesc('scheduled_at')
             ->get();
