@@ -77,12 +77,16 @@ class AuthController extends Controller
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
+        // Get user roles (assuming Spatie or similar package)
+        $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
+
         return response()->json([
             'success' => true,
             'message' => 'Login successful',
             'data' => [
                 'user' => $user,
                 'token' => $token,
+                'roles' => $roles,
             ]
         ]);
     }
