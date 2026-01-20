@@ -18,26 +18,65 @@ class AuthController extends Controller
     {
         $request->validate([
             'first_name' => 'required|string|max:255',
+            'middle_name' => 'nullable|string|max:255',
             'last_name' => 'required|string|max:255',
+            'user_name' => 'nullable|string|max:255',
+            'status' => 'nullable|string|max:50',
+            'mobile_no' => 'required|string|max:20',
             'email' => 'required|email|unique:users',
+            'alt_ph' => 'nullable|string|max:20',
+            'education' => 'nullable|string|max:255',
+            'address' => 'nullable|string',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'country_id' => 'nullable|integer',
+            'pincode' => 'nullable|string|max:20',
+            'dob' => 'nullable|date',
+            'skill' => 'nullable|string',
+            'strength' => 'nullable|string',
+            'hobbies' => 'nullable|string',
+            'designation' => 'nullable|string|max:100',
+            'department' => 'nullable|string|max:100',
+            'alias_name' => 'nullable|string|max:255',
+            'date_of_joining' => 'nullable|date',
+            'corp_email' => 'nullable|email',
+            'alt_email' => 'nullable|email',
+            'shift' => 'nullable|string|max:50',
+            'warning' => 'nullable|string',
             'password' => 'required|string|min:8|confirmed',
-            'phone' => 'nullable|string|max:20',
+            'wallet_balance' => 'nullable|numeric',
+            'create_date' => 'nullable|date',
+            'created_by' => 'nullable|integer',
+            'last_modified_by' => 'nullable|integer',
+            'last_modified_date' => 'nullable|date',
         ]);
 
         $lastCode = User::max('user_code');
         $number = $lastCode ? (int) substr($lastCode, 1) + 1 : 1;
         $userCode = 'U' . str_pad($number, 3, '0', STR_PAD_LEFT);
 
-        $user = User::create([
-            'first_name' => $request->first_name,
-            'last_name' => $request->last_name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'mobile_no' => $request->phone,
-            'user_code' => $userCode,
-        ]);
 
-        // $token = $user->createToken('mobile-app')->plainTextToken;
+        $data = $request->only([
+            'first_name', 'middle_name', 'last_name', 'status',
+            'mobile_no', 'email', 'alt_ph', 'education', 'address', 'city', 'state', 'country_id', 'pincode', 'dob',
+            'skill', 'strength', 'hobbies', 'designation', 'department', 'alias_name', 'date_of_joining', 'corp_email', 'alt_email', 'shift', 'warning',
+            'wallet_balance', 'create_date', 'created_by', 'last_modified_by', 'last_modified_date'
+        ]);
+        // Generate user_name automatically: first letter of first name + last name + number (if needed)
+        $baseUserName = strtolower(substr($request->first_name, 0, 1) . $request->last_name);
+        $baseUserName = preg_replace('/[^a-z0-9_]/', '', $baseUserName);
+        $userName = $baseUserName;
+        $i = 1;
+        while (User::where('user_name', $userName)->exists()) {
+            $userName = $baseUserName . $i;
+            $i++;
+        }
+        $data['user_name'] = $userName;
+        $data['user_code'] = $userCode;
+        $data['password'] = Hash::make($request->password);
+
+        $user = User::create($data);
+
         $token = Auth::guard('api')->login($user);
 
         return response()->json([
