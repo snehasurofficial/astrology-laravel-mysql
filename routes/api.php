@@ -87,7 +87,7 @@ Route::prefix('v1')->group(function () {
 
 // ==================== Legacy API Routes ====================
 
-require __DIR__.'/api/payment-gateways.php';
+// require __DIR__.'/api/payment-gateways.php';
 
 Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
 Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
