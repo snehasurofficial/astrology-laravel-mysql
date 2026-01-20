@@ -200,7 +200,7 @@ class BookingController extends Controller
             'astrologer_id' => $astrologer->id,
             'duration' => $duration,
             'scheduled_at' => $scheduledAt,
-            'slot_id' => $request->slot_id, // Store the original slot_id
+            'slot_id' => null, // Store the original slot_id
             'notes' => $request->notes,
             'payment_method' => $this->getPaymentMethodWithWallet(
                 $request->payment_method,
