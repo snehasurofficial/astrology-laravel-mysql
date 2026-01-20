@@ -56,12 +56,19 @@ class AuthController extends Controller
         $userCode = 'U' . str_pad($number, 3, '0', STR_PAD_LEFT);
 
 
+        // $data = $request->only([
+        //     'first_name', 'middle_name', 'last_name', 'status',
+        //     'mobile_no', 'email', 'alt_ph', 'education', 'address', 'city', 'state', 'country_id', 'pincode', 'dob',
+        //     'skill', 'strength', 'hobbies', 'designation', 'department', 'alias_name', 'date_of_joining', 'corp_email', 'alt_email', 'shift', 'warning',
+        //     'wallet_balance', 'create_date', 'created_by', 'last_modified_by', 'last_modified_date'
+        // ]);
         $data = $request->only([
-            'first_name', 'middle_name', 'last_name', 'status',
-            'mobile_no', 'email', 'alt_ph', 'education', 'address', 'city', 'state', 'country_id', 'pincode', 'dob',
-            'skill', 'strength', 'hobbies', 'designation', 'department', 'alias_name', 'date_of_joining', 'corp_email', 'alt_email', 'shift', 'warning',
-            'wallet_balance', 'create_date', 'created_by', 'last_modified_by', 'last_modified_date'
+            'first_name',
+            'last_name',
+            'mobile_no',
+            'email'
         ]);
+
         // Generate user_name automatically: first letter of first name + last name + number (if needed)
         $baseUserName = strtolower(substr($request->first_name, 0, 1) . $request->last_name);
         $baseUserName = preg_replace('/[^a-z0-9_]/', '', $baseUserName);
@@ -75,7 +82,12 @@ class AuthController extends Controller
         $data['user_code'] = $userCode;
         $data['password'] = Hash::make($request->password);
 
+
         $user = User::create($data);
+        // Assign the 'User' role after registration (Spatie package)
+        if (method_exists($user, 'syncRoles')) {
+            $user->syncRoles(['User']);
+        }
 
         $token = Auth::guard('api')->login($user);
 
