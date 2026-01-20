@@ -89,7 +89,7 @@ class AuthController extends Controller
             $user->syncRoles(['User']);
         }
 
-        $token = Auth::guard('api')->login($user);
+        $token = $user->createToken('mobile-app')->plainTextToken;
 
         return response()->json([
             'success' => true,
@@ -97,7 +97,6 @@ class AuthController extends Controller
             'token' => $token,
             'type' => 'bearer',
             'user' => $user,
-            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60
         ], 201);
     }
 
