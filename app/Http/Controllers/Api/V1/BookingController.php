@@ -17,6 +17,21 @@ class BookingController extends Controller
     use WithWalletPayment;
 
     /**
+     * List bookings for authenticated user
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $bookings = Booking::where('user_id', $user->id)
+            ->orderByDesc('scheduled_at')
+            ->get();
+
+        return response()->json([
+            'status' => true,
+            'data' => $bookings
+        ]);
+    }
+    /**
      * Get astrologers list
      */
     public function astrologers()
