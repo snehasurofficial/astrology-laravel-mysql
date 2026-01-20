@@ -15,6 +15,7 @@ Route::prefix('v1')->group(function () {
 	// Bookings (protected)
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/bookings', [BookingController::class, 'index']);
+        Route::post('/bookings', [BookingController::class, 'store']);
 		Route::get('/bookings/{id}', [BookingController::class, 'show']);
 		Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
 	});
