@@ -161,9 +161,11 @@ class BookingController extends Controller
 
             $paymentSplit = $this->calculateWalletPayment($totalAmount);
 
+            $userId = $request->user_id;
+
             if ($paymentSplit['wallet_amount'] > 0) {
                 $this->processWalletPayment(
-                    userId: Auth::id(),
+                    userId: $userId,
                     amount: $paymentSplit['wallet_amount'],
                     type: 'booking_payment',
                     description: "Booking payment for {$astrologer->name}",
@@ -173,7 +175,7 @@ class BookingController extends Controller
             }
 
             $booking = Booking::create([
-                'user_id' => Auth::id(),
+                'user_id' => $userId,
                 'name' => $request->name,
                 'phone' => $request->phone,
                 'email' => $request->email,
@@ -192,7 +194,7 @@ class BookingController extends Controller
             ]);
 
             app(NotificationService::class)->send(
-                userId: Auth::id(),
+                userId: $userId,
                 title: 'Booking Confirmed',
                 message: "Your booking with {$astrologer->name} is scheduled on ".date('M d, Y h:i A', strtotime($scheduledAt)),
                 type: 'booking',
