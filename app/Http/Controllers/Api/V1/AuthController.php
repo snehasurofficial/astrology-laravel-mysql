@@ -68,6 +68,13 @@ class AuthController extends Controller
             ]);
         }
 
+        // Restrict login for Super Admin role
+        if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+            throw ValidationException::withMessages([
+                'email' => ['Super Admins are not allowed to login via this API.'],
+            ]);
+        }
+
         $token = $user->createToken('mobile-app')->plainTextToken;
 
         return response()->json([
