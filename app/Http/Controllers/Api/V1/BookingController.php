@@ -28,7 +28,7 @@ class BookingController extends Controller
                 'message' => 'User not authenticated'
             ], 403);
         }
-        $bookings = Booking::with('astrologer')
+        $bookings = Booking::with(['astrologer', 'astrologer.skills', 'astrologer.languages'])
             ->where('user_id', $user->id)
             ->orderByDesc('scheduled_at')
             ->get();
