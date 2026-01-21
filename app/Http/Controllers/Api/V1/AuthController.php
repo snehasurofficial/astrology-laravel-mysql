@@ -215,6 +215,12 @@ $data = $request->validate([
 
 
         $user = auth()->user();
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User not authenticated',
+            ], 401);
+        }
         $user->update($data);
 
         return response()->json([
