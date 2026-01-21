@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+
 // use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
@@ -197,18 +199,23 @@ class AuthController extends Controller
     // }
 public function updateProfile(Request $request)
     {
-        $data = $request->validate([
-            'first_name' => 'required|string|max:100',
-            'last_name'  => 'nullable|string|max:100',
-            'email'      => 'required|email|unique:users,email,' . auth()->id() . ',id',
-            'mobile_no'  => 'required|string|max:15',
-            'alt_ph'     => 'nullable|string|max:15',
-            'address'    => 'nullable|string',
-            'city'       => 'nullable|string|max:100',
-            'state'      => 'nullable|string|max:100',
-            'country_id' => 'required|integer|exists:countries,id',
-            'pincode'    => 'nullable|string|max:10',
-        ]);
+$data = $request->validate([
+    'first_name' => 'required|string|max:100',
+    'last_name'  => 'nullable|string|max:100',
+    'email'      => [
+        'required',
+        'email',
+        Rule::unique('users', 'email')->ignore(auth()->id()),
+    ],
+    'mobile_no'  => 'required|string|max:15',
+    'alt_ph'     => 'nullable|string|max:15',
+    'address'    => 'nullable|string',
+    'city'       => 'nullable|string|max:100',
+    'state'      => 'nullable|string|max:100',
+    'country_id' => 'required|integer|exists:countries,id',
+    'pincode'    => 'nullable|string|max:10',
+]);
+
 
         $user = auth()->user();
         $user->update($data);
