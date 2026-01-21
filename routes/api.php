@@ -3,7 +3,7 @@
 
 use App\Http\Controllers\PayPalWebhookController;
 use App\Http\Controllers\EmailCampaignController;
-use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
+
 use App\Http\Controllers\Api\V1\ProductController as V1ProductController;
 use App\Http\Controllers\Api\V1\BookingController;
 use App\Http\Controllers\Api\V1\OrderController;
@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
+use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
 // use App\Http\Controllers\Api\V1\UserProfileController;
 
@@ -28,7 +29,7 @@ require __DIR__.'/api/other.php';
 // Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
 // v1 API login route
 Route::prefix('v1')->group(function () {
-    Route::post('login', [AuthController::class, 'login']);
+    Route::post('login', [V1AuthController::class, 'login']);
 });
 
 Route::post('login', [AuthController::class, 'login']);
