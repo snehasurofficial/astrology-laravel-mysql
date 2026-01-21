@@ -15,8 +15,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
-
-
+use App\Http\Controllers\Api\v1\ProfileController;
 
 // ==================== Modular API Route Includes ====================
 require __DIR__.'/api/astrologer.php';
@@ -56,11 +55,27 @@ Route::post('checkout/process',[CheckoutController::class, 'process_checkout'])-
 Route::post('razorpay/callback', [CheckoutController::class, 'razorpay_callback'])->middleware(['auth:api']);;
 Route::get('order/{order_number}/invoice',[CheckoutController::class, 'invoice'])->middleware(['auth:api']);
 
+///JWT/Passport Auth Protected Routes
 Route::middleware('auth:api')->group(function () {
+    // Existing routes
     Route::get('profile', [AuthController::class, 'profile']);
     Route::post('logout', [AuthController::class, 'logout']);
     Route::post('refresh', [AuthController::class, 'refresh']);
     Route::post('address-save', [AuthController::class, 'addressSave']);
-
     Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
+
+    // ProfileController v1 routes
+    Route::get('v1/profile', [ProfileController::class, 'show']);
+    Route::put('v1/profile', [ProfileController::class, 'update']);
+});
+
+
+// sanctum auth protected routes
+Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
+    // Existing routes
+    Route::get('profile', [AuthController::class, 'profile']);
+    Route::post('logout', [AuthController::class, 'logout']);
+    // ProfileController v1 routes
+    Route::get('profile', [ProfileController::class, 'show']);
+    Route::put('profile', [ProfileController::class, 'update']);
 });
