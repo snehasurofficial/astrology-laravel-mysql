@@ -48,6 +48,7 @@ class CartController extends Controller
 
         $wishlists = Wishlist::with(['product','product.media'])
         ->where('user_id', $userId)
+        ->orWhere('user_id', $request->guest_user_id)
         ->get()
         ->map(function ($item) {
             $item->product->image_url = $item->product->getMedia('product_image')
@@ -303,7 +304,7 @@ class CartController extends Controller
     }
 
     public function get_cart_products(Request $request) {
-         $userId = Auth::id() ?? $request->guest_user_id;
+       $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
 
         if (!$userId) {
             return response()->json([
@@ -311,7 +312,9 @@ class CartController extends Controller
                 'message' => 'Guest user id not found'
             ], 401);
         };
-        $carts = Cart::where('user_id', $userId)
+       $carts = Cart::query()
+                        ->where('user_id', $userId)
+                        ->orWhere('user_id',$request->guest_user_id)
                         ->with(['product', 'productVariationOption', 'product.media']) // Eager load variations and media
                         ->get()
                         ->map(function ($cartItem) {
@@ -339,16 +342,16 @@ class CartController extends Controller
 
     public function applyCoupon(Request $request)
     {
-        $user = auth()->user(); // Ensure user is authenticated
+        $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
     
-        if (!$user) {
+        if (!Auth::check()) {
             return response()->json(['status' => false, 'message' => 'You must be logged in to apply a coupon.']);
         }
 
-        $coupon = Coupon::where('code', $request->coupon_code)
-            ->where('is_active', 1)
-            ->whereDate('start_date', '<=', now())
-            ->whereDate('end_date', '>=', now())
+        $coupon = Coupon::where('coupon_code', $request->coupon_code)
+            ->where('status', 1)
+            ->whereDate('valid_from', '<=', now())
+            ->whereDate('valid_to', '>=', now())
             ->first();
 
         if (!$coupon) {
@@ -356,17 +359,19 @@ class CartController extends Controller
         }
 
         // Check if the user has already used this coupon (Only if usage_type is 'one-time')
-        if ($coupon->usage_type === 'one-time') {
-            $alreadyUsed = CouponUsage::where('user_id', $user->id)
+        if ($coupon->usage_limit >= 1) {
+            $alreadyUsed = CouponUsage::where('user_id', $userId)
                 ->where('coupon_id', $coupon->id)
                 ->exists();
 
             if ($alreadyUsed) {
                 return response()->json(['status' => false, 'message' => 'You have already used this coupon.']);
             }
+        }else{
+             return response()->json(['status' => false, 'message' => 'This coupon has reached its usage limit.']);
         }
 
-        $cartTotal = calculate_cart_total();
+        $cartTotal = calculate_cart_total($request->guest_user_id);
 
         if ($cartTotal < $coupon->minimum_purchase) {
             return response()->json([
@@ -375,26 +380,18 @@ class CartController extends Controller
             ]);
         }
 
-        // Calculate discount
-        if ($coupon->type === 'percentage') {
-            $discount = ($cartTotal * $coupon->value) / 100;
-        } else {
-            $discount = $coupon->value;
-        }
+        $discount = ($cartTotal * $coupon->discount) / 100;
 
         $newTotal = max(0, $cartTotal - $discount);
-
-        // Store coupon details in session
-        session(['applied_coupon' => [
-            'code' => $coupon->code,
-            'discount' => $discount,
-            'new_total' => $newTotal
-        ]]);
 
         return response()->json([
             'status' => true,
             'message' => 'Coupon applied successfully!',
-            'new_total' => $newTotal
+            'code' => $coupon->code,
+            'discount_rate' => $discount,
+            'new_total' => $newTotal,
+            'discount' => $coupon->discount,
+            'coupon_name' => $coupon->coupon_name
         ]);
     }
 

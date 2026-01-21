@@ -17,10 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->append(App\Http\Middleware\LogLivewireRequests::class);
             $middleware->alias([
                 'auth' => \App\Http\Middleware\Authenticate::class,
+                'jwt.optional' => \App\Http\Middleware\JwtOptional::class,
             ]);
             
             // API rate limiting
-            $middleware->throttleApi('60,1'); // 60 requests per minute for authenticated users
+            // $middleware->throttleApi('6000,1'); // 60 requests per minute for authenticated users
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

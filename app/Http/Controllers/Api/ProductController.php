@@ -12,7 +12,7 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['media', 'variations'])->where('is_visible', 1);
+        $query = Product::with(['media', 'variations', 'categories'])->where('is_visible', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -241,15 +241,13 @@ class ProductController extends Controller
     {
         $category = Category::with('filterAttributes.values')->where('slug', $slug)->first();
 
-        if (!$category) {
-            return back()->with('error', 'No Data Found');
+        $query = Product::with(['media', 'variations', 'categories']);
+
+        if ($slug != 'all') {
+            $query->whereHas('categories', function ($q) use ($category) {
+                $q->where('categories.id', $category->id);
+            });
         }
-
-        $query = Product::query();
-
-        $query->whereHas('categories', function ($q) use ($category) {
-            $q->where('categories.id', $category->id);
-        });
 
         if ($request->has('price_min') && $request->has('price_max')) {
             $query->whereBetween('total_price', [
@@ -291,14 +289,161 @@ class ProductController extends Controller
         }
 
         // Pagination
-        $perPage = $request->input('show', 4);
+        $perPage = $request->input('show', 16);
         $query->where('is_visible', 1);
         $products = $query->paginate($perPage)->withQueryString();
+
+        $products->getCollection()->transform(function ($product) {
+
+            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+
+                $minVariation = $product->variations->sortBy('price')->first();
+
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
         return response()->json([
             'status'=>true, 
             'message'=>'Catagory Wise Products fetched successfully.',
             'products'=>$products,
             'category' => $category
         ]);
+    }
+
+    public function specialProducts(Request $request)
+    {
+        $query = Product::with(['media', 'variations','categories'])->where('is_visible', 1)->where('is_special', 1);
+
+        if ($request->has('sort_by')) {
+            switch ($request->sort_by) {
+                case 'name_desc':
+                    $query->orderBy('name', 'desc');
+                    break;
+                case 'date_asc':
+                    $query->orderBy('created_at', 'asc');
+                    break;
+                case 'date_desc':
+                    $query->orderBy('created_at', 'desc');
+                    break;
+                default:
+                    $query->orderBy('name', 'asc');
+            }
+        }
+
+        $perPage = $request->input('show', 8);
+        $products = $query->paginate($perPage)->withQueryString();
+        
+        $products->getCollection()->transform(function ($product) {
+
+            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+
+                $minVariation = $product->variations->sortBy('price')->first();
+
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
+        return response()->json(['status'=>true, 'message'=>'is special products fetched successfully.','data'=>$products]);
+    }
+
+    public function homeProducts(Request $request)
+    {
+        $query = Product::with(['media', 'variations','categories'])->where('is_visible', 1)->where('is_home', 1);
+
+        if ($request->has('sort_by')) {
+            switch ($request->sort_by) {
+                case 'name_desc':
+                    $query->orderBy('name', 'desc');
+                    break;
+                case 'date_asc':
+                    $query->orderBy('created_at', 'asc');
+                    break;
+                case 'date_desc':
+                    $query->orderBy('created_at', 'desc');
+                    break;
+                default:
+                    $query->orderBy('name', 'asc');
+            }
+        }
+
+        $perPage = $request->input('show', 8);
+        $products = $query->paginate($perPage)->withQueryString();
+        
+        $products->getCollection()->transform(function ($product) {
+
+            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+
+                $minVariation = $product->variations->sortBy('price')->first();
+
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
+        return response()->json(['status'=>true, 'message'=>'Is Home products fetched successfully.','data'=>$products]);
+    }
+
+    public function featuredProducts(Request $request)
+    {
+        $query = Product::with(['media', 'variations', 'categories'])->where('is_visible', 1)->where('is_featured', 1);
+
+        if ($request->has('sort_by')) {
+            switch ($request->sort_by) {
+                case 'name_desc':
+                    $query->orderBy('name', 'desc');
+                    break;
+                case 'date_asc':
+                    $query->orderBy('created_at', 'asc');
+                    break;
+                case 'date_desc':
+                    $query->orderBy('created_at', 'desc');
+                    break;
+                default:
+                    $query->orderBy('name', 'asc');
+            }
+        }
+
+        $perPage = $request->input('show', 8);
+        $products = $query->paginate($perPage)->withQueryString();
+        
+        $products->getCollection()->transform(function ($product) {
+
+            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+
+                $minVariation = $product->variations->sortBy('price')->first();
+
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
+        return response()->json(['status'=>true, 'message'=>'is featured products fetched successfully.','data'=>$products]);
     }
 }

@@ -97,4 +97,10 @@ class AuthController extends Controller
             return response()->json(['status'=>false,'message'=>'Address Not Saved']);
         }
     }
+
+     public function addressGet(Request $request)
+    {
+        $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
+        return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Get Successfully.']);
+    }
 }

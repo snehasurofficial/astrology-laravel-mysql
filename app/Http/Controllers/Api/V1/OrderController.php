@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class OrderController extends Controller
 {
@@ -14,13 +15,14 @@ class OrderController extends Controller
      */
     public function index(Request $request)
     {
-        $orders = Order::where('user_id', $request->user()->id)
+        $userId =Auth::id();
+        $orders = Order::where('user_id', $userId)
             ->with(['items.product'])
             ->orderByDesc('created_at')
             ->paginate(20);
 
         return response()->json([
-            'success' => true,
+            'status' => true,
             'data' => $orders
         ]);
     }

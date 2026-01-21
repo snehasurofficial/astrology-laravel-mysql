@@ -21,4 +21,9 @@ class LocationController extends Controller
         $data = $states->cities;
         return response()->json(['status'=>true, 'message'=>'City Data Fetched Successfully', 'data'=>$data]);
     }
+
+    public function get_country_list(Request $r){
+        $data = Country::all();
+        return response()->json(['status'=>true, 'message'=>'Country Data Fetched Successfully', 'data'=>$data]);
+    }
 }
