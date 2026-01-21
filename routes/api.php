@@ -17,6 +17,8 @@ use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
+use App\Http\Controllers\Api\V1\UserProfileController;
+
 // use App\Http\Controllers\Api\V1\UserProfileController;
 
 // ==================== Modular API Route Includes ====================
@@ -74,5 +76,11 @@ Route::middleware('auth:api')->group(function () {
     // Route::put('v1/profile', [ProfileController::class, 'update']);
 });
 
-
+Route::prefix('v1')->group(function () {
+    Route::middleware('auth:sanctum')->group(function () {
+        // User Profile routes
+        // Route::get('/user/profile', [UserProfileController::class, 'show']);
+         Route::put('/user/profile', [UserProfileController::class, 'update']);
+    });
+});
 // sanctum auth protected routes (reverted, add your v1 routes here as needed)
