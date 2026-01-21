@@ -25,6 +25,7 @@ require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
 Route::prefix('v1')->group(function () {
 Route::post('login', [V1AuthController::class, 'login']);
+Route::put('profile', [V1AuthController::class, 'updateProfile']);
 });
 
 Route::middleware('auth:api')->group(function () {
@@ -33,3 +34,4 @@ Route::middleware('auth:api')->group(function () {
     Route::post('refresh', [AuthController::class, 'refresh']);
 
 });
+
