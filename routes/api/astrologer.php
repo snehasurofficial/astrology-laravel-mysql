@@ -18,5 +18,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/bookings', [BookingController::class, 'store']);
 		Route::get('/bookings/{id}', [BookingController::class, 'show']);
 		Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
+        Route::get('astrologer/{id}/bookings', [BookingController::class, 'bookingsByAstrologer']);
 	});
 });

@@ -165,12 +165,12 @@ class BookingController extends Controller
 
     // Create Carbon instance from timestamp
     $slotStart = \Carbon\Carbon::createFromTimestamp((int)$startTimestamp);
-    
+
     // Combine the requested date with the slot's time
     $scheduledAt = \Carbon\Carbon::parse($request->date)
         ->setTimeFrom($slotStart)
         ->format('Y-m-d H:i:s');
-    
+
     // Calculate end time
     $endTime = \Carbon\Carbon::parse($scheduledAt)
         ->addMinutes($duration)
@@ -238,7 +238,7 @@ class BookingController extends Controller
 
         // Format notification time properly
         $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
-        
+
         app(NotificationService::class)->send(
             userId: $userId,
             title: 'Booking Confirmed',
@@ -307,6 +307,21 @@ class BookingController extends Controller
             'status' => true,
             'astrologer_id' => $astrologer->id,
             'duration' => $astrologer->duration
+        ]);
+    }
+
+        /**
+     * Get all bookings for a given astrologer ID
+     */
+    public function bookingsByAstrologer($astrologerId)
+    {
+        $bookings = Booking::with(['user'])
+            ->orderByDesc('scheduled_at')
+            ->get();
+
+        return response()->json([
+            'status' => true,
+            'data' => $bookings
         ]);
     }
 }
