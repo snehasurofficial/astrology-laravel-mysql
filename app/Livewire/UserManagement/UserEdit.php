@@ -42,7 +42,7 @@ class UserEdit extends Component
     {
         $this->userId = $id;
         $this->user = User::findOrFail($id);
-        $this->countries = Country::orderBy('country_name')->get();
+        $this->countries = Country::orderBy('name')->get();
 
         $this->fill([
             'first_name' => $this->user->first_name,
