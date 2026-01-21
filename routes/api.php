@@ -24,12 +24,15 @@ require __DIR__.'/api/ecommerce.php';
 require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
 Route::prefix('v1')->group(function () {
-Route::post('login', [V1AuthController::class, 'login']);
-Route::put('user/profile', [V1AuthController::class, 'updateProfile']);
-Route::post('register', [V1AuthController::class, 'register']);
-Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);
-Route::post('reset-password', [V1AuthController::class, 'resetPassword']);  
+    Route::post('login', [V1AuthController::class, 'login']);
+    Route::post('register', [V1AuthController::class, 'register']);
+    Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);
+    Route::post('reset-password', [V1AuthController::class, 'resetPassword']);  
 
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::put('user/profile', [V1AuthController::class, 'updateProfile']);
+        // Add other protected v1 routes here
+    });
 });
 
 Route::middleware('auth:api')->group(function () {
