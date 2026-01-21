@@ -70,8 +70,8 @@ class ProductCreate extends Component
     public $newVariationName = '';
     public $optionImage = null;
 
-    public $ratti;
-    public $carat;
+    public $ratti = 0;
+    public $carat = 0;
 
     public function mount()
     {

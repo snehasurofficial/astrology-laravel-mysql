@@ -92,8 +92,32 @@ class CheckoutController extends Controller
             }
 
             $credentials = $gateway->credentials;
-            
-            $amount = calculate_cart_total($request->guest_user_id) * 100;
+
+            $cartTotal = calculate_cart_total($request->guest_user_id);
+            $amount = $cartTotal * 100;
+
+            $coupon = Coupon::where('coupon_code', $request->coupon_code)
+                ->where('status', 1)
+                ->whereDate('valid_from', '<=', now())
+                ->whereDate('valid_to', '>=', now())
+                ->first();
+
+            if ($coupon) {
+                if ($coupon->usage_limit > 0) {
+
+                    $alreadyUsed = CouponUsage::where('user_id', Auth::id())
+                        ->where('coupon_id', $coupon->id)
+                        ->exists();
+
+                    if (!$alreadyUsed) {
+
+                        $discount = ($cartTotal * $coupon->discount) / 100;
+                        $finalAmount = max(0, $cartTotal - $discount);
+
+                        $amount = $finalAmount * 100;
+                    }
+                }
+            }
              
             $api = new Api($credentials['key_id'], $credentials['key_secret']);
 
@@ -112,7 +136,7 @@ class CheckoutController extends Controller
                 'user' => Auth::user(),
             ]);
         } elseif ($request->payment_method == 'cod') {
-            $this->place_order('COD');
+            $this->place_order('COD',null, $request->guest_user_id, $request->coupon_code);
             // return redirect(route('user-profile'))->with('success', 'Order Placed Successfully');
             return response()->json([
                 'status' => true,
@@ -132,7 +156,7 @@ class CheckoutController extends Controller
             $payment = $api->payment->fetch($request->razorpay_payment_id);
 
             if ($payment->status == 'captured') {
-                $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id);
+                $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
                 return response()->json([
                     'status' => true,
                     'message' => 'Payment successful, and order placed!',
@@ -187,20 +211,50 @@ class CheckoutController extends Controller
         $address->save();
     }
 
-    protected function place_order(string $payment_method=null, $razorpay_payment_id = null, $guest_user_id){
+    protected function place_order(string $payment_method=null, $razorpay_payment_id = null, $guest_user_id, $coupone_code=null){
         
         $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
         if($cart_items){
 
-            $cart_sub_total = calculate_cart_sub_total_by_userId(Auth::id(), $guest_user_id);
-            $cart_total = calculate_cart_total($guest_user_id);
+            $cart_sub_total = calculate_cart_total($guest_user_id);
             $coupone_discount = 0.00;
-            $coupone_code = null;
+            $finalAmount = $cart_sub_total;
 
-            if (session()->has('applied_coupon')) {
-                $coupone_discount = session('applied_coupon.discount');
-                $coupone_code = session('applied_coupon.code');
+            if ($coupone_code) {
+
+                $coupon = Coupon::where('coupon_code', $coupone_code)
+                    ->where('status', 1)
+                    ->whereDate('valid_from', '<=', now())
+                    ->whereDate('valid_to', '>=', now())
+                    ->first();
+
+                if ($coupon) {
+                    if ($coupon->usage_limit > 0) {
+
+                        $alreadyUsed = CouponUsage::where('user_id', Auth::id())
+                            ->where('coupon_id', $coupon->id)
+                            ->exists();
+
+                        if (!$alreadyUsed) {
+
+                            $coupone_discount = ($cart_sub_total * $coupon->discount) / 100;
+                            $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+
+                            $coupon->usage_limit = $coupon->usage_limit - 1;
+                            $coupon->update();
+
+                            $CouponUsage = new CouponUsage();
+                            $CouponUsage->user_id = Auth::id();
+                            $CouponUsage->coupon_id = $coupon->id;
+                            $CouponUsage->save();
+                        }
+                    }
+                }
             }
+            \Log::info('Coupon calculation', [
+                'final_amount' => $finalAmount,
+                'coupon_code'  => $coupone_code,
+            ]);
 
             $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet') 
             ? 'success' 
@@ -217,7 +271,7 @@ class CheckoutController extends Controller
             $order->price_subtotal = $cart_sub_total;
             $order->price_gst = 0.00;
             $order->price_shipping = 0.00;
-            $order->total_amount = calculate_cart_total($guest_user_id);
+            $order->total_amount = $finalAmount;
             $order->discounted_price = $cart_sub_total-$order->total_amount;
             $order->payment_method = $pay_method;
             $order->payment_status = $payment_status;
@@ -227,16 +281,6 @@ class CheckoutController extends Controller
                 $order->payment_date = now();
             }
             $order->save();
-
-            if($coupone_code != null){
-                $coupone = Coupon::where('code',$coupone_code)->first();
-                if($coupone){
-                    CouponUsage::create([
-                        'user_id' => Auth::id(),
-                        'coupon_id' => $coupone->id
-                    ]);
-                }
-            }
 
             update_order_number($order->id, $order->order_number);
 

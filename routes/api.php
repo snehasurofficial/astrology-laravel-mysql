@@ -82,14 +82,18 @@ Route::get('get-country-list',[LocationController::class,'get_country_list'])->n
 
 
 Route::post('login', [AuthController::class, 'login']);
-    Route::middleware('jwt.optional')->group(function () {
+
+Route::middleware('jwt.optional')->group(function () {
     Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
     Route::get('products',[ProductController::class,'index']);
+    Route::get('special-products',[ProductController::class,'specialProducts']);
+    Route::get('home-products',[ProductController::class,'homeProducts']);
+    Route::get('featured-products',[ProductController::class,'featuredProducts']);
     Route::get('product/details/{slug?}',[ProductController::class,'product_details']);
     Route::get('brands',[ProductController::class,'all_brands']);
     Route::get('brands-wise-products/{slug?}',[ProductController::class,'products_by_brands']);
     Route::get('categories',[ProductController::class,'all_categories']);
-    Route::get('categories-wise-products/{slug}',[ProductController::class,'products_by_category']);
+    Route::get('categories-wise-products/{slug?}',[ProductController::class,'products_by_category']);
 
     Route::get('carts',[CartController::class, 'index']);
     Route::post('cart/add-to-cart', [CartController::class, 'add_to_cart']);
@@ -99,7 +103,7 @@ Route::post('login', [AuthController::class, 'login']);
     Route::get('cart/total', [CartController::class, 'sum_cart_total']);
     Route::post('update/cart/quantity', [CartController::class, 'updateCartQuantity']);
     Route::post('delete/cart/item', [CartController::class, 'deleteCartItem']);
-    Route::get('wishlist',[CartController::class, 'wishlist_index'])->middleware('jwt.optional');
+    Route::get('wishlist',[CartController::class, 'wishlist_index']);
     Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist']);
 });
 
