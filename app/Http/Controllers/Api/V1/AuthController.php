@@ -189,7 +189,7 @@ class AuthController extends Controller
     // }
 public function updateProfile(Request $request)
     {
-        $validator = Validator::make($request->all(), [
+        $data = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name'  => 'nullable|string|max:100',
             'email'      => 'required|email|unique:users,email,' . auth()->id(),
@@ -202,27 +202,8 @@ public function updateProfile(Request $request)
             'pincode'    => 'nullable|string|max:10',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => false,
-                'errors' => $validator->errors()
-            ], 422);
-        }
-
         $user = auth()->user();
-
-        $user->update([
-            'first_name' => $request->first_name,
-            'last_name'  => $request->last_name,
-            'email'      => $request->email,
-            'mobile_no'  => $request->mobile_no,
-            'alt_ph'     => $request->alt_ph,
-            'address'    => $request->address,
-            'city'       => $request->city,
-            'state'      => $request->state,
-            'country_id' => $request->country_id,
-            'pincode'    => $request->pincode,
-        ]);
+        $user->update($data);
 
         return response()->json([
             'status'  => true,
