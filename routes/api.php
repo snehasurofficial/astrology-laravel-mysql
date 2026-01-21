@@ -24,7 +24,7 @@ require __DIR__.'/api/ecommerce.php';
 require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
 
-Route::post('login', [AuthController::class, 'login']);
+Route::post('login', [V1AuthController::class, 'login']);
 
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
