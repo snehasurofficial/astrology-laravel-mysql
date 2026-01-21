@@ -12,8 +12,7 @@ Route::get('/register', Register::class)
 Route::middleware('guest')->group(function () {
     // Volt::route('register', 'pages.auth.register')
     //     ->name('register');
-    Volt::route('/', 'pages.auth.login')
-        ->name('login');
+    Volt::route('/', 'pages.auth.login');
     Volt::route('login', 'pages.auth.login')
         ->name('login');
 
