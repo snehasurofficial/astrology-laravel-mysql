@@ -77,5 +77,5 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
    // Route::post('logout', [AuthController::class, 'logout']);
     // ProfileController v1 routes
     Route::get('profile', [UserprofileController::class, 'show']);
-    Route::put('updateprofile', [UserprofileController::class, 'update']);
+    Route::put('updateprofile',  [\App\Http\Controllers\Api\v1\UserprofileController::class, 'update']);
 });
