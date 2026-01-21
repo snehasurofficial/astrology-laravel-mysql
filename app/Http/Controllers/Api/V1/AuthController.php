@@ -202,11 +202,7 @@ public function updateProfile(Request $request)
 $data = $request->validate([
     'first_name' => 'required|string|max:100',
     'last_name'  => 'nullable|string|max:100',
-    'email'      => [
-        'required',
-        'email',
-        Rule::unique('users', 'email')->ignore(auth()->id()),
-    ],
+    'email'      => 'required|email|unique:users,email,' . auth()->id(),
     'mobile_no'  => 'required|string|max:15',
     'alt_ph'     => 'nullable|string|max:15',
     'address'    => 'nullable|string',
@@ -215,6 +211,7 @@ $data = $request->validate([
     'country_id' => 'required|integer|exists:countries,id',
     'pincode'    => 'nullable|string|max:10',
 ]);
+
 
 
         $user = auth()->user();
