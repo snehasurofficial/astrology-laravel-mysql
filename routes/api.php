@@ -72,10 +72,6 @@ Route::middleware('auth:api')->group(function () {
 
 // sanctum auth protected routes
 Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
-    // Existing routes
-  //  Route::get('profile', [AuthController::class, 'profile']);
-   // Route::post('logout', [AuthController::class, 'logout']);
-    // ProfileController v1 routes
     Route::get('profile', [UserprofileController::class, 'show']);
-    Route::put('updateprofile',  [\App\Http\Controllers\Api\v1\UserprofileController::class, 'update']);
+    Route::put('updateprofile', [UserprofileController::class, 'update']);
 });
