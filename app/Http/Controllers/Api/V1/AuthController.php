@@ -142,9 +142,9 @@ class AuthController extends Controller
         $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
 
         $userData = $user->toArray();
-        $userData['country'] = $user->country_id ?? null;
-        $userData['state'] = $user->state ?? null;
-        $userData['city'] = $user->city ?? null;
+        $userData['country'] = \App\Models\Country::get_country_name($user->country_id ?? null);
+        $userData['state'] = \App\Models\State::get_state_name($user->state ?? null);
+        $userData['city'] = \App\Models\City::get_city_name($user->city ?? null);
 
         return response()->json([
             'success' => true,
