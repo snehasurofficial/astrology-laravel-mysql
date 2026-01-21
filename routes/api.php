@@ -15,7 +15,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
-use App\Http\Controllers\Api\v1\UserprofileController;
+use App\Http\Controllers\Api\V1\UserProfileController;
 
 // ==================== Modular API Route Includes ====================
 require __DIR__.'/api/astrologer.php';
@@ -72,6 +72,6 @@ Route::middleware('auth:api')->group(function () {
 
 // sanctum auth protected routes
 Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
-    Route::get('profile', [UserprofileController::class, 'show']);
-    Route::put('updateprofile', [UserprofileController::class, 'update']);
+    Route::get('profile', [UserProfileController::class, 'show']);
+    Route::put('updateprofile', [UserProfileController::class, 'update']);
 });
