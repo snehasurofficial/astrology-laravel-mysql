@@ -21,7 +21,7 @@ Route::prefix('v1')->group(function () {
 // Legacy/Ecommerce routes
 Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
 Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
-Route::post('login', [ProductController::class, 'login']);
+// Route::post('login', [ProductController::class, 'login']);
 Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
 Route::get('products',[ProductController::class,'index']);
 Route::get('product/details/{slug?}',[ProductController::class,'product_details']);

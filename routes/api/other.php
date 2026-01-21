@@ -22,7 +22,7 @@ Route::prefix('v1')->group(function () {
 	Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
 	// Auth
 	Route::post('/register', [V1AuthController::class, 'register']);
-	Route::post('/login', [V1AuthController::class, 'login']);
+	// Route::post('/login', [V1AuthController::class, 'login']);
 	// Orders
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/orders', [OrderController::class, 'index']);
