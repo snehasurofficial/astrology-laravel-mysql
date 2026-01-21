@@ -80,7 +80,7 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         // User Profile routes
         // Route::get('/user/profile', [UserProfileController::class, 'show']);
-         Route::put('/user/profile', [UserProfileController::class, 'update']);
+         Route::put('/user/profile', [V1AuthController::class, 'updateProfile']);
     });
 });
 // sanctum auth protected routes (reverted, add your v1 routes here as needed)
