@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\PayPalWebhookController;
@@ -15,7 +16,7 @@ use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\LocationController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
-use App\Http\Controllers\Api\V1\UserProfileController;
+// use App\Http\Controllers\Api\V1\UserProfileController;
 
 // ==================== Modular API Route Includes ====================
 require __DIR__.'/api/astrologer.php';
@@ -25,7 +26,10 @@ require __DIR__.'/api/other.php';
 
 // Route::post('get-state-list',[LocationController::class,'get_state_list'])->name('get-state-list');
 // Route::post('get-city-list',[LocationController::class,'get_city_list'])->name('get-city-list');
-
+// v1 API login route
+Route::prefix('v1')->group(function () {
+    Route::post('login', [AuthController::class, 'login']);
+});
 
 Route::post('login', [AuthController::class, 'login']);
 Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
@@ -70,8 +74,4 @@ Route::middleware('auth:api')->group(function () {
 });
 
 
-// sanctum auth protected routes
-Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
-    Route::get('profile', [UserProfileController::class, 'show']);
-    Route::put('updateprofile', [UserProfileController::class, 'update']);
-});
+// sanctum auth protected routes (reverted, add your v1 routes here as needed)
