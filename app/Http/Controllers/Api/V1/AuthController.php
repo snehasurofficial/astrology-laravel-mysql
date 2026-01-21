@@ -141,11 +141,16 @@ class AuthController extends Controller
         // Get user roles (assuming Spatie or similar package)
         $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
 
+        $userData = $user->toArray();
+        $userData['country'] = $user->country_id ?? null;
+        $userData['state'] = $user->state ?? null;
+        $userData['city'] = $user->city ?? null;
+
         return response()->json([
             'success' => true,
             'message' => 'Login successful',
             'data' => [
-                'user' => $user,
+                'user' => $userData,
                 'token' => $token,
                 'roles' => $roles,
             ]
