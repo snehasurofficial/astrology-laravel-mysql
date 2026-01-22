@@ -12,7 +12,7 @@ Route::prefix('v1')->group(function () {
 	Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
 	// Get available slots
 	Route::get('/available-slots', [BookingController::class, 'availableSlots']);
-	// Bookings (protected)
+	
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
