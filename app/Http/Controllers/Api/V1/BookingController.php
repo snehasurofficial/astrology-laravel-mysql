@@ -315,7 +315,9 @@ class BookingController extends Controller
      */
     public function bookingsByAstrologer($astrologerId)
     {
+
         $bookings = Booking::with(['user'])
+            ->where('astrologer_id', $astrologerId)
             ->orderByDesc('scheduled_at')
             ->get();
 
