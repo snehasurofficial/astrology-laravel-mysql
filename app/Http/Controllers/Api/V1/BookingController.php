@@ -329,7 +329,6 @@ class BookingController extends Controller
             ->where('astrologer_id', $astrologer->id)
             ->orderByDesc('scheduled_at')
             ->get();
-
         return response()->json([
             'status' => true,
             'data' => $bookings,
