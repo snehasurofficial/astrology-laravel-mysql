@@ -315,16 +315,25 @@ class BookingController extends Controller
      */
     public function bookingsByAstrologer($astrologerId)
     {
+        // Here, $astrologerId is actually user_id
+        $astrologer = Astrologer::where('user_id', $astrologerId)->first();
+        if (!$astrologer) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Astrologer not found for given user_id',
+                'data' => []
+            ], 404);
+        }
 
         $bookings = Booking::with(['user'])
-            ->where('astrologer_id', $astrologerId)
+            ->where('astrologer_id', $astrologer->id)
             ->orderByDesc('scheduled_at')
             ->get();
 
         return response()->json([
             'status' => true,
             'data' => $bookings,
-            'astrologer_id' => $astrologerId
+            'astrologer_id' => $astrologer->id
         ]);
     }
 }
