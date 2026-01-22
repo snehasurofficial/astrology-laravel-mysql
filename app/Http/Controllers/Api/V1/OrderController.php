@@ -109,13 +109,34 @@ class OrderController extends Controller
      */
     public function track(Request $request, $orderNumber)
     {
-        $order = Order::where('user_id', $request->user()->id)
+        $order = Order::with(['status_history','items','items.product','items.productVariationOption'])->where('user_id', $request->user()->id)
             ->where('order_number', $orderNumber)
             ->with(['items.product'])
             ->firstOrFail();
 
+            $order->items->transform(function ($item) {
+                // Product image
+                $item->product->image_url =
+                    $item->product
+                        ->getMedia('product_image')
+                        ->firstWhere('custom_properties.is_main', true)
+                        ?->getUrl()
+                    ?? null;
+
+                // Product variation
+                if ($item->product_variation_options_id && $item->productVariationOption) {
+                    $item->variation_name  = $item->productVariationOption->variation_name;
+                    $item->variation_price = $item->productVariationOption->price;
+                } else {
+                    $item->variation_name  = '';
+                    $item->variation_price = 0;
+                }
+
+                return $item;
+            });
+
         return response()->json([
-            'success' => true,
+            'status' => true,
             'data' => [
                 'order' => $order,
                 'status_history' => [

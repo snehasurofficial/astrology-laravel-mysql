@@ -43,4 +43,9 @@ class Order extends Model
     {
         return $this->belongsTo(AddressBook::class);
     }
+
+    public function status_history()
+    {
+        return $this->hasMany(OrderStatusHistory::class);
+    }
 }

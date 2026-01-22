@@ -161,7 +161,7 @@
                                     <!-- Action -->
                                     <td class="text-end">
                                         <div class="hstack gap-2 justify-content-end">
-                                            <a href="#"
+                                            <a href="{{ route('admin.orders.view', $order->id) }}" wire:navigate
                                             class="avatar-text avatar-md">
                                                 <i class="feather feather-eye"></i>
                                             </a>

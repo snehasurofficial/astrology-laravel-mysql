@@ -81,7 +81,7 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\ProductRattiCaratManagement\RattiCarats;
 use App\Livewire\ProductRattiCaratManagement\RattiCaratCreate;
 use App\Livewire\ProductRattiCaratManagement\RattiCaratEdit;
-
+use App\Livewire\OrderManagement\OrderView;
 // Route::get('/course-categories', function () {
 //     return view('pages.course-categories');
 // })->name('course-categories');
@@ -340,6 +340,7 @@ Route::middleware(['auth'])->group(function () {
 
     // Orders
     Route::get('/orders', Orders::class)->name('orders');
+    Route::get('/orders/{order}',OrderView::class)->name('admin.orders.view');
 });
 
 

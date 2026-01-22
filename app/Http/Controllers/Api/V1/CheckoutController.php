@@ -25,6 +25,7 @@ use App\Models\MlmSetting;
 use App\Models\Transaction;
 use App\Services\PaymentGatewayService;
 use Razorpay\Api\Api;
+use App\Services\NotificationService;
 
 
 class CheckoutController extends Controller
@@ -298,8 +299,8 @@ class CheckoutController extends Controller
                     $order_item->price = $cart_item->productVariationOption->price;
                     $order_item->subtotal = $cart_item->productVariationOption->price * $cart_item->quantity;
                 }else{
-                    $order_item->price = $cart_item->product->price;
-                    $order_item->subtotal = $cart_item->product->price * $cart_item->quantity;
+                    $order_item->price = $cart_item->product->total_price;
+                    $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
                 }
                 // $order_item->price = $cart_item->product->total_price;
                 $order_item->save();
@@ -324,7 +325,14 @@ class CheckoutController extends Controller
                 ->where('user_id', Auth::id())
                 ->orWhere('user_id',$guest_user_id)
                 ->delete();
-            session()->forget('applied_coupon'); 
+            app(NotificationService::class)->send(
+                userId: Auth::id(),
+                title: 'New Order Received',
+                message: "A new order (#{$order->order_number}) has been placed and is awaiting confirmation.",
+                type: 'order',
+                relatedId: $order->id,
+                relatedType: 'App\\Models\\Order'
+            );
         }
     }
 
