@@ -323,7 +323,8 @@ class BookingController extends Controller
 
         return response()->json([
             'status' => true,
-            'data' => $bookings
+            'data' => $bookings,
+            'astrologer_id' => $astrologerId
         ]);
     }
 }
