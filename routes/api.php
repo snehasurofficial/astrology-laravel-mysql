@@ -1,20 +1,8 @@
 <?php
 // APi is main branch
-use App\Http\Controllers\PayPalWebhookController;
-use App\Http\Controllers\EmailCampaignController;
 use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
-use App\Http\Controllers\Api\V1\ProductController as V1ProductController;
-use App\Http\Controllers\Api\V1\BookingController;
-use App\Http\Controllers\Api\V1\OrderController;
-use App\Http\Controllers\Api\V1\CourseController;
-use App\Http\Controllers\Api\V1\WalletController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ProductController;
-use App\Http\Controllers\Api\CartController;
-use App\Http\Controllers\Api\CheckoutController;
-use App\Http\Controllers\Api\LocationController;
-use App\Http\Controllers\Api\V1\PaymentGatewayController;
 
 
 
@@ -31,13 +19,15 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::put('user/profile', [V1AuthController::class, 'updateProfile']);
+        Route::post('logout', [V1AuthController::class, 'logout']);
+        Route::get('user', [V1AuthController::class, 'user']);
         // Add other protected v1 routes here
     });
 });
 
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
-    Route::post('logout', [AuthController::class, 'logout']);
+    // Route::post('logout', [AuthController::class, 'logout']);
     Route::post('refresh', [AuthController::class, 'refresh']);
 
 });
