@@ -11,105 +11,108 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
-// use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Validator;
 
 class AuthController extends Controller
 {
     /**
      * Register a new user
      */
-    // public function register(Request $request)
-    // {
-    //     $validator = Validator::make($request->all(), [
-    //         'first_name' => 'required|string|max:255',
-    //        // 'middle_name' => 'nullable|string|max:255',
-    //         'last_name' => 'required|string|max:255',
-    //        // 'user_name' => 'nullable|string|max:255',
-    //        // 'status' => 'nullable|string|max:50',
-    //         'mobile_no' => 'required|string|max:20',
-    //         'email' => 'required|email|unique:users',
-    //        // 'alt_ph' => 'nullable|string|max:20',
-    //        // 'education' => 'nullable|string|max:255',
-    //         // 'address' => 'nullable|string',
-    //         // 'city' => 'nullable|string|max:100',
-    //         // 'state' => 'nullable|string|max:100',
-    //         // 'country_id' => 'nullable|integer',
-    //         // 'pincode' => 'nullable|string|max:20',
-    //         // 'dob' => 'nullable|date',
-    //         // 'skill' => 'nullable|string',
-    //         // 'strength' => 'nullable|string',
-    //         // 'hobbies' => 'nullable|string',
-    //         // 'designation' => 'nullable|string|max:100',
-    //         // 'department' => 'nullable|string|max:100',
-    //         // 'alias_name' => 'nullable|string|max:255',
-    //         // 'date_of_joining' => 'nullable|date',
-    //         // 'corp_email' => 'nullable|email',
-    //         // 'alt_email' => 'nullable|email',
-    //         // 'shift' => 'nullable|string|max:50',
-    //         // 'warning' => 'nullable|string',
-    //            'password' => 'required|string|min:8',
-    //         // 'wallet_balance' => 'nullable|numeric',
-    //         // 'create_date' => 'nullable|date',
-    //         // 'created_by' => 'nullable|integer',
-    //         // 'last_modified_by' => 'nullable|integer',
-    //         // 'last_modified_date' => 'nullable|date',
-    //     ]);
-    //     if ($validator->fails()) {
-    //         return response()->json([
-    //             'status'  => false,
-    //             'message' => 'Validation error',
-    //             'errors'  => $validator->errors(),
-    //         ], 422);
-    //     }
+    public function register(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'first_name' => 'required|string|max:255',
+           // 'middle_name' => 'nullable|string|max:255',
+            'last_name' => 'required|string|max:255',
+           // 'user_name' => 'nullable|string|max:255',
+           // 'status' => 'nullable|string|max:50',
+            'mobile_no' => 'required|string|max:20',
+            'email' => 'required|email|unique:users',
+           // 'alt_ph' => 'nullable|string|max:20',
+           // 'education' => 'nullable|string|max:255',
+            // 'address' => 'nullable|string',
+            // 'city' => 'nullable|string|max:100',
+            // 'state' => 'nullable|string|max:100',
+            // 'country_id' => 'nullable|integer',
+            // 'pincode' => 'nullable|string|max:20',
+            // 'dob' => 'nullable|date',
+            // 'skill' => 'nullable|string',
+            // 'strength' => 'nullable|string',
+            // 'hobbies' => 'nullable|string',
+            // 'designation' => 'nullable|string|max:100',
+            // 'department' => 'nullable|string|max:100',
+            // 'alias_name' => 'nullable|string|max:255',
+            // 'date_of_joining' => 'nullable|date',
+            // 'corp_email' => 'nullable|email',
+            // 'alt_email' => 'nullable|email',
+            // 'shift' => 'nullable|string|max:50',
+            // 'warning' => 'nullable|string',
+               'password' => 'required|string|min:8',
+            // 'wallet_balance' => 'nullable|numeric',
+            // 'create_date' => 'nullable|date',
+            // 'created_by' => 'nullable|integer',
+            // 'last_modified_by' => 'nullable|integer',
+            // 'last_modified_date' => 'nullable|date',
+        ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Validation error',
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
 
-    //     $lastCode = User::max('user_code');
-    //     $number = $lastCode ? (int) substr($lastCode, 1) + 1 : 1;
-    //     $userCode = 'U' . str_pad($number, 3, '0', STR_PAD_LEFT);
-
-
-    //     // $data = $request->only([
-    //     //     'first_name', 'middle_name', 'last_name', 'status',
-    //     //     'mobile_no', 'email', 'alt_ph', 'education', 'address', 'city', 'state', 'country_id', 'pincode', 'dob',
-    //     //     'skill', 'strength', 'hobbies', 'designation', 'department', 'alias_name', 'date_of_joining', 'corp_email', 'alt_email', 'shift', 'warning',
-    //     //     'wallet_balance', 'create_date', 'created_by', 'last_modified_by', 'last_modified_date'
-    //     // ]);
-    //     $data = $request->only([
-    //         'first_name',
-    //         'last_name',
-    //         'mobile_no',
-    //         'email'
-    //     ]);
-
-    //     // Generate user_name automatically: first letter of first name + last name + number (if needed)
-    //     $baseUserName = strtolower(substr($request->first_name, 0, 1) . $request->last_name);
-    //     $baseUserName = preg_replace('/[^a-z0-9_]/', '', $baseUserName);
-    //     $userName = $baseUserName;
-    //     $i = 1;
-    //     while (User::where('user_name', $userName)->exists()) {
-    //         $userName = $baseUserName . $i;
-    //         $i++;
-    //     }
-    //     $data['user_name'] = $userName;
-    //     $data['user_code'] = $userCode;
-    //     $data['password'] = Hash::make($request->password);
+        $lastCode = User::max('user_code');
+        $number = $lastCode ? (int) substr($lastCode, 1) + 1 : 1;
+        $userCode = 'U' . str_pad($number, 3, '0', STR_PAD_LEFT);
 
 
-    //     $user = User::create($data);
-    //     // Assign the 'User' role after registration (Spatie package)
-    //     if (method_exists($user, 'syncRoles')) {
-    //         $user->syncRoles(['User']);
-    //     }
+        // $data = $request->only([
+        //     'first_name', 'middle_name', 'last_name', 'status',
+        //     'mobile_no', 'email', 'alt_ph', 'education', 'address', 'city', 'state', 'country_id', 'pincode', 'dob',
+        //     'skill', 'strength', 'hobbies', 'designation', 'department', 'alias_name', 'date_of_joining', 'corp_email', 'alt_email', 'shift', 'warning',
+        //     'wallet_balance', 'create_date', 'created_by', 'last_modified_by', 'last_modified_date'
+        // ]);
+        $data = $request->only([
+            'first_name',
+            'last_name',
+            'mobile_no',
+            'email'
+        ]);
 
-    //     $token = $user->createToken('mobile-app')->plainTextToken;
+        // Generate user_name automatically: first letter of first name + last name + number (if needed)
+        $baseUserName = strtolower(substr($request->first_name, 0, 1) . $request->last_name);
+        $baseUserName = preg_replace('/[^a-z0-9_]/', '', $baseUserName);
+        $userName = $baseUserName;
+        $i = 1;
+        while (User::where('user_name', $userName)->exists()) {
+            $userName = $baseUserName . $i;
+            $i++;
+        }
+        $data['user_name'] = $userName;
+        $data['user_code'] = $userCode;
+        $data['password'] = Hash::make($request->password);
 
-    //     return response()->json([
-    //         'success' => true,
-    //         'message' => 'User registered successfully',
-    //         'token' => $token,
-    //         'type' => 'bearer',
-    //         'user' => $user,
-    //     ], 201);
-    // }
+
+        $user = User::create($data);
+        // Assign the 'User' role after registration (Spatie package)
+        if (method_exists($user, 'syncRoles')) {
+            $user->syncRoles(['User']);
+        }
+
+        $token = $user->createToken('mobile-app')->plainTextToken;
+        $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
+
+        return response()->json([
+            'success' => true,
+            'message' => 'User registered successfully',
+            'data' => [
+                'user' => $user,
+                'token' => $token,
+                'roles' => $roles,
+            ]
+        ], 201);
+    }
 
     /**
      * Login user
