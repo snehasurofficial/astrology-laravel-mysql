@@ -26,6 +26,9 @@ use App\Models\Transaction;
 use App\Services\PaymentGatewayService;
 use Razorpay\Api\Api;
 use App\Services\NotificationService;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+use Illuminate\Support\Facades\Log;
 
 
 class CheckoutController extends Controller
@@ -127,6 +130,7 @@ class CheckoutController extends Controller
                 'amount' => $amount,
                 'currency' => 'INR',
             ]);
+        // return response()->json($order);
             
             return response()->json([
                 'status' => true,
@@ -137,13 +141,8 @@ class CheckoutController extends Controller
                 'user' => Auth::user(),
             ]);
         } elseif ($request->payment_method == 'cod') {
-            $this->place_order('COD',null, $request->guest_user_id, $request->coupon_code);
-            // return redirect(route('user-profile'))->with('success', 'Order Placed Successfully');
-            return response()->json([
-                'status' => true,
-                'redirect' => route('user-dashboard.orders'),
-                'message' => 'Order placed successfully!',
-            ]);
+            $response = $this->place_order('COD',null, $request->guest_user_id, $request->coupon_code);
+            return $response;
         }
     }
 
@@ -157,11 +156,8 @@ class CheckoutController extends Controller
             $payment = $api->payment->fetch($request->razorpay_payment_id);
 
             if ($payment->status == 'captured') {
-                $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
-                return response()->json([
-                    'status' => true,
-                    'message' => 'Payment successful, and order placed!',
-                ]);
+                $response = $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
+                return $response;
             } else {
                 return response()->json(['status' => false, 'message' => 'Payment failed.']);
             }
@@ -212,128 +208,157 @@ class CheckoutController extends Controller
         $address->save();
     }
 
-    protected function place_order(string $payment_method=null, $razorpay_payment_id = null, $guest_user_id, $coupone_code=null){
+    protected function place_order(string $payment_method = null,$razorpay_payment_id = null,$guest_user_id,$coupone_code = null){
+
+        DB::beginTransaction();
+
+        try {
         
-        $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
-        if($cart_items){
+            $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
+            if($cart_items){
 
-            $cart_sub_total = calculate_cart_total($guest_user_id);
-            $coupone_discount = 0.00;
-            $finalAmount = $cart_sub_total;
+                $cart_sub_total = calculate_cart_total($guest_user_id);
+                $coupone_discount = 0.00;
+                $finalAmount = $cart_sub_total;
 
-            if ($coupone_code) {
+                if ($coupone_code) {
 
-                $coupon = Coupon::where('coupon_code', $coupone_code)
-                    ->where('status', 1)
-                    ->whereDate('valid_from', '<=', now())
-                    ->whereDate('valid_to', '>=', now())
-                    ->first();
+                    $coupon = Coupon::where('coupon_code', $coupone_code)
+                        ->where('status', 1)
+                        ->whereDate('valid_from', '<=', now())
+                        ->whereDate('valid_to', '>=', now())
+                        ->first();
 
-                if ($coupon) {
-                    if ($coupon->usage_limit > 0) {
+                    if ($coupon) {
+                        if ($coupon->usage_limit > 0) {
 
-                        $alreadyUsed = CouponUsage::where('user_id', Auth::id())
-                            ->where('coupon_id', $coupon->id)
-                            ->exists();
+                            $alreadyUsed = CouponUsage::where('user_id', Auth::id())
+                                ->where('coupon_id', $coupon->id)
+                                ->exists();
 
-                        if (!$alreadyUsed) {
+                            if (!$alreadyUsed) {
 
-                            $coupone_discount = ($cart_sub_total * $coupon->discount) / 100;
-                            $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                                $coupone_discount = ($cart_sub_total * $coupon->discount) / 100;
+                                $finalAmount = max(0, $cart_sub_total - $coupone_discount);
 
-                            $coupon->usage_limit = $coupon->usage_limit - 1;
-                            $coupon->update();
+                                $coupon->usage_limit = $coupon->usage_limit - 1;
+                                $coupon->update();
 
-                            $CouponUsage = new CouponUsage();
-                            $CouponUsage->user_id = Auth::id();
-                            $CouponUsage->coupon_id = $coupon->id;
-                            $CouponUsage->save();
+                                $CouponUsage = new CouponUsage();
+                                $CouponUsage->user_id = Auth::id();
+                                $CouponUsage->coupon_id = $coupon->id;
+                                $CouponUsage->save();
+                            }
                         }
                     }
                 }
-            }
-            \Log::info('Coupon calculation', [
-                'final_amount' => $finalAmount,
-                'coupon_code'  => $coupone_code,
-            ]);
+                \Log::info('Coupon calculation', [
+                    'final_amount' => $finalAmount,
+                    'coupon_code'  => $coupone_code,
+                ]);
 
-            $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet') 
-            ? 'success' 
-            : 'pending';
+                $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet') 
+                ? 'success' 
+                : 'pending';
 
-            $pay_method =  $payment_method == 'direct_bonus_wallet' ? 'Wallet' : $payment_method;
+                $pay_method =  $payment_method == 'direct_bonus_wallet' ? 'Wallet' : $payment_method;
 
-            $order = new Order();
-            $order->order_number = generateOrderNumber();
-            $order->user_id = Auth::id();
-            $order->address_book_id = AddressBook::where('user_id', Auth::id())->where('is_default', 1)->value('id');
-            $order->coupone_code = $coupone_code;
-            $order->coupone_discount = $coupone_discount;
-            $order->price_subtotal = $cart_sub_total;
-            $order->price_gst = 0.00;
-            $order->price_shipping = 0.00;
-            $order->total_amount = $finalAmount;
-            $order->discounted_price = $cart_sub_total-$order->total_amount;
-            $order->payment_method = $pay_method;
-            $order->payment_status = $payment_status;
-            $order->transaction_id = $razorpay_payment_id;
+                $order = new Order();
+                $order->order_number = generateOrderNumber();
+                $order->user_id = Auth::id();
+                $order->address_book_id = AddressBook::where('user_id', Auth::id())->where('is_default', 1)->value('id');
+                $order->coupone_code = $coupone_code;
+                $order->coupone_discount = $coupone_discount;
+                $order->price_subtotal = $cart_sub_total;
+                $order->price_gst = 0.00;
+                $order->price_shipping = 0.00;
+                $order->total_amount = $finalAmount;
+                $order->discounted_price = $cart_sub_total-$order->total_amount;
+                $order->payment_method = $pay_method;
+                $order->payment_status = $payment_status;
+                $order->transaction_id = $razorpay_payment_id;
 
-            if($razorpay_payment_id != null){
-                $order->payment_date = now();
-            }
-            $order->save();
-
-            update_order_number($order->id, $order->order_number);
-
-            foreach($cart_items as $cart_item){
-                $order_item = new OrderItems();
-                $order_item->order_id = $order->id;
-                $order_item->product_id = $cart_item->product_id;
-                $order_item->product_variation_options_id = $cart_item->product_variation_options_id;
-                $order_item->product_name = $cart_item->product->name;
-                if ($cart_item->productVariationOption) {
-                    $order_item->product_name .= ' (' . $cart_item->productVariationOption->variation_name . ')';
+                if($razorpay_payment_id != null){
+                    $order->payment_date = now();
                 }
-                $order_item->quantity = $cart_item->quantity;
-                if(!empty($cart_item->product_variation_options_id)){
-                    $order_item->price = $cart_item->productVariationOption->price;
-                    $order_item->subtotal = $cart_item->productVariationOption->price * $cart_item->quantity;
-                }else{
-                    $order_item->price = $cart_item->product->total_price;
-                    $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
-                }
-                // $order_item->price = $cart_item->product->total_price;
-                $order_item->save();
+                $order->save();
 
-                // **Stock Deduction Logic**
-                if ($cart_item->product_variation_options_id) {
-                    // Deduct stock from product variation
-                    ProductVariationOption::where('id', $cart_item->product_variation_options_id)
-                        ->decrement('stock', $cart_item->quantity);
-                } else {
-                    // Deduct stock from main product table for simple product
-                    Product::where('id', $cart_item->product_id)
-                        ->decrement('stock', $cart_item->quantity);
+                update_order_number($order->id, $order->order_number);
+
+                foreach($cart_items as $cart_item){
+                    $order_item = new OrderItems();
+                    $order_item->order_id = $order->id;
+                    $order_item->product_id = $cart_item->product_id;
+                    $order_item->product_variation_options_id = $cart_item->product_variation_options_id;
+                    $order_item->product_name = $cart_item->product->name;
+                    if ($cart_item->productVariationOption) {
+                        $order_item->product_name .= ' (' . $cart_item->productVariationOption->variation_name . ')';
+                    }
+                    $order_item->quantity = $cart_item->quantity;
+                    if(!empty($cart_item->product_variation_options_id)){
+                        $order_item->price = $cart_item->productVariationOption->price;
+                        $order_item->subtotal = $cart_item->productVariationOption->price * $cart_item->quantity;
+                    }else{
+                        $order_item->price = $cart_item->product->total_price;
+                        $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
+                    }
+                    // $order_item->price = $cart_item->product->total_price;
+                    $order_item->save();
+
+                    // **Stock Deduction Logic**
+                    if ($cart_item->product_variation_options_id) {
+                        // Deduct stock from product variation
+                        ProductVariationOption::where('id', $cart_item->product_variation_options_id)
+                            ->decrement('stock', $cart_item->quantity);
+                    } else {
+                        // Deduct stock from main product table for simple product
+                        Product::where('id', $cart_item->product_id)
+                            ->decrement('stock', $cart_item->quantity);
+                    }
                 }
+
+                
+                $user = User::find(Auth::user()->id);
+
+                //clear cart
+                $cart_items = Cart::with('product', 'productVariationOption')
+                    ->where('user_id', Auth::id())
+                    ->orWhere('user_id',$guest_user_id)
+                    ->delete();
+                app(NotificationService::class)->send(
+                    userId: Auth::id(),
+                    title: 'New Order Received',
+                    message: "A new order (#{$order->order_number}) has been placed and is awaiting confirmation.",
+                    type: 'order',
+                    relatedId: $order->id,
+                    relatedType: 'App\\Models\\Order'
+                );
+
+                DB::commit();
+
+                return response()->json([
+                    'status' => true,
+                    'message' => 'Order placed successfully',
+                    'order_number' => $order->order_number
+                ]);
             }
 
-            
-            $user = User::find(Auth::user()->id);
+        } catch (Throwable $e) {
 
-            //clear cart
-            $cart_items = Cart::with('product', 'productVariationOption')
-                ->where('user_id', Auth::id())
-                ->orWhere('user_id',$guest_user_id)
-                ->delete();
-            app(NotificationService::class)->send(
-                userId: Auth::id(),
-                title: 'New Order Received',
-                message: "A new order (#{$order->order_number}) has been placed and is awaiting confirmation.",
-                type: 'order',
-                relatedId: $order->id,
-                relatedType: 'App\\Models\\Order'
-            );
-        }
+        DB::rollBack();
+
+        Log::error('Order placement failed', [
+            'user_id' => Auth::id(),
+            'error'   => $e->getMessage(),
+            'file'    => $e->getFile(),
+            'line'    => $e->getLine(),
+        ]);
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Something went wrong while placing the order. Please try again.'
+        ], 500);
+    }
     }
 
     public function invoice(string $order_number){
