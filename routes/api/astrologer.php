@@ -13,6 +13,7 @@ Route::prefix('v1')->group(function () {
 	// Get available slots
 	Route::get('/available-slots', [BookingController::class, 'availableSlots']);
 	
+	Route::get('/booking-by-id/{id}', [BookingController::class, 'getBookingById']);
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);

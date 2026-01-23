@@ -335,4 +335,24 @@ class BookingController extends Controller
             'astrologer_id' => $astrologer->id
         ]);
     }
+
+     /**
+     * Get booking details by booking ID (no user check)
+     * For admin/system use only
+     */
+    public function getBookingById($id)
+    {
+        $booking = Booking::with(['astrologer', 'astrologer.skills', 'astrologer.languages'])
+            ->find($id);
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found'
+            ], 404);
+        }
+        return response()->json([
+            'status' => true,
+            'data' => $booking
+        ]);
+    }
 }
