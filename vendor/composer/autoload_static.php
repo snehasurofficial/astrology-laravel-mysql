@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit88970a0117c062eed55fa8728fc43833
+class ComposerStaticInitfb984c9b9ca5c459b14cb5051cc399f8
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -468,8 +468,8 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         ),
         'Psr\\Http\\Message\\' => 
         array (
-            0 => __DIR__ . '/..' . '/psr/http-factory/src',
-            1 => __DIR__ . '/..' . '/psr/http-message/src',
+            0 => __DIR__ . '/..' . '/psr/http-message/src',
+            1 => __DIR__ . '/..' . '/psr/http-factory/src',
         ),
         'Psr\\Http\\Client\\' => 
         array (
@@ -738,13 +738,12 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
     public static $classMap = array (
         'App\\Console\\Commands\\TestPhase1' => __DIR__ . '/../..' . '/app/Console/Commands/TestPhase1.php',
         'App\\Http\\Controllers\\Api\\AuthController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/AuthController.php',
-        'App\\Http\\Controllers\\Api\\CartController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/CartController.php',
-        'App\\Http\\Controllers\\Api\\CheckoutController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/CheckoutController.php',
-        'App\\Http\\Controllers\\Api\\LocationController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/LocationController.php',
-        'App\\Http\\Controllers\\Api\\ProductController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/ProductController.php',
         'App\\Http\\Controllers\\Api\\V1\\AuthController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/AuthController.php',
         'App\\Http\\Controllers\\Api\\V1\\BookingController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/BookingController.php',
+        'App\\Http\\Controllers\\Api\\V1\\CartController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/CartController.php',
+        'App\\Http\\Controllers\\Api\\V1\\CheckoutController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/CheckoutController.php',
         'App\\Http\\Controllers\\Api\\V1\\CourseController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/CourseController.php',
+        'App\\Http\\Controllers\\Api\\V1\\LocationController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/LocationController.php',
         'App\\Http\\Controllers\\Api\\V1\\OrderController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/OrderController.php',
         'App\\Http\\Controllers\\Api\\V1\\PaymentGatewayController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/PaymentGatewayController.php',
         'App\\Http\\Controllers\\Api\\V1\\ProductController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/V1/ProductController.php',
@@ -753,6 +752,7 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         'App\\Http\\Controllers\\Controller' => __DIR__ . '/../..' . '/app/Http/Controllers/Controller.php',
         'App\\Http\\Controllers\\EmailCampaignController' => __DIR__ . '/../..' . '/app/Http/Controllers/EmailCampaignController.php',
         'App\\Http\\Controllers\\Instructor\\LessonOrderController' => __DIR__ . '/../..' . '/app/Http/Controllers/Instructor/LessonOrderController.php',
+        'App\\Http\\Controllers\\LessonController' => __DIR__ . '/../..' . '/app/Http/Controllers/LessonController.php',
         'App\\Http\\Controllers\\PayPalWebhookController' => __DIR__ . '/../..' . '/app/Http/Controllers/PayPalWebhookController.php',
         'App\\Http\\Middleware\\ApiResponseMiddleware' => __DIR__ . '/../..' . '/app/Http/Middleware/ApiResponseMiddleware.php',
         'App\\Http\\Middleware\\Authenticate' => __DIR__ . '/../..' . '/app/Http/Middleware/Authenticate.php',
@@ -819,6 +819,7 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         'App\\Livewire\\NotificationBell' => __DIR__ . '/../..' . '/app/Livewire/NotificationBell.php',
         'App\\Livewire\\NotificationsPage' => __DIR__ . '/../..' . '/app/Livewire/NotificationsPage.php',
         'App\\Livewire\\OrderManagement\\CancelOrder' => __DIR__ . '/../..' . '/app/Livewire/OrderManagement/CancelOrder.php',
+        'App\\Livewire\\OrderManagement\\OrderView' => __DIR__ . '/../..' . '/app/Livewire/OrderManagement/OrderView.php',
         'App\\Livewire\\OrderManagement\\Orders' => __DIR__ . '/../..' . '/app/Livewire/OrderManagement/Orders.php',
         'App\\Livewire\\ProductBrand\\BrandCreate' => __DIR__ . '/../..' . '/app/Livewire/ProductBrand/BrandCreate.php',
         'App\\Livewire\\ProductBrand\\Brands' => __DIR__ . '/../..' . '/app/Livewire/ProductBrand/Brands.php',
@@ -904,6 +905,7 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
         'App\\Models\\Notification' => __DIR__ . '/../..' . '/app/Models/Notification.php',
         'App\\Models\\Order' => __DIR__ . '/../..' . '/app/Models/Order.php',
         'App\\Models\\OrderItems' => __DIR__ . '/../..' . '/app/Models/OrderItems.php',
+        'App\\Models\\OrderStatusHistory' => __DIR__ . '/../..' . '/app/Models/OrderStatusHistory.php',
         'App\\Models\\Payment' => __DIR__ . '/../..' . '/app/Models/Payment.php',
         'App\\Models\\PaymentGateway' => __DIR__ . '/../..' . '/app/Models/PaymentGateway.php',
         'App\\Models\\PaymentTerm' => __DIR__ . '/../..' . '/app/Models/PaymentTerm.php',
@@ -8937,10 +8939,10 @@ class ComposerStaticInit88970a0117c062eed55fa8728fc43833
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit88970a0117c062eed55fa8728fc43833::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit88970a0117c062eed55fa8728fc43833::$prefixDirsPsr4;
-            $loader->prefixesPsr0 = ComposerStaticInit88970a0117c062eed55fa8728fc43833::$prefixesPsr0;
-            $loader->classMap = ComposerStaticInit88970a0117c062eed55fa8728fc43833::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitfb984c9b9ca5c459b14cb5051cc399f8::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitfb984c9b9ca5c459b14cb5051cc399f8::$prefixDirsPsr4;
+            $loader->prefixesPsr0 = ComposerStaticInitfb984c9b9ca5c459b14cb5051cc399f8::$prefixesPsr0;
+            $loader->classMap = ComposerStaticInitfb984c9b9ca5c459b14cb5051cc399f8::$classMap;
 
         }, null, ClassLoader::class);
     }
