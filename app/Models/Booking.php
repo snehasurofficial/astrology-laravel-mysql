@@ -8,23 +8,28 @@ class Booking extends Model
 {
     protected $fillable = [
         'user_id',
-        'astrologer_id',
-        'slot_id',
-        'type', // instant or scheduled
-        'status', // pending, confirmed, cancelled, completed
-        'scheduled_at',
-        'duration',
-        'rate',
         'name',
         'phone',
         'email',
         'consultation_type',
+        'astrologer_id',
+        'duration',
+        'scheduled_at',
+        'slot_id',
         'birth_date',
         'birth_time',
         'place',
         'notes',
         'payment_method',
-        'promo_code',
+        'status',
+        'type',
+        'rate',
+        'meeting_id',
+        'meeting_started_at',
+    ];
+
+    protected $casts = [
+        'meeting_started_at' => 'datetime',
     ];
 
     public function user()
