@@ -359,25 +359,44 @@ class BookingController extends Controller
      * Update booking details by booking ID (PATCH)
      * Accepts: meeting_id, meeting_started_at, status, astrologer_id
      */
-    public function updateBookingById(Request $request, $id)
-    {
-        $booking = Booking::find($id);
-        if (!$booking) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Booking not found'
-            ], 404);
-        }
-        $data = $request->only(['meeting_id', 'meeting_started_at', 'status', 'astrologer_id']);
-        foreach ($data as $key => $value) {
-            $booking->$key = $value;
-        }
-        $booking->save();
+ public function updateBookingById(Request $request, $id)
+{
+    $booking = Booking::find($id);
+    
+    if (!$booking) {
         return response()->json([
-            'status' => true,
-            'data' => $booking
-        ]);
+            'status' => false,
+            'message' => 'Booking not found'
+        ], 404);
     }
+    
+    // Validate and filter allowed fields
+    $allowedFields = ['meeting_id', 'meeting_started_at', 'status', 'astrologer_id'];
+    $data = $request->only($allowedFields);
+    
+    // Remove empty values
+    $data = array_filter($data, function($value) {
+        return $value !== null && $value !== '';
+    });
+    
+    if (empty($data)) {
+        return response()->json([
+            'status' => false,
+            'message' => 'No valid data provided for update'
+        ], 400);
+    }
+    
+    // Update the booking
+    $booking->update($data);
+    
+    // Reload with relationships
+    $booking->load(['astrologer', 'astrologer.skills', 'astrologer.languages']);
+    
+    return response()->json([
+        'status' => true,
+        'data' => $booking
+    ]);
+}
 }
 
 
