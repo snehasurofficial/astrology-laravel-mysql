@@ -342,8 +342,7 @@ class BookingController extends Controller
      */
     public function getBookingById($id)
     {
-        $booking = Booking::with(['astrologer', 'astrologer.skills', 'astrologer.languages'])
-            ->find($id);
+        $booking = Booking::with(['astrologer', 'astrologer.skills', 'astrologer.languages'])->find($id);
         if (!$booking) {
             return response()->json([
                 'status' => false,
@@ -355,4 +354,30 @@ class BookingController extends Controller
             'data' => $booking
         ]);
     }
+
+    /**
+     * Update booking details by booking ID (PATCH)
+     * Accepts: meeting_id, meeting_started_at, status, astrologer_id
+     */
+    public function updateBookingById(Request $request, $id)
+    {
+        $booking = Booking::find($id);
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found'
+            ], 404);
+        }
+        $data = $request->only(['meeting_id', 'meeting_started_at', 'status', 'astrologer_id']);
+        foreach ($data as $key => $value) {
+            $booking->$key = $value;
+        }
+        $booking->save();
+        return response()->json([
+            'status' => true,
+            'data' => $booking
+        ]);
+    }
 }
+
+
