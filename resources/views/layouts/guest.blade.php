@@ -45,7 +45,7 @@
                         </div>
                         <div class="col-lg-6 bg-primary order-0 order-lg-1">
                             <div class="h-100 d-flex align-items-center justify-content-center">
-                                <img src="{{ asset('assets/images/auth/auth.jpg') }}" alt="" class="img-fluid">
+                                <img src="{{ asset('assets/images/auth/about.png') }}" alt="" class="img-fluid">
                             </div>
                         </div>
                     </div>
