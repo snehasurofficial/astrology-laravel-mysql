@@ -3,6 +3,8 @@
 use Illuminate\Support\Facades\Route;
 
 // Astrologer/Consultant API routes
+
+use App\Http\Controllers\Api\V1\AstrologerApiController;
 use App\Http\Controllers\Api\V1\BookingController;
 
 Route::prefix('v1')->group(function () {
@@ -12,8 +14,10 @@ Route::prefix('v1')->group(function () {
 	Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
 	// Get available slots
 	Route::get('/available-slots', [BookingController::class, 'availableSlots']);
-	
-	
+
+	// API: Create Astrologer
+	Route::post('/astrologers', [AstrologerApiController::class, 'store']);
+
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/booking-by-id/{id}', [BookingController::class, 'getBookingById']);
 		Route::patch('/booking-by-id/{id}', [BookingController::class, 'updateBookingById']);
