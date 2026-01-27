@@ -85,6 +85,8 @@ use App\Livewire\OrderManagement\OrderView;
 
 use App\Livewire\SupportTicket\SupportTickets;
 use App\Livewire\SupportTicket\SupportTicketView;
+use App\Livewire\ProductCategory\CategoryEdit;
+use App\Livewire\ProductBrand\BrandEdit;
 // Route::get('/course-categories', function () {
 //     return view('pages.course-categories');
 // })->name('course-categories');
@@ -322,11 +324,13 @@ Route::middleware(['auth'])->group(function () {
         Route::prefix('category')->group(function () {
             Route::get('/', Categories::class)->name('category');
             Route::get('/create', CategoryCreate::class)->name('category.create');
+            Route::get('/edit/{id}', CategoryEdit::class)->name('category.edit');
         });
 
         Route::prefix('brand')->group(function () {
             Route::get('/', Brands::class)->name('brand');
             Route::get('/create', BrandCreate::class)->name('brand.create');
+            Route::get('/edit/{id}', BrandEdit::class)->name('brand.edit');
         });
 
         Route::get('ratti-carat', RattiCarats::class)->name('ratti.carat');
