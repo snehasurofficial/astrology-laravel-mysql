@@ -149,7 +149,7 @@ class BookingController extends Controller
         'astrologer_id' => 'required|exists:astrologers,id',
         'date' => 'required|date',
         'slot_id' => 'required|string',
-        'payment_method' => ['required', Rule::in(['upi','card','cod','wallet'])],
+        'payment_method' => ['required', Rule::in(['upi','card','cod','wallet','razorpay'])],
     ]);
 
     $astrologer = Astrologer::find($request->astrologer_id);
