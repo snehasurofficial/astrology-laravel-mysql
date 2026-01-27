@@ -141,7 +141,7 @@
                                         <td>{{ optional($row->created_at)->format('d M, Y, h:i A') }}</td>
                                         <td>
                                             <div class="hstack gap-2 justify-content-end">
-                                                <a href="{{ route('user.edit', $row->id) }}" wire:navigate class="avatar-text avatar-md">
+                                                <a href="{{ route('brand.edit', $row->id) }}" wire:navigate class="avatar-text avatar-md">
                                                     <i class="feather feather-edit-3"></i>
                                                 </a>
                                                 <a href="javascript:void(0)" wire:click.prevent="delete({{ $row->id }})" class="avatar-text avatar-md">

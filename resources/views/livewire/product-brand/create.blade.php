@@ -4,13 +4,13 @@
     <div class="page-header">
         <div class="page-header-left d-flex align-items-center">
             <div class="page-header-title">
-                <h5 class="m-b-10">Create Category</h5>
+                <h5 class="m-b-10">Create Brand</h5>
             </div>
             <ul class="breadcrumb">
                 <li class="breadcrumb-item">
                     <a href="{{ route('brand') }}" wire:navigate>Brand List</a>
                 </li>
-                <li class="breadcrumb-item">Create Category</li>
+                <li class="breadcrumb-item">Create Brand</li>
             </ul>
         </div>
     </div>
