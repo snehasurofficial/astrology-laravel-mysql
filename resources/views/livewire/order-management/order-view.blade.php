@@ -179,6 +179,7 @@
                         <option value="processing" @selected($newStatus === 'processing')>Processing</option>
                         <option value="shipped" @selected($newStatus === 'shipped')>Shipped</option>
                         <option value="delivered" @selected($newStatus === 'delivered')>Delivered</option>
+                        <option value="return" @selected($newStatus === 'return')>Return</option>
                         <option value="cancelled" @selected($newStatus === 'cancelled')>Cancelled</option>
                         <option value="refunded" @selected($newStatus === 'refunded')>Refunded</option>
                     </select>

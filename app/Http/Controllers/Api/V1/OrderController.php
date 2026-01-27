@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\SupportTicket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Validator;
 
 class OrderController extends Controller
 {
@@ -109,7 +111,7 @@ class OrderController extends Controller
      */
     public function track(Request $request, $orderNumber)
     {
-        $order = Order::with(['status_history','items','items.product','items.productVariationOption'])->where('user_id', $request->user()->id)
+        $order = Order::with(['status_history','items','items.product','items.productVariationOption','supportTickets'])->where('user_id', $request->user()->id)
             ->where('order_number', $orderNumber)
             ->with(['items.product'])
             ->firstOrFail();
@@ -163,5 +165,59 @@ class OrderController extends Controller
                 ]
             ]
         ]);
+    }
+
+    public function return_refund_submit(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'request_type' => 'required|in:return,refund',
+            'reason'       => 'required|string|max:255',
+            'description'  => 'nullable|string|max:1000',
+
+            'products'     => 'required|array',
+            'products.*.selected' => 'required|boolean',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status'  => false,'message' => 'Validation error','errors'  => $validator->errors(),], 422);
+        }
+
+        $selectedProducts = collect($request->products)->filter(fn ($p) => isset($p['selected']) && $p['selected']);
+        if ($selectedProducts->isEmpty()) {
+            return response()->json(['status' => false,'message' => 'Please select at least one product',], 422);
+        }
+
+        $productData = [];
+        foreach ($selectedProducts as $itemId => $data) {
+            $productData[$itemId] = [
+                'quantity' => $data['quantity'] ?? 1
+            ];
+        }
+        $order = Order::where('order_number', $request->orderNumber)->first();
+
+        /** -------------------------
+         * Create Ticket
+         * -------------------------- */
+        $ticket = SupportTicket::create([
+            'user_id'    => auth()->id(),
+            'model_type' => Order::class,
+            'model_id'   => $order->id,
+            'category'   => $request->request_type,
+            'subject'    => ucfirst($request->request_type).' Request',
+            'reason'     => $request->reason,
+            'description'=> $request->description,
+            'custom_properties' => [
+                Product::class => $productData
+            ],
+        ]);
+
+        if ($request->hasFile('images')) {
+            foreach ($request->file('images') as $image) {
+                $ticket->addMedia($image)
+                    ->usingFileName(time().'_'.$image->getClientOriginalName())
+                    ->toMediaCollection('support_ticket_image');
+            }
+        }
+        return response()->json(['status'  => true,'message' => ucfirst($request->request_type).' request submitted successfully','ticket_id' => $ticket->id,], 201);
     }
 }

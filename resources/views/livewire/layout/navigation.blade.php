@@ -347,6 +347,15 @@
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('coupons.create') }}" wire:navigate><i class="feather-plus text-success me-1"></i> Create Coupon</a></li>
                     </ul>
                 </li>
+                
+                <li class="nxl-item">
+                    <a href="{{ route('support.tickets') }}" class="nxl-link" wire:navigate>
+                        <span class="nxl-micon bg-danger bg-opacity-10 rounded p-1">
+                            <i class="feather-rotate-ccw text-white"></i>
+                        </span>
+                        <span class="nxl-mtext">Support Tickets</span>
+                    </a>
+                </li>
 
                 {{-- ================= DONATION ================= --}}
                 <li class="nxl-item nxl-caption"><label>Donation Management</label></li>
