@@ -321,10 +321,12 @@ class CheckoutController extends Controller
             $user = User::find(Auth::user()->id);
 
             //clear cart
-            $cart_items = Cart::with('product', 'productVariationOption')
-                ->where('user_id', Auth::id())
-                ->orWhere('user_id',$guest_user_id)
-                ->delete();
+            $cartItems = Cart::where(function ($query) use ($guest_user_id) {
+                $query->where('user_id', Auth::id())
+                ->orWhere('user_id', $guest_user_id);
+                })->get();
+
+            Cart::whereIn('id', $cartItems->pluck('id'))->delete();
             app(NotificationService::class)->send(
                 userId: Auth::id(),
                 title: 'New Order Received',
