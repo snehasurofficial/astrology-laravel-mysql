@@ -69,7 +69,6 @@ class AstrologerApiController extends Controller
                 'password' => Hash::make($request->password),
                 'status' => 'Y',
             ]);
-
             // Assign Astrologer Role (create if doesn't exist)
             try {
                 $user->assignRole('Astrologer');
