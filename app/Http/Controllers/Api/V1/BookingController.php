@@ -84,6 +84,7 @@ class BookingController extends Controller
 
         $astrologer = Astrologer::find($request->astrologer_id);
         $duration = $astrologer->duration ?? 30;
+        $rate = $astrologer->rate ?? 0;
         $day = date('l', strtotime($request->date));
 
         $availabilities = $astrologer->availabilities()
@@ -130,6 +131,7 @@ class BookingController extends Controller
         return response()->json([
             'status' => true,
             'duration' => $duration,
+            'rate' => $rate,
             'slots' => $slots
         ]);
     }
