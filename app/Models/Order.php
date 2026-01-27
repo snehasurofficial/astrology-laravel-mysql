@@ -48,4 +48,9 @@ class Order extends Model
     {
         return $this->hasMany(OrderStatusHistory::class);
     }
+
+    public function supportTickets()
+    {
+        return $this->morphMany(SupportTicket::class, 'model');
+    }
 }

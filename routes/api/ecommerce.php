@@ -66,6 +66,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/orders', [OrderController::class, 'store']);
         Route::get('/orders/{id}', [OrderController::class, 'show']);
         Route::get('/orders/track/{orderNumber}', [OrderController::class, 'track']);
+        Route::post('/orders/return-refund/submit', [OrderController::class, 'return_refund_submit']);
     });
 });
 
