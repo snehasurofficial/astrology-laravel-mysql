@@ -31,7 +31,7 @@ class CourseController extends Controller
             $query->where('level', $request->level);
         }
 
-        $courses = $query->with(['instructor', 'category'])
+        $courses = $query->with(['instructors', 'category'])
             ->paginate(20);
 
         return response()->json([
@@ -45,7 +45,7 @@ class CourseController extends Controller
      */
     public function show($id)
     {
-        $course = Course::with(['instructor', 'category'])
+        $course = Course::with(['instructors', 'category'])
             ->findOrFail($id);
 
         return response()->json([
