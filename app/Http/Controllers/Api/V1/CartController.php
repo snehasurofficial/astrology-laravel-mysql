@@ -447,7 +447,7 @@ class CartController extends Controller
         if (!$userId) {
             return response()->json([
                 'status' => false, 
-                'message' => 'Guest user id not found'
+                'message' => 'user not found'
             ], 401);
         }
 

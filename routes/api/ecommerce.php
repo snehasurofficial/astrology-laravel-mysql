@@ -48,9 +48,6 @@ Route::prefix('v1')->group(function () {
         Route::post('delete/cart/item', [CartController::class, 'deleteCartItem']);
         Route::get('wishlist',[CartController::class, 'wishlist_index']);
         Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist']);
-
-        Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
-        Route::post('astrologer/add-to-cart/', [CartController::class, 'astrologer_add_to_cart']);
     });
 
 
@@ -73,6 +70,9 @@ Route::prefix('v1')->group(function () {
         Route::post('/orders/return-refund/submit', [OrderController::class, 'return_refund_submit']);
 
         Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store']);
+        
+        Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
+        Route::post('astrologer/add-to-cart/', [CartController::class, 'astrologer_add_to_cart']);
     });
 });
 
