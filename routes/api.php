@@ -24,8 +24,7 @@ Route::prefix('v1')->group(function () {
         // Add other protected v1 routes here
 
         // BookingController: update astrologer_note by booking id
-        use App\Http\Controllers\Api\V1\BookingController;
-        Route::patch('bookings/{id}/astrologer-note', [BookingController::class, 'updateAstrologerNote']);
+
     });
 });
 
