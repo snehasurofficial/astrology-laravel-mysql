@@ -252,10 +252,6 @@ class CheckoutController extends Controller
                         }
                     }
                 }
-                \Log::info('Coupon calculation', [
-                    'final_amount' => $finalAmount,
-                    'coupon_code'  => $coupone_code,
-                ]);
 
                 $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet') 
                 ? 'success' 
@@ -321,10 +317,12 @@ class CheckoutController extends Controller
                 $user = User::find(Auth::user()->id);
 
                 //clear cart
-                $cart_items = Cart::with('product', 'productVariationOption')
-                    ->where('user_id', Auth::id())
-                    ->orWhere('user_id',$guest_user_id)
-                    ->delete();
+                $cartItems = Cart::where(function ($query) use ($guest_user_id) {
+                    $query->where('user_id', Auth::id())
+                    ->orWhere('user_id', $guest_user_id);
+                })->get();
+
+                Cart::whereIn('id', $cartItems->pluck('id'))->delete();
                 app(NotificationService::class)->send(
                     userId: Auth::id(),
                     title: 'New Order Received',
@@ -345,39 +343,20 @@ class CheckoutController extends Controller
 
         } catch (Throwable $e) {
 
-<<<<<<< HEAD
-        DB::rollBack();
+            DB::rollBack();
 
-        Log::error('Order placement failed', [
-            'user_id' => Auth::id(),
-            'error'   => $e->getMessage(),
-            'file'    => $e->getFile(),
-            'line'    => $e->getLine(),
-        ]);
+            Log::error('Order placement failed', [
+                'user_id' => Auth::id(),
+                'error'   => $e->getMessage(),
+                'file'    => $e->getFile(),
+                'line'    => $e->getLine(),
+            ]);
 
-        return response()->json([
-            'status' => false,
-            'message' => 'Something went wrong while placing the order. Please try again.'
-        ], 500);
-    }
-=======
-            //clear cart
-            $cartItems = Cart::where(function ($query) use ($guest_user_id) {
-                $query->where('user_id', Auth::id())
-                ->orWhere('user_id', $guest_user_id);
-                })->get();
-
-            Cart::whereIn('id', $cartItems->pluck('id'))->delete();
-            app(NotificationService::class)->send(
-                userId: Auth::id(),
-                title: 'New Order Received',
-                message: "A new order (#{$order->order_number}) has been placed and is awaiting confirmation.",
-                type: 'order',
-                relatedId: $order->id,
-                relatedType: 'App\\Models\\Order'
-            );
+            return response()->json([
+                'status' => false,
+                'message' => 'Something went wrong while placing the order. Please try again.'
+            ], 500);
         }
->>>>>>> order-management
     }
 
     public function invoice(string $order_number){
