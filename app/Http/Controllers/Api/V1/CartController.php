@@ -412,7 +412,7 @@ class CartController extends Controller
 
     public function astrologer_carts(Request $request){
 
-        $userId = Auth::id();
+        $userId = $request->guest_user_id;
 
         if (!$userId) {
             return response()->json([
@@ -442,7 +442,7 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
         }
 
-        $userId = Auth::id();
+        $userId = $request->guest_user_id;
 
         if (!$userId) {
             return response()->json([

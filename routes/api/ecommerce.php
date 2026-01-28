@@ -50,6 +50,8 @@ Route::prefix('v1')->group(function () {
         Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist']);
     });
 
+    Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
+    Route::post('astrologer/add-to-cart/', [CartController::class, 'astrologer_add_to_cart']);
 
     Route::get('checkout',[CheckoutController::class, 'index'])->name('checkout')->middleware(['auth:api']);
     Route::post('checkout/process',[CheckoutController::class, 'process_checkout'])->middleware(['auth:api']);;
@@ -70,9 +72,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/orders/return-refund/submit', [OrderController::class, 'return_refund_submit']);
 
         Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store']);
-        
-        Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
-        Route::post('astrologer/add-to-cart/', [CartController::class, 'astrologer_add_to_cart']);
     });
 });
 
