@@ -177,9 +177,9 @@
                                                 </a>
 
                                                 <a href="javascript:void(0)"
-                                                wire:click.prevent="confirmDelete({{ $product->id }})"
-                                                class="avatar-text avatar-md">
-                                                    <i class="feather feather-trash-2"></i>
+                                                wire:click.prevent="delete({{ $product->id }})"
+                                                class="avatar-text avatar-md text-danger">
+                                                <i class="feather feather-trash-2"></i>
                                                 </a>
                                             </div>
                                         </td>
