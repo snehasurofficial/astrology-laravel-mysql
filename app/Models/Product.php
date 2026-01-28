@@ -9,10 +9,48 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 class Product extends Model implements HasMedia
 {
     use InteractsWithMedia;
-    protected $fillable = [ 'name', 'slug', 'brand_id', 'product_type', 'short_description', 'long_description',
-        'price', 'price', 'discount_rate', 'discount_price', 'gst_rate', 'gst_amount', 'total_price', 'stock', 'sku', 'barcode',
-        'weight', 'dimensions','is_home', 'is_special', 'is_featured', 'is_active', 'is_visible'
+    protected $fillable = [
+        'name',
+        'slug',
+        'brand_id',
+        'product_type',
+        'short_description',
+        'long_description',
+        'price',
+        'price',
+        'discount_rate',
+        'discount_price',
+        'gst_rate',
+        'gst_amount',
+        'total_price',
+        'stock',
+        'sku',
+        'barcode',
+        'weight',
+        'dimensions',
+        'is_home',
+        'is_special',
+        'is_featured',
+        'is_active',
+        'is_visible'
     ];
+
+    protected static function booted()
+    {
+        static::deleting(function ($product) {
+            $product->product_subcategories()->delete();
+            $product->specifications()->delete();
+            $product->video()->delete();
+            foreach ($product->variations as $variation) {
+                $variation->options()->each(function ($option) {
+                    $option->clearMediaCollection('variation_options_image');
+                    $option->delete();
+                });
+                $variation->delete();
+            }
+            $product->clearMediaCollection('product_image');
+        });
+    }
 
     public function product_subcategories()
     {

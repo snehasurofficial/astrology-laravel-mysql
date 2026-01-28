@@ -31,6 +31,16 @@ class Products extends Component
         'perPage'       => ['except' => 10],
     ];
 
+    public function delete($id)
+    {
+        $product = Product::findOrFail($id);
+        $product->delete();
+
+        $this->confirmingDeleteId = null;
+        $this->toast('Success', 'Product deleted successfully!', 'success');
+        $this->resetSelection();
+    }
+
     /* -------------------------
      |  Lifecycle
      |-------------------------*/
@@ -112,31 +122,11 @@ class Products extends Component
         if ($value) {
             $this->selected = $this->query()
                 ->pluck('id')
-                ->map(fn ($id) => (string) $id)
+                ->map(fn($id) => (string) $id)
                 ->toArray();
         } else {
             $this->selected = [];
         }
-    }
-
-    /* -------------------------
-     |  Delete
-     |-------------------------*/
-    public function confirmDelete($id)
-    {
-        $this->confirmingDeleteId = $id;
-        $this->dispatch('open-delete-modal');
-    }
-
-    public function delete()
-    {
-        if (!$this->confirmingDeleteId) return;
-
-        Product::find($this->confirmingDeleteId)?->delete();
-
-        $this->confirmingDeleteId = null;
-        $this->toast('Success', 'Product deleted', 'success');
-        $this->resetSelection();
     }
 
     protected function resetSelection()
