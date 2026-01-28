@@ -38,6 +38,9 @@ use App\Livewire\Settings\ManageRoles;
 use App\Livewire\Settings\PlanAndPricing;
 use App\Livewire\Settings\PlanList;
 use App\Livewire\Settings\RolePermissionManager;
+
+use App\Livewire\SkillManagement\SkillList;
+use App\Livewire\SkillManagement\SkillForm;
 use App\Livewire\SlotManagement\CreateSlot;
 use App\Livewire\SlotManagement\EditSlot;
 use App\Livewire\SlotManagement\ListSlots;
@@ -183,11 +186,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/donation-campaigns', CampaignsIndex::class)->name('donation-campaigns.index');
     Route::get('/donation-reports', DonationReports::class)->name('donation-reports');
 
-  Route::prefix('blog')->name('blog.')->group(function () {
+    Route::prefix('blog')->name('blog.')->group(function () {
 
-    Route::get('/posts', BlogPostsIndex::class)
-        ->name('posts.index');
-
+        Route::get('/posts', BlogPostsIndex::class)
+            ->name('posts.index');
 
         Route::get('/posts/create', CreatePost::class)
             ->name('posts.create');
@@ -196,9 +198,14 @@ Route::middleware(['auth'])->group(function () {
             ->where('post', '[0-9]+')
             ->name('posts.edit');
 
-    Route::get('/categories', BlogCategoriesIndex::class)
-        ->name('categories.index');
-});
+        Route::get('/categories', BlogCategoriesIndex::class)
+            ->name('categories.index');
+    });
+
+    // Skill Management
+    Route::get('/skills', SkillList::class)->name('skills.index');
+    Route::get('/skills/create', SkillForm::class)->name('skills.create');
+    Route::get('/skills/{skillId}/edit', SkillForm::class)->name('skills.edit');
 
 
 
@@ -258,15 +265,15 @@ Route::middleware(['auth'])->group(function () {
         });
 
 
-        Route::get('/paypal/success', function () {
-            return redirect()->route('login')
-                ->with('success', 'Payment successful. Subscription pending activation.');
-        })->name('paypal.success');
+    Route::get('/paypal/success', function () {
+        return redirect()->route('login')
+            ->with('success', 'Payment successful. Subscription pending activation.');
+    })->name('paypal.success');
 
-        Route::get('/paypal/cancel', function () {
-            return redirect()->route('register')
-                ->with('error', 'Payment cancelled.');
-        })->name('paypal.cancel');
+    Route::get('/paypal/cancel', function () {
+        return redirect()->route('register')
+            ->with('error', 'Payment cancelled.');
+    })->name('paypal.cancel');
 
 
     Route::get('/admin/mail-templates', Index::class)->name('mail-templates.index');
@@ -341,17 +348,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/create', ProductCreate::class)->name('product.create');
         Route::get('/{id}', ProductShow::class)->name('product.show');
         Route::get('/{id}/edit', ProductEdit::class)->name('product.edit');
-
-
     });
 
     // Orders
     Route::get('/orders', Orders::class)->name('orders');
-    Route::get('/orders/{order}',OrderView::class)->name('admin.orders.view');
+    Route::get('/orders/{order}', OrderView::class)->name('admin.orders.view');
 
     // Orders
     Route::get('/support-tickets', SupportTickets::class)->name('support.tickets');
-    Route::get('/support-tickets/{ticket}',SupportTicketView::class)->name('support.tickets.view');
+    Route::get('/support-tickets/{ticket}', SupportTicketView::class)->name('support.tickets.view');
 });
 
 
