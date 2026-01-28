@@ -233,7 +233,8 @@ class BookingController extends Controller
                 $request->payment_method,
                 $paymentSplit['fully_paid']
             ),
-            'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+           // 'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+           'status' => 'confirmed',
             'type' => 'scheduled',
             'rate' => $totalAmount,
         ]);
@@ -365,14 +366,14 @@ public function updateBookingById(Request $request, $id)
 {
     try {
         $booking = Booking::find($id);
-        
+
         if (!$booking) {
             return response()->json([
                 'status' => false,
                 'message' => 'Booking not found'
             ], 404);
         }
-        
+
         // Manually assign fields
         if ($request->has('meeting_id')) {
             $booking->meeting_id = $request->meeting_id;
@@ -386,23 +387,23 @@ public function updateBookingById(Request $request, $id)
         if ($request->has('astrologer_id')) {
             $booking->astrologer_id = $request->astrologer_id;
         }
-        
+
         $booking->save();
-        
+
         // Reload with relationships
         $booking->load(['astrologer', 'astrologer.skills', 'astrologer.languages']);
-        
+
         return response()->json([
             'status' => true,
             'data' => $booking
         ]);
-        
+
     } catch (\Exception $e) {
         \Log::error('Error updating booking', [
             'error' => $e->getMessage(),
             'trace' => $e->getTraceAsString()
         ]);
-        
+
         return response()->json([
             'status' => false,
             'message' => 'Error updating booking: ' . $e->getMessage()
