@@ -409,4 +409,130 @@ class CartController extends Controller
 
         return response()->json(['status'=>true, 'message'=>'data fetched successfully','count' => $wishlistCount]);
     }
+
+    public function astrologer_carts(Request $request){
+
+        $userId = Auth::id();
+
+        if (!$userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Guest user id not found'
+            ], 401);
+        };
+
+        $carts = Cart::with('product', 'productVariationOption')
+                ->where('user_id', $userId)
+                ->where('astrologer_id', $request->astrologer_id)
+                ->where('booking_id', $request->booking_id)
+                ->get();
+        return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
+    }
+
+    public function astrologer_add_to_cart(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'product_id' => 'required|integer|exists:products,id',
+            'quantity' => 'required|integer|min:1',
+            'astrologer_id' => 'required',
+            'booking_id' => 'required',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
+        }
+
+        $userId = Auth::id();
+
+        if (!$userId) {
+            return response()->json([
+                'status' => false, 
+                'message' => 'Guest user id not found'
+            ], 401);
+        }
+
+        // Check if product has variations and if a variation is selected
+        $product = Product::find($request->product_id);
+        $isAttributeProduct = $product->product_type === 'attribute';
+
+        // If the product is an attribute product, ensure variation_id is provided
+        if ($isAttributeProduct && !$request->has('variation_id')) {
+            return response()->json(['error' => 'Please select a variation before adding to cart.'], 422);
+        }
+
+        // Get the variation name if it exists
+        $variationName = null;
+        if ($isAttributeProduct && $request->has('variation_id')) {
+            $variation = ProductVariationOption::find($request->variation_id);
+            $variationName = $variation ? $variation->variation_name : 'No variation selected';
+        }
+
+        // Initialize stock check
+        $availableStock = $product->stock; // Default stock for simple products
+        $variationName = null;
+
+        // If variation is selected, get stock from variation table
+        if ($isAttributeProduct && $request->has('variation_id')) {
+            $variation = ProductVariationOption::find($request->variation_id);
+            if (!$variation) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Selected variation is invalid.'
+                ]);
+            }
+            $availableStock = $variation->stock;
+            $variationName = $variation->variation_name;
+        }
+
+        // Check if stock is available
+        if ($availableStock < $request->quantity) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
+            ]);
+        }
+
+        // Check for an existing cart item (either based on product_id or product_id + variation_id)
+        $existingCartItem = Cart::where('user_id', $userId)
+                                ->where('astrologer_id', $request->astrologer_id)
+                                ->where('booking_id', $request->booking_id)
+                                ->where('product_id', $request->product_id)
+                                ->where('product_variation_options_id', $request->variation_id ?? null)
+                                ->first();
+
+        if ($existingCartItem) {
+
+            // Check if total quantity exceeds stock before updating
+            if ($existingCartItem->quantity + $request->quantity > $availableStock) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
+                ]);
+            }
+
+            // Update quantity if the product is already in the cart
+            $existingCartItem->quantity += $request->quantity;
+            $existingCartItem->save();
+
+            return response()->json([
+                'status' => true,
+                'message' => $existingCartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' updated in cart successfully'
+            ]);
+        }
+
+        // Create a new cart item if no existing item is found
+        $cartItem = Cart::create([
+            'user_id' => $userId,
+            'astrologer_id'=>$request->astrologer_id,
+            'booking_id'=>$request->booking_id,
+            'product_id' => $request->product_id,
+            'product_variation_options_id' => $request->variation_id ?? null,
+            'quantity' => $request->quantity,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => $cartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' added to cart successfully'
+        ]);
+    }
 }
