@@ -413,32 +413,26 @@ public function updateBookingById(Request $request, $id)
 
 
 
-    /**
-     * Update astrologer_note by booking ID
-     * @param Request $request
-     * @param int $id
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function updateAstrologerNote(Request $request, $id)
-    {
-        $request->validate([
-            'astrologer_note' => 'required|string',
-        ]);
-        $booking = Booking::find($id);
-        if (!$booking) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Booking not found'
-            ], 404);
-        }
-        $booking->astrologer_note = $request->astrologer_note;
-        $booking->save();
-        return response()->json([
-            'status' => true,
-            'message' => 'Astrologer note updated successfully',
-            'data' => $booking
-        ]);
-    }
+    // public function updateAstrologerNote(Request $request, $id)
+    // {
+    //     $request->validate([
+    //         'astrologer_note' => 'required|string',
+    //     ]);
+    //     $booking = Booking::find($id);
+    //     if (!$booking) {
+    //         return response()->json([
+    //             'status' => false,
+    //             'message' => 'Booking not found'
+    //         ], 404);
+    //     }
+    //     $booking->astrologer_note = $request->astrologer_note;
+    //     $booking->save();
+    //     return response()->json([
+    //         'status' => true,
+    //         'message' => 'Astrologer note updated successfully',
+    //         'data' => $booking
+    //     ]);
+    // }
 }
 
 
