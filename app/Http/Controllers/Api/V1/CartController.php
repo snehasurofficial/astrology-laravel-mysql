@@ -421,11 +421,26 @@ class CartController extends Controller
             ], 401);
         };
 
-        $carts = Cart::with('product', 'productVariationOption')
-                ->where('user_id', $userId)
-                ->where('astrologer_id', $request->astrologer_id)
-                ->where('booking_id', $request->booking_id)
-                ->get();
+        $carts = Cart::query()
+            ->where('user_id', $userId)
+            ->where('astrologer_id', $request->astrologer_id)
+            ->where('booking_id', $request->booking_id)
+            ->with(['product', 'productVariationOption', 'product.media']) // Eager load variations and media
+            ->get()
+            ->map(function ($cartItem) {
+                $cartItem->product->image_url = $cartItem->product->getMedia('product_image')
+                    ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                if ($cartItem->product_variation_options_id) {
+                    $variation = $cartItem->productVariationOption; 
+                    $cartItem->variation_name = $variation ? $variation->variation_name : '';
+                    $cartItem->variation_price = $variation ? $variation->price : 0;
+                } else {
+                    $cartItem->variation_name = '';
+                    $cartItem->variation_price = 0;
+                }
+                return $cartItem;
+            });
         return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
     }
 
