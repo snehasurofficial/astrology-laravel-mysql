@@ -15,13 +15,17 @@ Route::prefix('v1')->group(function () {
     Route::post('login', [V1AuthController::class, 'login']);
     Route::post('register', [V1AuthController::class, 'register']);
     Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);
-    Route::post('reset-password', [V1AuthController::class, 'resetPassword']);  
+    Route::post('reset-password', [V1AuthController::class, 'resetPassword']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::put('user/profile', [V1AuthController::class, 'updateProfile']);
         Route::post('logout', [V1AuthController::class, 'logout']);
         Route::get('user', [V1AuthController::class, 'user']);
         // Add other protected v1 routes here
+
+        // BookingController: update astrologer_note by booking id
+        use App\Http\Controllers\Api\V1\BookingController;
+        Route::patch('bookings/{id}/astrologer-note', [BookingController::class, 'updateAstrologerNote']);
     });
 });
 
