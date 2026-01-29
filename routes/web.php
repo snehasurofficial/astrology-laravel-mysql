@@ -154,8 +154,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/permissions', ManagePermissions::class)->name('permissions');
     Route::get('permissions/{roleId}/asign-permissions', AsignPermission::class)->name('permissions.asign');
 
+
     // Payment Gateway Settings
     Route::get('/settings/payment-gateways', \App\Livewire\Settings\PaymentGatewaySettings::class)->name('settings.payment-gateways');
+
+    // General Settings
+    Route::get('/settings/general', \App\Livewire\Settings\GeneralSettingsPage::class)->name('settings.general');
 
     Route::prefix('plan-and-pricing')->group(function () {
         Route::get('/', PlanList::class)->name('plans');

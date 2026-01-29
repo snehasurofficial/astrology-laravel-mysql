@@ -453,6 +453,7 @@
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('settings.general') }}" wire:navigate>General Settings</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('plans') }}" wire:navigate>Plans & Pricing</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('settings.payment-gateways') }}" wire:navigate>Payment Gateways</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('roles') }}" wire:navigate>Roles</a></li>
