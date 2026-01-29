@@ -154,7 +154,7 @@
                                 </tbody>
                             </table>
                             <div class="p-3">
-                                {{ $categories->links() }}
+                                {{ $categories->links(data: ['scrollTo' => false]) }}
                             </div>
                         </div>
                     </div>

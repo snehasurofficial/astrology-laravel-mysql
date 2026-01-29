@@ -203,7 +203,7 @@
                             </div>
 
                             <div>
-                                {{ $products->links() }}
+                                {{ $products->links(data: ['scrollTo' => false]) }}
                             </div>
                         </div>
 
