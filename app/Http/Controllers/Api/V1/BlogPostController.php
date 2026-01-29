@@ -52,4 +52,33 @@ class BlogPostController extends Controller
 
         return response()->json($posts);
     }
+
+    public function show($identifier)
+    {
+        $post = BlogPost::with(['category', 'author'])
+            ->where('status', 'published')
+            ->where(function ($query) use ($identifier) {
+                $query->where('id', $identifier)
+                    ->orWhere('slug', $identifier);
+            })
+            ->first();
+
+        if (! $post) {
+            return response()->json(['message' => 'Post not found'], 404);
+        }
+
+        $postArray = $post->toArray();
+        $postArray['featured_image_url'] = $post->getFirstMediaUrl('featured_image');
+        if (isset($postArray['author'])) {
+            $author = $postArray['author'];
+            $postArray['author'] = [
+                'id' => $author['id'] ?? null,
+                'first_name' => $author['first_name'] ?? null,
+                'middle_name' => $author['middle_name'] ?? null,
+                'last_name' => $author['last_name'] ?? null,
+            ];
+        }
+
+        return response()->json($postArray);
+    }
 }

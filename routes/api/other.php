@@ -23,7 +23,10 @@ Route::post('/campaigns/unsubscribe', [EmailCampaignController::class, 'processU
 
 // Payment Gateways
 Route::prefix('v1')->group(function () {
+	// Blog Posts
 	Route::get('blog-posts', [BlogPostController::class, 'index']);
+	Route::get('blog-posts/{identifier}', [BlogPostController::class, 'show']);
+	// Payment Gateways
 	Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
 	// Auth
 	Route::post('/register', [V1AuthController::class, 'register']);
