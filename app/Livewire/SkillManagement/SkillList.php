@@ -4,11 +4,13 @@ namespace App\Livewire\SkillManagement;
 
 use Livewire\Component;
 use App\Models\Skill;
+use App\Traits\WithSweetAlert;
 use Livewire\WithPagination;
 
 class SkillList extends Component
 {
     use WithPagination;
+    use WithSweetAlert;
 
     public $search = '';
     public $status = '';
@@ -38,7 +40,7 @@ class SkillList extends Component
         Skill::findOrFail($this->deleteId)->delete();
         $this->confirmingDelete = false;
         $this->deleteId = null;
-        session()->flash('success', 'Skill deleted successfully.');
+        $this->toast('Success', 'Skill deleted successfully.', 'success');
     }
 
     public function toggleStatus($id)
@@ -46,7 +48,7 @@ class SkillList extends Component
         $skill = Skill::findOrFail($id);
         $skill->status = !$skill->status;
         $skill->save();
-        session()->flash('success', 'Skill status updated.');
+        $this->toast('Success', 'Skill status updated.', 'success');
     }
 
     public function render()

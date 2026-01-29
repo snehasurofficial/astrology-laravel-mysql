@@ -4,10 +4,12 @@ namespace App\Livewire\SkillManagement;
 
 use Livewire\Component;
 use App\Models\Skill;
+use App\Traits\WithSweetAlert;
 use Illuminate\Support\Str;
 
 class SkillForm extends Component
 {
+    use WithSweetAlert;
     public $skillId;
     public $name;
     public $slug;
@@ -60,10 +62,14 @@ class SkillForm extends Component
         ];
         if ($this->skillId) {
             Skill::findOrFail($this->skillId)->update($data);
-            session()->flash('success', 'Skill updated successfully.');
+            $this->toast('Success', 'Skill updated successfully.', 'success');
         } else {
             Skill::create($data);
-            session()->flash('success', 'Skill created successfully.');
+            $this->toast('Success', 'Skill created successfully.', 'success');
+            // Reset form fields only after create
+            $this->name = '';
+            $this->slug = '';
+            $this->status = true;
         }
         $this->dispatch('skillUpdated');
     }

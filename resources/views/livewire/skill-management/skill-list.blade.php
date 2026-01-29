@@ -8,7 +8,7 @@
                 <h5 class="m-b-10">Skills</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="javascript:void(0)">Home</a></li>
                 <li class="breadcrumb-item">Skills</li>
             </ul>
         </div>
@@ -21,10 +21,10 @@
                     </a>
                 </div>
                 <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
-                    <button wire:click="$dispatch('open-skill-form', { id: null })" class="btn btn-primary">
+                    <a href="{{ route('skills.create') }}" class="btn btn-primary">
                         <i class="feather-plus me-2"></i>
                         <span>Add Skill</span>
-                    </button>
+                    </a>
                 </div>
             </div>
             <div class="d-md-none d-flex align-items-center">
@@ -37,12 +37,12 @@
     <!-- [ page-header ] end -->
     <!-- [ Main Content ] start -->
     <div class="main-content">
-        <div class="row mb-3">
+        <div class="row">
             <div class="col-md-4">
-                <input type="text" wire:model.debounce.300ms="search" placeholder="Search skills..." class="form-control" />
+                <input type="text" wire:model.live="search" placeholder="Search skills..." class="form-control" />
             </div>
             <div class="col-md-3">
-                <select wire:model="status" class="form-select">
+                <select wire:model.live="status" class="form-select">
                     <option value="">All Status</option>
                     <option value="1">Active</option>
                     <option value="0">Inactive</option>
@@ -82,12 +82,12 @@
                                                     {{ $skill->status ? 'Active' : 'Inactive' }}
                                                 </button>
                                             </td>
-                                            <td class="text-end">
-                                                <button wire:click="$dispatch('open-skill-form', { id: {{ $skill->id }} })" class="btn btn-sm btn-info me-1">
-                                                    <i class="feather-edit"></i> Edit
-                                                </button>
-                                                <button wire:click="confirmDelete({{ $skill->id }})" class="btn btn-sm btn-danger">
-                                                    <i class="feather-trash-2"></i> Delete
+                                            <td class="text-end d-flex justify-content-end align-items-center gap-2">
+                                                <a href="{{ route('skills.edit', $skill->id) }}" class="btn btn-sm btn-icon btn-outline-primary" title="Edit Skill">
+                                                    <i class="feather-edit"></i>
+                                                </a>
+                                                <button wire:click="confirmDelete({{ $skill->id }})" class="btn btn-sm btn-icon btn-outline-danger" title="Delete Skill">
+                                                    <i class="feather-trash-2"></i>
                                                 </button>
                                             </td>
                                         </tr>
@@ -102,7 +102,9 @@
                     </div>
                     <div class="card-footer bg-white border-top-0">
                         <div class="d-flex justify-content-center">
-                            {{ $skills->links() }}
+                            <nav aria-label="Skills pagination">
+                                {!! $skills->links('pagination::bootstrap-5') !!}
+                            </nav>
                         </div>
                     </div>
                 </div>
@@ -132,18 +134,5 @@
     </div>
 
     <!-- Skill Form Modal -->
-    <div x-data="{ show: false }"
-         x-on:open-skill-form.window="show = true; $wire.call('openSkillForm', $event.detail)"
-         x-on:close-skill-form.window="show = false"
-         x-show="show"
-         style="display: none;"
-         class="modal fade show d-block" tabindex="-1" style="background:rgba(0,0,0,0.3);">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <livewire:skill-management.skill-form :wire:key="'skill-form-modal'" />
-            </div>
-        </div>
-        <div class="modal-backdrop fade show"></div>
-    </div>
 
 </div>
