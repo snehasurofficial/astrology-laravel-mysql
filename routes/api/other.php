@@ -10,7 +10,8 @@ use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
-use App\Http\Controllers\Api\BlogPostController;
+use App\Http\Controllers\Api\V1\BlogPostController;
+
 // Webhooks and campaign
 Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
 Route::get('/campaigns/track/open/{token}', [EmailCampaignController::class, 'trackOpen'])->name('campaigns.track-open');
