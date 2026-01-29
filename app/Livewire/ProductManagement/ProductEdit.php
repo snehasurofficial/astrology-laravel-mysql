@@ -19,6 +19,7 @@ use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use App\Models\RattiCarat;
+use Illuminate\Validation\ValidationException;
 
 class ProductEdit extends Component
 {
@@ -411,7 +412,7 @@ class ProductEdit extends Component
             1 => [
                 'name' => 'required',
                 'brand_id' => 'required',
-                'selected_category' => 'required|array|min:1',
+                'selected_category' => 'nullable|array',
                 'selected_category.*' => 'exists:categories,id',
                 'product_type' => 'required',
                 'is_special' => 'required',
@@ -437,7 +438,7 @@ class ProductEdit extends Component
                 'stock' => 'required',
             ],
             6 => [
-                'previews' => 'required',
+                'previews' => 'nullable',
             ],
         };
     }
@@ -458,7 +459,6 @@ class ProductEdit extends Component
 
     public function saveStep()
     {
-        $this->validate($this->stepRules());
         $this->persist();
         // Delete removed options
         if (!empty($this->deletedOptions)) {
@@ -499,6 +499,7 @@ class ProductEdit extends Component
             $this->gst_amount = 0;
             $this->total_price = $this->price;
         }
+        $this->validate($this->stepRules());
 
         $this->product->name = $this->name;
         $this->product->slug = createSlug($this->name, Product::class);
@@ -614,7 +615,9 @@ class ProductEdit extends Component
         }
         
         $this->reset(['images', 'previews']);
-       
+        if($this->currentStep == 6){
+            $this->dispatch('redirect-after-delay');
+        }
     }
 
     public function render()
