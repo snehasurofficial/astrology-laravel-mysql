@@ -12,8 +12,7 @@ require __DIR__.'/api/ecommerce.php';
 require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
 Route::prefix('v1')->group(function () {
-            Route::get('blog-categories', [BlogPostController::class, 'categoryList']);
-        
+           
     Route::post('login', [V1AuthController::class, 'login']);
     Route::post('register', [V1AuthController::class, 'register']);
     Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);

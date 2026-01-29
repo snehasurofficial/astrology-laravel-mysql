@@ -27,8 +27,8 @@ Route::prefix('v1')->group(function () {
 	Route::get('blog-posts', [BlogPostController::class, 'index']);
 	Route::get('blog-posts/{identifier}', [BlogPostController::class, 'show']);
 	Route::get('blog-posts/{identifier}/related', [BlogPostController::class, 'relatedPosts']);
-    Route::get('blog-categories/{category}/posts', [BlogPostController::class, 'postsByCategory']);
-
+	Route::get('blog-categories/{category}/posts', [BlogPostController::class, 'postsByCategory']);
+	Route::get('blog-categories', [BlogPostController::class, 'categoryList']);
 	// Payment Gateways
 	Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
 	// Auth
