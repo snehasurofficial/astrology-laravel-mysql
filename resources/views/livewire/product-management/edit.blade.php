@@ -70,22 +70,22 @@
                         <div class="card-header p-0">
                             <ul class="nav nav-tabs flex-wrap w-100 text-center customers-nav-tabs">
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 1 ? 'active' : '' }}" style="cursor:pointer">Basic Information</span>
+                                    <span class="nav-link {{ $currentStep == 1 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(1)">Basic Information</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 2 ? 'active' : '' }}" style="cursor:pointer">Price Details</span>
+                                    <span class="nav-link {{ $currentStep == 2 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(2)">Price Details</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 3 ? 'active' : '' }}" style="cursor:pointer">Specifications</span>
+                                    <span class="nav-link {{ $currentStep == 3 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(3)">Specifications</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 4 ? 'active' : '' }}" style="cursor:pointer">Video</span>
+                                    <span class="nav-link {{ $currentStep == 4 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(4)">Video</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 5 ? 'active' : '' }}" style="cursor:pointer">Inventory</span>
+                                    <span class="nav-link {{ $currentStep == 5 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(5)">Inventory</span>
                                 </li>
                                 <li class="nav-item flex-fill">
-                                    <span class="nav-link {{ $currentStep == 6 ? 'active' : '' }}" style="cursor:pointer">Product Images</span>
+                                    <span class="nav-link {{ $currentStep == 6 ? 'active' : '' }}" style="cursor:pointer" wire:click="goToStep(6)">Product Images</span>
                                 </li>
                             </ul>
                         </div>

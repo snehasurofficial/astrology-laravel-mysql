@@ -9,3 +9,12 @@
         <a href="javascript:void(0);" class="fs-11 fw-semibold text-uppercase">Privacy</a>
     </div>
 </footer>
+<script>
+    document.addEventListener('livewire:init', () => {
+        Livewire.on('redirect-after-delay', () => {
+            setTimeout(() => {
+                window.location.href = "{{ route('product') }}";
+            }, 3000);
+        });
+    });
+</script>
