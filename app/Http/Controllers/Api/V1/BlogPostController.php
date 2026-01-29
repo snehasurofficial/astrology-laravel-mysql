@@ -158,4 +158,23 @@ class BlogPostController extends Controller
 
         return response()->json($posts);
     }
+
+
+    public function categoryList()
+    {
+        $categories = BlogCategory::withCount(['posts' => function ($query) {
+            $query->where('status', 'published');
+        }])->get();
+
+        $result = $categories->map(function ($cat) {
+            return [
+                'id' => $cat->id,
+                'name' => $cat->name,
+                'slug' => $cat->slug,
+                'posts_count' => $cat->posts_count,
+            ];
+        });
+
+        return response()->json($result);
+    }
 }
