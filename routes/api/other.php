@@ -1,5 +1,6 @@
 <?php
 
+
 use Illuminate\Support\Facades\Route;
 
 // Other API routes
@@ -9,16 +10,19 @@ use App\Http\Controllers\Api\V1\AuthController as V1AuthController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
-
+use App\Http\Controllers\Api\BlogPostController;
 // Webhooks and campaign
 Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
 Route::get('/campaigns/track/open/{token}', [EmailCampaignController::class, 'trackOpen'])->name('campaigns.track-open');
 Route::get('/campaigns/track/click/{token}', [EmailCampaignController::class, 'trackClick'])->name('campaigns.track-click');
 Route::get('/campaigns/unsubscribe', [EmailCampaignController::class, 'unsubscribe'])->name('campaigns.unsubscribe');
 Route::post('/campaigns/unsubscribe', [EmailCampaignController::class, 'processUnsubscribe']);
+// Public API route for listing blog posts
+
 
 // Payment Gateways
 Route::prefix('v1')->group(function () {
+	Route::get('blog-posts', [BlogPostController::class, 'index']);
 	Route::get('/payment-gateways', [PaymentGatewayController::class, 'active']);
 	// Auth
 	Route::post('/register', [V1AuthController::class, 'register']);

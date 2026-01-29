@@ -28,6 +28,9 @@ Route::prefix('v1')->group(function () {
     });
 });
 
+
+
+
 Route::middleware('auth:api')->group(function () {
     Route::get('profile', [AuthController::class, 'profile']);
     // Route::post('logout', [AuthController::class, 'logout']);
