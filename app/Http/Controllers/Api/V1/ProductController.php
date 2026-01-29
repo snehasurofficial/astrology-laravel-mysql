@@ -55,7 +55,7 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
-        $product = Product::with('media')->where('slug',$slug)->first();
+        $product = Product::with('media','reviews','reviews.media','reviews.user')->where('slug',$slug)->first();
 
         $categoryIds = $product->categories->pluck('id');
         

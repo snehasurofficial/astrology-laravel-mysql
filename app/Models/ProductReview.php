@@ -11,6 +11,7 @@ class ProductReview extends Model implements HasMedia
     use InteractsWithMedia;
     protected $fillable = [
         'product_id',
+        'order_id',
         'user_id',
         'rating',
         'title',

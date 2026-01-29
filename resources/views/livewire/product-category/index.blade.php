@@ -32,7 +32,7 @@
                         <div class="dropdown-menu p-3 dropdown-menu-end" style="min-width:220px;">
                             <div class="mb-2">
                                 <label class="form-label mb-1">Status</label>
-                                <select class="form-control" wire:model="filterStatus">
+                                <select class="form-control" wire:model.live="filterStatus">
                                     <option value="all">All</option>
                                     <option value="Y">Active</option>
                                     <option value="N">Inactive</option>
@@ -40,13 +40,13 @@
                             </div>
 
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="filterNew" wire:model="filterNew">
+                                <input class="form-check-input" type="checkbox" id="filterNew" wire:model.live="filterNew">
                                 <label class="form-check-label" for="filterNew">New (last 30 days)</label>
                             </div>
 
                             <div class="mt-2">
                                 <label class="form-label mb-1">Per page</label>
-                                <select class="form-control" wire:model="perPage">
+                                <select class="form-control" wire:model.live="perPage">
                                     <option>10</option>
                                     <option>25</option>
                                     <option>50</option>
@@ -75,21 +75,15 @@
                             <table class="table table-hover" id="customerList">
                                 <thead>
                                     <tr>
-                                        <th style="cursor:pointer" wire:click="sortBy('name')">Title
-                                            @if($sortField==='name') <small>({{ $name }})</small> @endif
-                                        </th>
-                                        <th style="cursor:pointer" wire:click="sortBy('description')">Description
-                                            @if($sortField==='description') <small>({{ $description }})</small> @endif
-                                        </th>
+                                        <th>Title</th>
+                                        <th>Description</th>
                                         <th>Image</th>
                                         <th>Visibility</th>
                                         <th>Popular</th>
                                         <th>Special</th>
                                         <th>Show In Home</th>
                                         <th>Show In menu</th>
-                                        <th style="cursor:pointer" wire:click="sortBy('created_at')">Create At
-                                            @if($sortField==='created_at') <small>({{ $sortDirection }})</small> @endif
-                                        </th>
+                                        <th >Create At</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
@@ -159,6 +153,9 @@
                                     @endforelse
                                 </tbody>
                             </table>
+                            <div class="p-3">
+                                {{ $categories->links() }}
+                            </div>
                         </div>
                     </div>
                 </div>

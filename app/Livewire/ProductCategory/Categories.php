@@ -11,16 +11,21 @@ use Illuminate\Support\Facades\Hash;
 class Categories extends Component
 {
     use WithPagination, WithSweetAlert;
+    protected $paginationTheme = 'bootstrap';
 
     public $search = '';
-    public $sortField = 'created_at';
-    public $sortDirection = 'desc';
-    public $perPage = 15;
+    public $perPage = 10;
+    public $filterNew = false;
+    public $filterStatus = 'all';
+
+    public function updatingSearch() { $this->resetPage(); }
+    public function updatingFilterNew() { $this->resetPage(); }
+    public function updatingFilterStatus() { $this->resetPage(); }
+    public function updatingPerPage() { $this->resetPage(); }
 
     protected $listeners = ['templateSaved' => '$refresh', 'delete' => 'delete'];
     protected $queryString = ['search'];
 
-    public function updatingSearch() { $this->resetPage(); }
 
     public function delete($id)
     {
@@ -62,6 +67,13 @@ class Categories extends Component
 
         if ($this->search) {
             $query->where('name', 'like', '%'.$this->search.'%');
+        }
+        if ($this->filterStatus !== 'all') {
+            $query->where('is_visible', $this->filterStatus === 'Y' ? 1 : 0);
+        }
+
+        if ($this->filterNew) {
+            $query->where('created_at', '>=', now()->subDays(30));
         }
 
         $categories = $query->orderBy('updated_at','desc')->paginate($this->perPage);
