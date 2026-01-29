@@ -287,6 +287,26 @@
             </a>
         </li>
 
+        {{-- Skills Management --}}
+        <li class="dropdown-divider my-1"></li>
+        <li class="nxl-item nxl-hasmenu">
+            <a href="javascript:void(0);" class="nxl-link">
+                <i class="feather-award text-primary me-1"></i> Skills Manage
+                <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
+            </a>
+            <ul class="nxl-submenu">
+                <li class="nxl-item">
+                    <a class="nxl-link" href="{{ route('skills.index') }}" wire:navigate>
+                        <i class="feather-list text-info me-1"></i> All Skills
+                    </a>
+                </li>
+                <li class="nxl-item">
+                    <a class="nxl-link" href="{{ route('skills.create') }}" wire:navigate>
+                        <i class="feather-plus text-success me-1"></i> Add Skill
+                    </a>
+                </li>
+            </ul>
+        </li>
     </ul>
 </li>
 
