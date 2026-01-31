@@ -111,7 +111,7 @@ class OrderController extends Controller
      */
     public function track(Request $request, $orderNumber)
     {
-        $order = Order::with(['status_history','items','items.product','items.productVariationOption','supportTickets'])->where('user_id', $request->user()->id)
+        $order = Order::with(['status_history','items','items.product','supportTickets'])->where('user_id', $request->user()->id)
             ->where('order_number', $orderNumber)
             ->with(['items.product'])
             ->firstOrFail();
@@ -124,6 +124,20 @@ class OrderController extends Controller
                         ->firstWhere('custom_properties.is_main', true)
                         ?->getUrl()
                     ?? null;
+
+                    $variations = $item->productVariationOption()
+                    ->map(function ($v) {
+                        if($v->variation_type == 'image'){
+                            $v->value = $v->getMedia('variation_options_image')->first()?->getUrl();
+                        }
+                        return $v;
+                    });
+
+                    // If variation exists, add the variation name and price
+                    $item->variation_name = $variations->pluck('variation_name')->join(', ');
+                    $item->variation_price = $variations->sum('price');
+                    $item->variations = $variations;
+                    return $item;
 
                 // Product variation
                 if ($item->product_variation_options_id && $item->productVariationOption) {

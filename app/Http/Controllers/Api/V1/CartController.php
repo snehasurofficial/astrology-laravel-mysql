@@ -54,14 +54,16 @@ class CartController extends Controller
             $item->product->image_url = $item->product->getMedia('product_image')
                 ->firstWhere('custom_properties.is_main', true)?->getUrl();
 
-            if ($item->product_variation_options_id) {
-                $variation = $item->productVariationOption;
-                $item->variation_name = $variation ? $variation->variation_name : '';
-                $item->variation_price = $variation ? $variation->price : 0;
-            } else {
-                $item->variation_name = '';
-                $item->variation_price = 0;
-            }
+            $variations = $item->productVariationOption()
+            ->map(function ($v) {
+                if($v->variation_type == 'image'){
+                    $v->value = $v->getMedia('variation_options_image')->first()?->getUrl();
+                }
+                return $v;
+            });
+            $item->variation_name = $variations->pluck('variation_name')->join(', ');
+            $item->variation_price = $variations->sum('price');
+            $item->variations = $variations;
             return $item;
         });
         
@@ -116,13 +118,14 @@ class CartController extends Controller
 
     public function add_to_cart(Request $request)
     {
+        // return response()->json($request);
         $validator = Validator::make($request->all(), [
             'product_id' => 'required|integer|exists:products,id',
             'quantity' => 'required|integer|min:1',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
+            return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()]);
         }
 
         $userId = Auth::id() ?? $request->guest_user_id;
@@ -131,65 +134,43 @@ class CartController extends Controller
             return response()->json([
                 'status' => false, 
                 'message' => 'Guest user id not found'
-            ], 401);
+            ]);
         }
 
         // Check if product has variations and if a variation is selected
         $product = Product::find($request->product_id);
+        $variationIds = $request->variation_id ?? [];
         $isAttributeProduct = $product->product_type === 'attribute';
 
         // If the product is an attribute product, ensure variation_id is provided
         if ($isAttributeProduct && !$request->has('variation_id')) {
-            return response()->json(['error' => 'Please select a variation before adding to cart.'], 422);
+            return response()->json(['status'=>false,'message' => 'Please select a variation before adding to cart.']);
         }
 
         // Get the variation name if it exists
         $variationName = null;
+        $availableStock = $product->stock;
         if ($isAttributeProduct && $request->has('variation_id')) {
-            $variation = ProductVariationOption::find($request->variation_id);
-            $variationName = $variation ? $variation->variation_name : 'No variation selected';
-        }
+            foreach ($variationIds as $optionId) {
+                $option = ProductVariationOption::find($optionId);
 
-        // Initialize stock check
-        $availableStock = $product->stock; // Default stock for simple products
-        $variationName = null;
-
-        // If variation is selected, get stock from variation table
-        if ($isAttributeProduct && $request->has('variation_id')) {
-            $variation = ProductVariationOption::find($request->variation_id);
-            if (!$variation) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Selected variation is invalid.'
-                ]);
+                if (!$option || $option->stock < $request->quantity) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Stock not available for ' . ($option->variation_name ?? 'selected option')
+                    ]);
+                }
             }
-            $availableStock = $variation->stock;
-            $variationName = $variation->variation_name;
-        }
-
-        // Check if stock is available
-        if ($availableStock < $request->quantity) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
-            ]);
         }
 
         // Check for an existing cart item (either based on product_id or product_id + variation_id)
         $existingCartItem = Cart::where('user_id', $userId)
                                 ->where('product_id', $request->product_id)
-                                ->where('product_variation_options_id', $request->variation_id ?? null)
+                                ->whereJsonContains('product_variation_options_id', $variationIds)
+                                ->where('carat', $request->carat)
                                 ->first();
 
         if ($existingCartItem) {
-
-            // Check if total quantity exceeds stock before updating
-            if ($existingCartItem->quantity + $request->quantity > $availableStock) {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
-                ]);
-            }
 
             // Update quantity if the product is already in the cart
             $existingCartItem->quantity += $request->quantity;
@@ -201,12 +182,34 @@ class CartController extends Controller
             ]);
         }
 
+        $amount = 0;
+        if($product->product_type == 'attribute'){
+            foreach($variationIds as $v){
+                $firstOption = ProductVariationOption::where('id',$v)->first();
+                $amount = $firstOption->price + $amount ;
+            } 
+
+        }elseif($product->product_type == 'gems'){
+
+            $selectedCarat = $request->carat;
+            $totalPrice = $product->total_price;
+            $totalCarat = $product->carat;
+
+            $perCaratPrice = $totalPrice / $totalCarat;
+            $amount = $perCaratPrice * $selectedCarat;
+   
+        }else{
+            $amount = $product->total_price;
+        }
+
         // Create a new cart item if no existing item is found
         $cartItem = Cart::create([
             'user_id' => $userId,
             'product_id' => $request->product_id,
-            'product_variation_options_id' => $request->variation_id ?? null,
+            'product_variation_options_id' => $variationIds,
             'quantity' => $request->quantity,
+            'carat'=> $request->carat,
+            'amount' => $amount * $request->quantity
         ]);
 
         return response()->json([
@@ -235,10 +238,40 @@ class CartController extends Controller
                 'message' => 'Guest user id not found'
             ], 401);
         };
+        $product = Product::find($request->product_id);
+        $variationIds = $request->variation_id ?? [];
+        $isAttributeProduct = $product->product_type === 'attribute';
+
+        // If the product is an attribute product, ensure variation_id is provided
+        if ($isAttributeProduct && !$request->has('variation_id')) {
+            return response()->json(['status'=>false,'message' => 'Please select a variation before adding to cart.']);
+        }
+
+        $amount = 0;
+        if($product->product_type == 'attribute'){
+            foreach($variationIds as $v){
+
+                $firstOption = ProductVariationOption::where('id',$v)->first();
+                $amount += $firstOption->price;
+            }
+        }elseif($product->product_type == 'gems'){
+
+            $selectedCarat = $request->carat;
+            $totalPrice = $product->total_price;
+            $totalCarat = $product->carat;
+
+            $perCaratPrice = $totalPrice / $totalCarat;
+            $amount = $perCaratPrice * $selectedCarat;
+   
+        }else{
+            $amount = $product->total_price;
+        }
 
         // Check if the product is already in the wishlist
         $wishlistItem = Wishlist::where('user_id', $userId)
                                 ->where('product_id', $request->product_id)
+                                ->whereJsonContains('product_variation_options_id', $variationIds)
+                                ->where('carat', $request->carat)
                                 ->first();
 
         if ($wishlistItem) {
@@ -252,6 +285,9 @@ class CartController extends Controller
         Wishlist::create([
             'user_id' => $userId,
             'product_id' => $request->product_id,
+            'product_variation_options_id' => $variationIds,
+            'carat'=> $request->carat,
+            'amount' => $amount
         ]);
 
         return response()->json([
@@ -275,14 +311,34 @@ class CartController extends Controller
     {
         $cart = Cart::find($request->cart_id);
         if ($cart) {
+            $product = Product::find($cart->product_id);
             $newQuantity = $request->quantity;
             if ($newQuantity >= 1) {
+
+                $amount = 0;
+                if($product->product_type == 'attribute'){
+                    foreach($cart->product_variation_options_id as $v){
+
+                        $firstOption = ProductVariationOption::where('id',$v)->first();
+                        $amount += $firstOption->price;
+                    }
+                    
+                }elseif($product->product_type == 'gems'){
+
+                    $selectedCarat = $cart->carat;
+                    $totalPrice = $product->total_price;
+                    $totalCarat = $product->carat;
+
+                    $perCaratPrice = $totalPrice / $totalCarat;
+                    $amount = $perCaratPrice * $selectedCarat;
+        
+                }else{
+                    $amount = $product->total_price;
+                }
                 $cart->quantity = $newQuantity;
+                $cart->amount = $amount * $newQuantity;
                 $cart->save();
-                // $total_price = $cart->product->total_price * $cart->quantity;
-                $total_price = $cart->productVariationOption 
-              ? $cart->productVariationOption->price * $cart->quantity 
-              : $cart->product->total_price * $cart->quantity;
+                $total_price = 0.0;
 
                 return response()->json(['status'=>true,'message' => 'Quantity updated successfully.','total_price'=>$total_price]);
             }
@@ -315,23 +371,25 @@ class CartController extends Controller
        $carts = Cart::query()
                         ->where('user_id', $userId)
                         ->orWhere('user_id',$request->guest_user_id)
-                        ->with(['product', 'productVariationOption', 'product.media']) // Eager load variations and media
+                        ->with(['product', 'product.media']) // Eager load variations and media
                         ->get()
                         ->map(function ($cartItem) {
                             // Add the main image URL to the associated product
                             $cartItem->product->image_url = $cartItem->product->getMedia('product_image')
                                 ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                            $variations = $cartItem->productVariationOption()
+                            ->map(function ($v) {
+                                if($v->variation_type == 'image'){
+                                    $v->value = $v->getMedia('variation_options_image')->first()?->getUrl();
+                                }
+                                return $v;
+                            });
     
                             // If variation exists, add the variation name and price
-                            if ($cartItem->product_variation_options_id) {
-                                $variation = $cartItem->productVariationOption; // Assuming this relation exists
-                                $cartItem->variation_name = $variation ? $variation->variation_name : '';
-                                $cartItem->variation_price = $variation ? $variation->price : 0;
-                            } else {
-                                // No variation selected
-                                $cartItem->variation_name = '';
-                                $cartItem->variation_price = 0;
-                            }
+                            $cartItem->variation_name = $variations->pluck('variation_name')->join(', ');
+                            $cartItem->variation_price = $variations->sum('price');
+                            $cartItem->variations = $variations;
                             return $cartItem;
                         });
     

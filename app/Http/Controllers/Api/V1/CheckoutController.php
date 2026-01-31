@@ -36,7 +36,7 @@ class CheckoutController extends Controller
     public function index(Request $request){
 
         $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
-        $cart_items = Cart::with('product', 'productVariationOption')
+        $cart_items = Cart::with('product')
                 ->where('user_id', $userId)
                 ->orWhere('user_id',$request->guest_user_id)
                 ->get()
@@ -44,14 +44,18 @@ class CheckoutController extends Controller
                     $item->product->image_url = $item->product->getMedia('product_image')
                         ->firstWhere('custom_properties.is_main', true)?->getUrl();
 
-                    if ($item->product_variation_options_id) {
-                        $variation = $item->productVariationOption;
-                        $item->variation_name = $variation ? $variation->variation_name : '';
-                        $item->variation_price = $variation ? $variation->price : 0;
-                    } else {
-                        $item->variation_name = '';
-                        $item->variation_price = 0;
-                    }
+                    $variations = $item->productVariationOption()
+                    ->map(function ($v) {
+                        if($v->variation_type == 'image'){
+                            $v->value = $v->getMedia('variation_options_image')->first()?->getUrl();
+                        }
+                        return $v;
+                    });
+
+                    // If variation exists, add the variation name and price
+                    $item->variation_name = $variations->pluck('variation_name')->join(', ');
+                    $item->variation_price = $variations->sum('price');
+                    $item->variations = $variations;
                     return $item;
                 });
         if($cart_items->isNotEmpty()){
@@ -130,7 +134,6 @@ class CheckoutController extends Controller
                 'amount' => $amount,
                 'currency' => 'INR',
             ]);
-        // return response()->json($order);
             
             return response()->json([
                 'status' => true,
@@ -287,29 +290,54 @@ class CheckoutController extends Controller
                     $order_item->product_id = $cart_item->product_id;
                     $order_item->product_variation_options_id = $cart_item->product_variation_options_id;
                     $order_item->product_name = $cart_item->product->name;
-                    if ($cart_item->productVariationOption) {
-                        $order_item->product_name .= ' (' . $cart_item->productVariationOption->variation_name . ')';
-                    }
+
                     $order_item->quantity = $cart_item->quantity;
-                    if(!empty($cart_item->product_variation_options_id)){
-                        $order_item->price = $cart_item->productVariationOption->price;
-                        $order_item->subtotal = $cart_item->productVariationOption->price * $cart_item->quantity;
+
+                    if($cart_item->product->product_type == 'attribute'){
+                        $vamount = 0.0;
+                        $variation_name = '';
+                        foreach($cart_item->product_variation_options_id as $v){
+                            $firstOption = ProductVariationOption::where('id',$v)->first();
+                            $vamount = $firstOption->price + $vamount;
+                            if($firstOption->variation_type == 'image'){
+                                $variation_name .= ' (' . $firstOption->variation_name . ')';
+                            }else{
+                                $variation_name .= ' (' . $firstOption->variation_name . ' '. $firstOption->value  . ')';
+                            }
+                        } 
+                        $order_item->price = $vamount;
+                        $order_item->subtotal = $vamount * $cart_item->quantity;
+                        $order_item->product_name = $cart_item->product->name. $variation_name;
+
+                    }elseif($cart_item->product->product_type == 'gems'){
+
+                        $selectedCarat = $cart_item->carat;
+                        $totalPrice = $cart_item->product->total_price;
+                        $totalCarat = $cart_item->product->carat;
+
+                        $perCaratPrice = $totalPrice / $totalCarat;
+                        $amount = $perCaratPrice * $selectedCarat;
+
+                        $order_item->price = $amount;
+                        $order_item->subtotal = $amount * $cart_item->quantity;
+                        $order_item->carat = $cart_item->carat;
+            
                     }else{
                         $order_item->price = $cart_item->product->total_price;
                         $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
                     }
-                    // $order_item->price = $cart_item->product->total_price;
+
+
                     $order_item->save();
 
                     // **Stock Deduction Logic**
-                    if ($cart_item->product_variation_options_id) {
-                        // Deduct stock from product variation
-                        ProductVariationOption::where('id', $cart_item->product_variation_options_id)
-                            ->decrement('stock', $cart_item->quantity);
-                    } else {
-                        // Deduct stock from main product table for simple product
-                        Product::where('id', $cart_item->product_id)
-                            ->decrement('stock', $cart_item->quantity);
+                    if($cart_item->product->product_type == 'attribute'){
+                        foreach($cart_item->product_variation_options_id as $v){
+                            ProductVariationOption::where('id', $v)->decrement('stock', $cart_item->quantity);
+                        } 
+
+                    }else{
+                        Product::where('id', $cart_item->product_id)->decrement('stock', $cart_item->quantity);
                     }
                 }
 

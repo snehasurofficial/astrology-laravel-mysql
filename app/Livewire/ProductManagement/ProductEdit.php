@@ -596,7 +596,7 @@ class ProductEdit extends Component
                         $op->stock = $option['stock'];
 
                         if ($option['value'] instanceof TemporaryUploadedFile) {
-                            $op->value = 'image';
+                            $op->value = $option['value'];
                         } else {
                             $op->value = $option['value'];
                         }

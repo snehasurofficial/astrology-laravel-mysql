@@ -430,7 +430,7 @@ class ProductCreate extends Component
                             $op->variation_type =  $option['type'];
                             $op->variation_name =  $option['name'];
                             if ($option['value'] instanceof TemporaryUploadedFile) {
-                                $op->value = 'image';
+                                $op->value = $option['value'];
                             } else {
                                 $op->value = $option['value'];
                             }

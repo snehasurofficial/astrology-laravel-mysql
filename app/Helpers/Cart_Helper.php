@@ -9,25 +9,12 @@
     if(!function_exists('calculate_cart_total')){
         function calculate_cart_total($guest_user_id){
             $userId = Auth::check() ? Auth::id() : Cookie::get('guest_user_id');
-            $carts = Cart::with('product', 'productVariationOption')
+            $carts = Cart::with('product')
                 ->where('user_id', $userId)
                 ->orWhere('user_id',$guest_user_id)
                 ->get();
 
-            $totalPrice = $carts->sum(function ($cart) {
-                if ($cart->product_variation_options_id) {
-                    $variation = $cart->productVariationOption;
-                    $variationPrice = $variation ? $variation->price : 0;
-                    return ($variationPrice) * $cart->quantity;
-                }else{
-                    return $cart->product->total_price * $cart->quantity;
-                }
-
-            });
-
-            if (session()->has('applied_coupon')) {
-                $totalPrice -= session('applied_coupon.discount');
-            }
+            $totalPrice = $carts->sum('amount');
 
             return $totalPrice;
         }

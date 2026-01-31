@@ -6,7 +6,7 @@
                 <h5 class="m-b-10">Product Edit</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="./">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{route('product')}}" wire:navigate>products list</a></li>
                 <li class="breadcrumb-item">Edit</li>
             </ul>
         </div>
