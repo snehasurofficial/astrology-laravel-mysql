@@ -32,7 +32,7 @@
                         <div class="dropdown-menu p-3 dropdown-menu-end" style="min-width:220px;">
                             <div class="mb-2">
                                 <label class="form-label mb-1">Status</label>
-                                <select class="form-control" wire:model="filterStatus">
+                                <select class="form-control" wire:model.live="filterStatus">
                                     <option value="all">All</option>
                                     <option value="Y">Active</option>
                                     <option value="N">Inactive</option>
@@ -40,13 +40,13 @@
                             </div>
 
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="filterNew" wire:model="filterNew">
+                                <input class="form-check-input" type="checkbox" id="filterNew" wire:model.live="filterNew">
                                 <label class="form-check-label" for="filterNew">New (last 30 days)</label>
                             </div>
 
                             <div class="mt-2">
                                 <label class="form-label mb-1">Per page</label>
-                                <select class="form-control" wire:model="perPage">
+                                <select class="form-control" wire:model.live="perPage">
                                     <option>10</option>
                                     <option>25</option>
                                     <option>50</option>
@@ -76,8 +76,7 @@
                                 <thead>
                                     <tr>
                                         <th>Sl.no</th>
-                                        <th>Title</th>
-                                        <th>Description</th>
+                                        <th style="width:200px;">Title</th>
                                         <th style="cursor:pointer" wire:click="sortBy('price')">
                                             Price
                                             @if($sortField === 'price')
@@ -107,14 +106,10 @@
                                         <td>{{ $products->firstItem() + $index }}</td>
 
                                         <!-- Title -->
-                                        <td class="fw-semibold">
+                                        <td class="fw-semibold text-truncate" style="max-width:200px;">
                                             {{ $product->name }}
                                         </td>
 
-                                        <!-- Description -->
-                                        <td class="text-muted text-truncate" style="max-width:200px;">
-                                            {{ Str::limit(strip_tags($product->short_description), 60) }}
-                                        </td>
 
                                         <!-- Price -->
                                         <td>₹ {{ number_format($product->total_price ?? 0, 2) }}</td>
@@ -192,21 +187,10 @@
                                     @endforelse
                                 </tbody>
                             </table>
-                        </div>
-
-                        <!-- Bulk actions bar -->
-                        <div class="d-flex align-items-center justify-content-between p-3">
-                            <div class="d-flex align-items-center gap-2">
-                                <div>
-                                    <small class="text-muted">{{ $products->total() }} results</small>
-                                </div>
-                            </div>
-
                             <div>
                                 {{ $products->links(data: ['scrollTo' => false]) }}
                             </div>
                         </div>
-
                     </div>
                 </div>
             </div>

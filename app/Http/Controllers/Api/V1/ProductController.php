@@ -12,7 +12,7 @@ class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['media', 'variations', 'categories'])->where('is_visible', 1);
+        $query = Product::with(['media', 'variations', 'categories','variations.options'])->where('is_visible', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -55,11 +55,11 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
-        $product = Product::with('media','reviews','reviews.media','reviews.user')->where('slug',$slug)->first();
+        $product = Product::with('categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media')->where('slug',$slug)->first();
 
         $categoryIds = $product->categories->pluck('id');
         
-        $relatedProducts = Product::with('media', 'variations')->whereHas('categories', function ($query) use ($categoryIds) {
+        $relatedProducts = Product::with('media', 'variations','categories')->whereHas('categories', function ($query) use ($categoryIds) {
                                         $query->whereIn('category_id', $categoryIds);
                                     })
                                     ->orWhere('brand_id', $product->brand_id)
@@ -320,7 +320,7 @@ class ProductController extends Controller
 
     public function specialProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations','categories'])->where('is_visible', 1)->where('is_special', 1);
+        $query = Product::with(['media', 'variations','categories','variations.options'])->where('is_visible', 1)->where('is_special', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -363,7 +363,7 @@ class ProductController extends Controller
 
     public function homeProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations','categories'])->where('is_visible', 1)->where('is_home', 1);
+        $query = Product::with(['media', 'variations','categories','variations.options'])->where('is_visible', 1)->where('is_home', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -406,7 +406,7 @@ class ProductController extends Controller
 
     public function featuredProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations', 'categories'])->where('is_visible', 1)->where('is_featured', 1);
+        $query = Product::with(['media', 'variations', 'categories','variations.options'])->where('is_visible', 1)->where('is_featured', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {

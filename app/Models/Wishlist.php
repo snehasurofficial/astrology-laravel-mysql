@@ -6,10 +6,18 @@ use Illuminate\Database\Eloquent\Model;
 
 class Wishlist extends Model
 {
-    protected $fillable = ['user_id', 'product_id'];
+    protected $fillable = ['user_id', 'product_id','product_variation_options_id','carat','amount'];
+    protected $casts = [
+        'product_variation_options_id' => 'array',
+    ];
 
     public function product()
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+    
+    public function productVariationOption()
+    {
+        return ProductVariationOption::whereIn('id',$this->product_variation_options_id ?? [])->get();
     }
 }

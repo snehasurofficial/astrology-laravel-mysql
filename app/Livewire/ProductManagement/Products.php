@@ -12,9 +12,18 @@ class Products extends Component
 {
     use WithPagination, WithSweetAlert;
 
-    // UI state
+    protected $paginationTheme = 'bootstrap';
+
     public $search = '';
     public $perPage = 10;
+    public $filterNew = false;
+    public $filterStatus = 'all';
+
+    public function updatingSearch() { $this->resetPage(); }
+    public function updatingFilterNew() { $this->resetPage(); }
+    public function updatingFilterStatus() { $this->resetPage(); }
+    public function updatingPerPage() { $this->resetPage(); }
+ 
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
 
@@ -41,13 +50,6 @@ class Products extends Component
         $this->resetSelection();
     }
 
-    /* -------------------------
-     |  Lifecycle
-     |-------------------------*/
-    public function updatingSearch()
-    {
-        $this->resetPage();
-    }
 
     /* -------------------------
      |  Query Builder
@@ -56,13 +58,15 @@ class Products extends Component
     {
         $q = Product::query();
 
-        // 🔍 Search
         if ($this->search) {
-            $q->where(function ($sub) {
-                $sub->where('name', 'like', "%{$this->search}%")
-                    ->orWhere('slug', 'like', "%{$this->search}%")
-                    ->orWhere('short_description', 'like', "%{$this->search}%");
-            });
+            $q->where('name', 'like', '%'.$this->search.'%');
+        }
+        if ($this->filterStatus !== 'all') {
+            $q->where('is_visible', $this->filterStatus === 'Y' ? 1 : 0);
+        }
+
+        if ($this->filterNew) {
+            $q->where('created_at', '>=', now()->subDays(30));
         }
 
         // 🔃 Sorting (safe fields)

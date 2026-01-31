@@ -8,7 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 class Cart extends Model
 {
     use HasFactory;
-    protected $fillable = ['user_id', 'astrologer_id','booking_id', 'product_id', 'product_variation_options_id', 'quantity'];
+    protected $fillable = ['user_id', 'astrologer_id','booking_id', 'product_id', 'product_variation_options_id', 'carat', 'quantity','amount'];
+
+    protected $casts = [
+        'product_variation_options_id' => 'array',
+    ];
 
     public function product()
     {
@@ -17,6 +21,6 @@ class Cart extends Model
 
     public function productVariationOption()
     {
-        return $this->belongsTo(ProductVariationOption::class, 'product_variation_options_id');
+        return ProductVariationOption::whereIn('id',$this->product_variation_options_id ?? [])->get();
     }
 }
