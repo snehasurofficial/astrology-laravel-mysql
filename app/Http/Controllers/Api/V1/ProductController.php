@@ -241,7 +241,7 @@ class ProductController extends Controller
     {
         $category = Category::with('filterAttributes.values')->where('slug', $slug)->first();
 
-        $query = Product::with(['media', 'variations', 'categories']);
+        $query = Product::with(['media', 'variations', 'categories','variations.options']);
 
         if ($slug != 'all') {
             $query->whereHas('categories', function ($q) use ($category) {
