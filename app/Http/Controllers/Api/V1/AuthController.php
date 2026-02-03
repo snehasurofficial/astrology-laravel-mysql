@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Role;
 
 use Illuminate\Support\Facades\Validator;
 
@@ -56,7 +57,7 @@ class AuthController extends Controller
         ]);
         if ($validator->fails()) {
             return response()->json([
-                'status'  => false,
+                'success'  => false,
                 'message' => 'Validation error',
                 'errors'  => $validator->errors(),
             ], 422);
@@ -97,7 +98,11 @@ class AuthController extends Controller
         $user = User::create($data);
         // Assign the 'User' role after registration (Spatie package)
         if (method_exists($user, 'syncRoles')) {
-            $user->syncRoles(['User']);
+            if($request->role){
+                $user->syncRoles([$request->role]);
+            }else{
+                $user->syncRoles(['User']);
+            }
         }
 
         $token = $user->createToken('mobile-app')->plainTextToken;
@@ -263,5 +268,11 @@ $data = $request->validate([
             'success' => true,
             'message' => 'Password changed successfully'
         ]);
+    }
+
+    public function get_roles()
+    {
+        $roles = Role::whereNotIn('name', ['admin', 'super admin'])->get();
+        return response()->json(['status'=>true, 'roles'=>$roles]);
     }
 }
