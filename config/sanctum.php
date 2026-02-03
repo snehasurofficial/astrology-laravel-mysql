@@ -1,5 +1,11 @@
 <?php
 
+$defaultStatefulDomains = 'astrorajumaharaj.com,admin.astrorajumaharaj.com,ecommerce.astrorajumaharaj.com,jyotish.astrorajumaharaj.com';
+
+$configuredStateful = env('SANCTUM_STATEFUL_DOMAINS', $defaultStatefulDomains);
+
+$statefulDomains = array_values(array_filter(array_map('trim', explode(',', $configuredStateful))));
+
 return [
 
     /*
@@ -8,11 +14,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'stateful' => explode(',', env('SANCTUM_STATEFUL_DOMAINS', sprintf(
-        '%s%s',
-        'localhost,localhost:3000,127.0.0.1,127.0.0.1:8000,::1',
-        env('APP_URL') ? ','.parse_url(env('APP_URL'), PHP_URL_HOST) : ''
-    ))),
+    'stateful' => $statefulDomains,
 
     /*
     |--------------------------------------------------------------------------
@@ -20,8 +22,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    // 'guard' => ['web'],
-    'guard' => [],
+    'guard' => ['web'],
 
     /*
     |--------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AttachAccessTokenFromCookie;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Temporary middleware to log incoming Livewire message requests for debugging
+            $middleware->prependToGroup('api', AttachAccessTokenFromCookie::class);
             $middleware->append(App\Http\Middleware\LogLivewireRequests::class);
             $middleware->alias([
                 'auth' => \App\Http\Middleware\Authenticate::class,

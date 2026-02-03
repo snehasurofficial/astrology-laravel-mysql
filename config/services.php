@@ -66,4 +66,13 @@ return [
         'access_token' => env('VIMEO_ACCESS_TOKEN'),
     ],
 
+    'shared_auth' => [
+        'cookie_name' => env('SHARED_AUTH_COOKIE', 'shared_api_token'),
+        'cookie_domain' => env('SESSION_DOMAIN'),
+        'cookie_path' => env('SESSION_PATH', '/'),
+        'cookie_secure' => env('SESSION_SECURE_COOKIE', true),
+        'cookie_same_site' => env('SESSION_SAME_SITE', 'lax'),
+        'cookie_ttl' => (int) env('SHARED_AUTH_COOKIE_TTL', 60 * 24 * 30),
+    ],
+
 ];
