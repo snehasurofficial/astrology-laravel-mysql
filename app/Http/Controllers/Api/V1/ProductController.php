@@ -35,7 +35,10 @@ class ProductController extends Controller
         
         $products->getCollection()->transform(function ($product) {
 
-            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
             $product->final_price = $product->price;
 
             if ($product->variations && $product->variations->count()) {
@@ -69,8 +72,9 @@ class ProductController extends Controller
                                     ->get()
                                     ->transform(function ($p) {
 
-                                    $p->image_url = $p->getMedia('product_image')
-                                        ->firstWhere('custom_properties.is_main', true)?->getUrl();
+                                    $mediaCollection = $p->getMedia('product_image');
+                                    $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+                                    $p->image_url = $media?->getUrl();
 
                                     $p->final_price = $p->price;
                                     $p->variation_name = '';
@@ -295,7 +299,10 @@ class ProductController extends Controller
 
         $products->getCollection()->transform(function ($product) {
 
-            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
             $product->final_price = $product->price;
 
             if ($product->variations && $product->variations->count()) {
@@ -343,7 +350,10 @@ class ProductController extends Controller
         
         $products->getCollection()->transform(function ($product) {
 
-            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
             $product->final_price = $product->price;
 
             if ($product->variations && $product->variations->count()) {
@@ -386,7 +396,10 @@ class ProductController extends Controller
         
         $products->getCollection()->transform(function ($product) {
 
-            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
             $product->final_price = $product->price;
 
             if ($product->variations && $product->variations->count()) {
@@ -429,7 +442,10 @@ class ProductController extends Controller
         
         $products->getCollection()->transform(function ($product) {
 
-            $product->image_url = $product->getMedia('product_image')->firstWhere('custom_properties.is_main', true)?->getUrl();
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
             $product->final_price = $product->price;
 
             if ($product->variations && $product->variations->count()) {

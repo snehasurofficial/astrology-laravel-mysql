@@ -82,6 +82,8 @@ class ProductEdit extends Component
     public $ratti;
     public $carat;
 
+    public $main_id = 0;
+
     public function mount($id)
     {
         $this->productId = $id;
@@ -288,16 +290,27 @@ class ProductEdit extends Component
 
     public function setMainExisting($mediaId)
     {
-        // Move all to normal product
-        foreach ($this->product->getMedia() as $media) {
-            $media->move($this->product, 'product');
-        }
+        $this->product->getMedia('product_image')->each(function ($media) {
+            $media->setCustomProperty('is_main', false);
+            $media->save();
+        });
 
-        // Set selected as main
-        Media::find($mediaId)->move($this->product, 'product_image');
+        $media = Media::findOrFail($mediaId);
+        $media->setCustomProperty('is_main', true);
+        $media->save();
 
-        // Refresh
-        $this->mount($this->product->id);
+        $this->existingImages = $this->product
+            ->getMedia('product_image')
+            ->map(function ($media) {
+                return [
+                    'id' => $media->id,
+                    'url' => $media->getUrl(),
+                    'is_main' => (bool) $media->getCustomProperty('is_main'),
+                ];
+            })
+            ->toArray();
+        $this->main_id = $media->id;
+        $this->toast('Success', 'Main image updated successfully', 'success');
     }
 
     public function removeExistingImage($mediaId)
