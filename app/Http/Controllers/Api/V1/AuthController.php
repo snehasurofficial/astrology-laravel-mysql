@@ -122,49 +122,103 @@ class AuthController extends Controller
     /**
      * Login user
      */
-    public function login(Request $request)
-    {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
-        ]);
+    // public function login(Request $request)
+    // {
+    //     $request->validate([
+    //         'email' => 'required|email',
+    //         'password' => 'required',
+    //     ]);
 
-        $user = User::where('email', $request->email)->first();
+    //     $user = User::where('email', $request->email)->first();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['The provided credentials are incorrect.'],
-            ]);
-        }
+    //     if (!$user || !Hash::check($request->password, $user->password)) {
+    //         throw ValidationException::withMessages([
+    //             'email' => ['The provided credentials are incorrect.'],
+    //         ]);
+    //     }
 
-        // Restrict login for Super Admin role
-        if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
-            throw ValidationException::withMessages([
-                'email' => ['Super Admins are not allowed to login via this API.'],
-            ]);
-        }
+    //     // Restrict login for Super Admin role
+    //     if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+    //         throw ValidationException::withMessages([
+    //             'email' => ['Super Admins are not allowed to login via this API.'],
+    //         ]);
+    //     }
 
-        $token = $user->createToken('mobile-app')->plainTextToken;
+    //     $token = $user->createToken('mobile-app')->plainTextToken;
 
-        // Get user roles (assuming Spatie or similar package)
-        $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
+    //     // Get user roles (assuming Spatie or similar package)
+    //     $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
 
-        $userData = $user->toArray();
-        $userData['country'] = \App\Models\Country::get_country_name($user->country_id ?? null);
-        $userData['state'] = \App\Models\State::get_state_name($user->state ?? null);
-        $userData['city'] = \App\Models\City::get_city_name($user->city ?? null);
+    //     $userData = $user->toArray();
+    //     $userData['country'] = \App\Models\Country::get_country_name($user->country_id ?? null);
+    //     $userData['state'] = \App\Models\State::get_state_name($user->state ?? null);
+    //     $userData['city'] = \App\Models\City::get_city_name($user->city ?? null);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Login successful',
-            'data' => [
-                'user' => $userData,
-                'token' => $token,
-                'roles' => $roles,
-            ]
+    //     return response()->json([
+    //         'success' => true,
+    //         'message' => 'Login successful',
+    //         'data' => [
+    //             'user' => $userData,
+    //             'token' => $token,
+    //             'roles' => $roles,
+    //         ]
+    //     ]);
+    // }
+public function login(Request $request)
+{
+    $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+    ]);
+
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user || !Hash::check($request->password, $user->password)) {
+        throw ValidationException::withMessages([
+            'email' => ['The provided credentials are incorrect.'],
         ]);
     }
 
+    // Restrict login for Super Admin role
+    if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+        throw ValidationException::withMessages([
+            'email' => ['Super Admins are not allowed to login via this API.'],
+        ]);
+    }
+
+    $token = $user->createToken('mobile-app')->plainTextToken;
+
+    // Get user roles (assuming Spatie or similar package)
+    $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
+
+    $userData = $user->toArray();
+    $userData['country'] = \App\Models\Country::get_country_name($user->country_id ?? null);
+    $userData['state'] = \App\Models\State::get_state_name($user->state ?? null);
+    $userData['city'] = \App\Models\City::get_city_name($user->city ?? null);
+
+    // Create shared authentication cookie for cross-subdomain access
+    $sharedCookie = cookie(
+        config('services.shared_auth.cookie_name', 'subdomain_api_token'),
+        $token,
+        config('services.shared_auth.cookie_ttl', 43200),
+        config('services.shared_auth.cookie_path', '/'),
+        config('services.shared_auth.cookie_domain', '.astrorajumaharaj.com'),
+        config('services.shared_auth.cookie_secure', true),
+        false, // httpOnly - set to false so frontend can access if needed
+        false, // raw
+        config('services.shared_auth.cookie_same_site', 'none')
+    );
+
+    return response()->json([
+        'success' => true,
+        'message' => 'Login successful',
+        'data' => [
+            'user' => $userData,
+            'token' => $token,
+            'roles' => $roles,
+        ]
+    ])->cookie($sharedCookie);
+}
     /**
      * Logout user
      */
