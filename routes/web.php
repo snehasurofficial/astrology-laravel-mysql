@@ -33,6 +33,7 @@ use App\Livewire\ProductManagement\ProductEdit;
 use App\Livewire\ProductManagement\Products;
 use App\Livewire\ProductManagement\ProductShow;
 use App\Livewire\Settings\AsignPermission;
+use App\Livewire\Settings\ChangePassword;
 use App\Livewire\Settings\ManagePermissions;
 use App\Livewire\Settings\ManageRoles;
 use App\Livewire\Settings\PlanAndPricing;
@@ -160,6 +161,7 @@ Route::middleware(['auth'])->group(function () {
 
     // General Settings
     Route::get('/settings/general', \App\Livewire\Settings\GeneralSettingsPage::class)->name('settings.general');
+    Route::get('/settings/change-password', ChangePassword::class)->name('settings.change-password');
 
     Route::prefix('plan-and-pricing')->group(function () {
         Route::get('/', PlanList::class)->name('plans');
