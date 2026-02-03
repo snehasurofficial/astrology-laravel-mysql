@@ -17,6 +17,7 @@ Route::prefix('v1')->group(function () {
     Route::post('register', [V1AuthController::class, 'register']);
     Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);
     Route::post('reset-password', [V1AuthController::class, 'resetPassword']);
+    Route::get('get-roles', [V1AuthController::class, 'get_roles']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::put('user/profile', [V1AuthController::class, 'updateProfile']);
