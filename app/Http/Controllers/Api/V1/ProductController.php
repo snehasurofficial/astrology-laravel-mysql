@@ -8,6 +8,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
@@ -237,17 +238,24 @@ class ProductController extends Controller
             }
         }
 
-        $perPage = $request->input('show', 4);
+        // $perPage = $request->input('show', 200);
 
         $query->where('is_visible',1);
         $query->where('parent_id',null);
 
-        $categorys = $query->paginate($perPage)->withQueryString();
-
-        $categorys->getCollection()->transform(function ($category) {
-            $category->image_url = $category->getMedia('category')->firstWhere('custom_properties', [])?->getUrl();
+        // $categorys = $query->paginate($perPage)->withQueryString();
+        $categorys = $query->get();
+        $categorys->transform(function ($category) {
+            $category->image_url = $category
+                ->getMedia('category')
+                ->firstWhere('custom_properties', [])?->getUrl();
             return $category;
         });
+
+        // $categorys->getCollection()->transform(function ($category) {
+        //     $category->image_url = $category->getMedia('category')->firstWhere('custom_properties', [])?->getUrl();
+        //     return $category;
+        // });
         return response()->json(['status'=>true, 'message'=>'Categorys fetched successfully.','data'=>$categorys]);
     }
 
@@ -484,5 +492,63 @@ class ProductController extends Controller
             return $product;
         });
         return response()->json(['status'=>true, 'message'=>'is featured products fetched successfully.','data'=>$products]);
+    }
+
+    public function bestSellingProducts(Request $request)
+    {
+        $userId = Auth::user()->id ?? null;
+
+        // Step 1: Get top 20 best-selling product IDs
+        $bestSelling = DB::table('order_items')
+            ->select('product_id', DB::raw('SUM(quantity) as total_sold'))
+            ->groupBy('product_id')
+            ->orderByDesc('total_sold')
+            ->limit(20)
+            ->get();
+
+        $productIds = $bestSelling->pluck('product_id')->toArray();
+
+        $products = Product::with([
+                'media',
+                'variations',
+                'categories',
+                'variations.options',
+                'wishlists' => function ($q) use ($userId) {
+                    $q->where('user_id', $userId);
+                }
+            ])
+            ->whereIn('id', $productIds)
+            ->where('is_visible', 1)
+            ->get();
+
+        $products = collect($productIds)->map(function ($id) use ($products) {
+            return $products->firstWhere('id', $id);
+        })->filter()->values();
+
+        $products = $products->map(function ($product) {
+
+            $mediaCollection = $product->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true)
+                ?? $mediaCollection->first();
+
+            $product->image_url = $media?->getUrl();
+            $product->final_price = $product->price;
+
+            if ($product->variations && $product->variations->count()) {
+                $minVariation = $product->variations->sortBy('price')->first();
+                $product->final_price = $minVariation->price;
+                $product->variation_name = $minVariation->variation_name;
+            } else {
+                $product->variation_name = '';
+            }
+
+            return $product;
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Best selling products fetched successfully.',
+            'data' => $products
+        ]);
     }
 }

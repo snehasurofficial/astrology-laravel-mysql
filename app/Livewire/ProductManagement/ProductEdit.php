@@ -451,7 +451,14 @@ class ProductEdit extends Component
                 'stock' => 'required',
             ],
             6 => [
-                'previews' => 'nullable',
+                'previews' => 'nullable|array|min:1',
+                'previews.*.file' => [
+                    'required',
+                    'image',
+                    'mimes:jpg,jpeg,png,webp',
+                    'max:1024',
+                    'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
+                ],
             ],
         };
     }
