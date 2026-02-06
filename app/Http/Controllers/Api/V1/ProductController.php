@@ -64,7 +64,12 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
-        $product = Product::with('categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media')->where('slug',$slug)->first();
+        $userId = Auth::user()->id ?? null;
+        $product = Product::with(['categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('slug',$slug)->first();
+         $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
         $categoryIds = $product->categories->pluck('id');
         
