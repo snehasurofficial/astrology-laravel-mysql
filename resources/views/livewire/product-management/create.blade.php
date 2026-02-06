@@ -674,12 +674,21 @@
                                 <div class="tab-pane fade show active">
                                     <div class="card-body">
                                         <div class="mb-3">
-                                            <label class="form-label fw-semibold">Upload Images</label>
+                                            <label class="form-label fw-semibold">Upload Images
+                                                <small class="text-muted d-block fw-normal">
+                                                    JPG / PNG / WEBP · Max 1 MB · 1350 × 1100 px · Aspect ratio 339:275
+                                                </small>
+                                            </label>
                                             <input type="file"
                                                 wire:model="images"
                                                 class="form-control"
                                                 multiple>
-                                            @error('images.*') <small class="text-danger">{{ $message }}</small> @enderror
+                                            @error('previews.*') <small class="text-danger">{{ $message }}</small> @enderror
+
+                                            <div wire:loading wire:target="images" class="mt-2 text-primary">
+                                                <div class="spinner-border spinner-border-sm" role="status"></div>
+                                                Uploading images...
+                                            </div>
                                         </div>
 
                                         @if(count($previews))

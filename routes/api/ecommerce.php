@@ -32,6 +32,7 @@ Route::prefix('v1')->group(function () {
         Route::get('special-products',[ProductController::class,'specialProducts']);
         Route::get('home-products',[ProductController::class,'homeProducts']);
         Route::get('featured-products',[ProductController::class,'featuredProducts']);
+        Route::get('best-selling-products',[ProductController::class,'bestSellingProducts']);
         Route::get('product/details/{slug?}',[ProductController::class,'product_details']);
         Route::get('brands',[ProductController::class,'all_brands']);
         Route::get('brands-wise-products/{slug?}',[ProductController::class,'products_by_brands']);
