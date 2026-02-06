@@ -64,7 +64,12 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
-        $product = Product::with('categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media')->where('slug',$slug)->first();
+        $userId = Auth::user()->id ?? null;
+        $product = Product::with(['categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('slug',$slug)->first();
+         $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
         $categoryIds = $product->categories->pluck('id');
         
@@ -333,7 +338,11 @@ class ProductController extends Controller
 
     public function specialProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations','categories','variations.options'])->where('is_visible', 1)->where('is_special', 1);
+        $userId = Auth::user()->id ?? null;
+        $query = Product::with(['media', 'variations','categories','variations.options',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('is_visible', 1)->where('is_special', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -379,7 +388,11 @@ class ProductController extends Controller
 
     public function homeProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations','categories','variations.options'])->where('is_visible', 1)->where('is_home', 1);
+        $userId = Auth::user()->id ?? null;
+        $query = Product::with(['media', 'variations','categories','variations.options',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('is_visible', 1)->where('is_home', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -425,7 +438,11 @@ class ProductController extends Controller
 
     public function featuredProducts(Request $request)
     {
-        $query = Product::with(['media', 'variations', 'categories','variations.options'])->where('is_visible', 1)->where('is_featured', 1);
+        $userId = Auth::user()->id ?? null;
+        $query = Product::with(['media', 'variations', 'categories','variations.options',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('is_visible', 1)->where('is_featured', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
