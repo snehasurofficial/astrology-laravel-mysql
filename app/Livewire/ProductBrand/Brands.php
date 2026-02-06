@@ -28,6 +28,10 @@ class Brands extends Component
 
     public function delete($id)
     {
+        if (!auth()->user()->can('Delete Brand')) {
+            $this->toast('Unauthorized', 'You do not have permission to delete Brand.', 'error');
+            return;
+        }
         Brand::findOrFail($id)->delete();
         $this->toast('Deleted!', 'Category deleted successfully.', 'success');
 

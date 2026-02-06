@@ -96,4 +96,9 @@ class Product extends Model implements HasMedia
     {
         return $this->belongsToMany(FilterAttributeValue::class, 'product_filter_attribute_values');
     }
+
+    public function wishlists()
+    {
+        return $this->hasMany(Wishlist::class, 'product_id');
+    }
 }

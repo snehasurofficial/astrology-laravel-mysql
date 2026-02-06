@@ -312,7 +312,9 @@
                         <span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                     </a>
                     <ul class="nxl-submenu">
+                        @can('View Category')
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('category') }}" wire:navigate><i class="feather-layers text-primary me-1"></i> Categories</a></li>
+                        @endcan
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('brand') }}" wire:navigate><i class="feather-award text-warning me-1"></i> Brands</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('product') }}" wire:navigate><i class="feather-box text-success me-1"></i> Products</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.create') }}" wire:navigate><i class="feather-filter text-info me-1"></i> Filter Attributes</a></li>

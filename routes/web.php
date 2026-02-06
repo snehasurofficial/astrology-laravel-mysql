@@ -329,15 +329,15 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('product')->group(function () {
 
         Route::prefix('category')->group(function () {
-            Route::get('/', Categories::class)->name('category');
-            Route::get('/create', CategoryCreate::class)->name('category.create');
-            Route::get('/edit/{id}', CategoryEdit::class)->name('category.edit');
+            Route::get('/', Categories::class)->middleware(['permission:List Category'])->name('category');
+            Route::get('/create', CategoryCreate::class)->middleware(['permission:Create Category'])->name('category.create');
+            Route::get('/edit/{id}', CategoryEdit::class)->middleware(['permission:Edit Category'])->name('category.edit');
         });
 
         Route::prefix('brand')->group(function () {
-            Route::get('/', Brands::class)->name('brand');
-            Route::get('/create', BrandCreate::class)->name('brand.create');
-            Route::get('/edit/{id}', BrandEdit::class)->name('brand.edit');
+            Route::get('/', Brands::class)->middleware(['permission:List Brand'])->name('brand');
+            Route::get('/create', BrandCreate::class)->middleware(['permission:Create Brand'])->name('brand.create');
+            Route::get('/edit/{id}', BrandEdit::class)->middleware(['permission:Edit Brand'])->name('brand.edit');
         });
 
         Route::get('ratti-carat', RattiCarats::class)->name('ratti.carat');

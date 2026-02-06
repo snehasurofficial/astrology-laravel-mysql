@@ -7,12 +7,17 @@ use Illuminate\Http\Request;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Support\Facades\Auth;
 
 class ProductController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['media', 'variations', 'categories','variations.options'])->where('is_visible', 1);
+        $userId = Auth::user()->id ?? null;
+        $query = Product::with(['media', 'variations', 'categories','variations.options',
+            'wishlists' => function ($q) use ($userId) {
+            $q->where('user_id', $userId);
+        }])->where('is_visible', 1);
 
         if ($request->has('sort_by')) {
             switch ($request->sort_by) {
@@ -50,6 +55,7 @@ class ProductController extends Controller
             } else {
                 $product->variation_name = '';
             }
+            $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
             return $product;
         });
