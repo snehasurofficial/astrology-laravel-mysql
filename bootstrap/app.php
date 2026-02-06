@@ -20,6 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->alias([
                 'auth' => \App\Http\Middleware\Authenticate::class,
                 'jwt.optional' => \App\Http\Middleware\JwtOptional::class,
+                'role' => \App\Http\Middleware\RoleMiddleware::class,
+                'permission' => \App\Http\Middleware\PermissionMiddleware::class,
             ]);
             
             // API rate limiting

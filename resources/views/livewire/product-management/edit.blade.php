@@ -689,7 +689,7 @@
                                                                 class="img-fluid rounded mb-2"
                                                                 style="height:150px; object-fit:cover; width:100%;">
 
-                                                            @if($img['is_main'])
+                                                            @if($img['is_main'] || $main_id == $img['id'])
                                                                 <span class="badge bg-success position-absolute top-0 start-0 m-2">
                                                                     Main
                                                                 </span>

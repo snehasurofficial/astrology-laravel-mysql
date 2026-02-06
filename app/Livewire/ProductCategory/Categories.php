@@ -29,6 +29,10 @@ class Categories extends Component
 
     public function delete($id)
     {
+        if (!auth()->user()->can('Delete Category')) {
+            $this->toast('Unauthorized', 'You do not have permission to delete category.', 'error');
+            return;
+        }
         Category::findOrFail($id)->delete();
         $this->toast('Deleted!', 'Category deleted successfully.', 'success');
 

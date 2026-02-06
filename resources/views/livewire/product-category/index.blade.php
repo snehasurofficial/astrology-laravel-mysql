@@ -56,9 +56,11 @@
                         </div>
                     </div>
 
+                    @can('Create Category')
                     <a href="{{route('category.create')}}" wire:navigate class="btn btn-primary">
                         <i class="feather-plus me-2"></i>
                         <span>Add New Category</span>
+                    @endcan
                     </a>
                 </div>
             </div>
@@ -135,12 +137,16 @@
                                         <td>{{ optional($row->created_at)->format('d M, Y, h:i A') }}</td>
                                         <td>
                                             <div class="hstack gap-2 justify-content-end">
+                                                @can('Edit Category')
                                                 <a href="{{ route('category.edit', $row->id) }}" wire:navigate class="avatar-text avatar-md">
                                                     <i class="feather feather-edit-3"></i>
                                                 </a>
+                                                @endcan
+                                                @can('Delete Category')
                                                 <a href="javascript:void(0)" wire:click.prevent="delete({{ $row->id }})" class="avatar-text avatar-md">
                                                     <i class="feather feather-trash-2"></i>
                                                 </a>
+                                                @endcan
                                                 </div>
 
                                             </div>
