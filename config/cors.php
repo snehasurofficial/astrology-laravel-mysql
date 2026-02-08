@@ -1,6 +1,6 @@
 <?php
 
-$defaultCorsOrigins = 'https://astrorajumaharaj.com,https://admin.astrorajumaharaj.com,https://ecommerce.astrorajumaharaj.com,https://jyotish.astrorajumaharaj.com';
+$defaultCorsOrigins = 'https://astrorajumaharaj.com,https://admin.astrorajumaharaj.com,https://ecommerce.astrorajumaharaj.com,https://jyotish.astrorajumaharaj.com,https://astrologer.flexcellents.com';
 
 $allowedOrigins = array_values(array_filter(array_map('trim', explode(
     ',',
