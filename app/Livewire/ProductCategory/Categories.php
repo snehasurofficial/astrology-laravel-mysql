@@ -42,7 +42,7 @@ class Categories extends Component
     {
         $data = Category::find($id);
         if (! $data) return;
-        
+
         switch ($type) {
             case 'is_visible':
                 $data->is_visible = $value;
@@ -80,7 +80,8 @@ class Categories extends Component
             $query->where('created_at', '>=', now()->subDays(30));
         }
 
-        $categories = $query->orderBy('updated_at','desc')->paginate($this->perPage);
+        // Use created_at as primary sort for stable ordering, updated_at as secondary
+        $categories = $query->orderBy('created_at', 'desc')->orderBy('updated_at', 'desc')->paginate($this->perPage);
 
         return view('livewire.product-category.index', compact('categories'));
     }

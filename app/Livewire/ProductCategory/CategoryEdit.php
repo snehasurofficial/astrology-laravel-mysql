@@ -84,9 +84,32 @@ class CategoryEdit extends Component
         $this->reset();
     }
 
+    /**
+     * Recursively build a flat, indented list of all categories for dropdown, excluding the current category
+     */
+    protected function buildCategoryTree($categories, $excludeId, $prefix = '')
+    {
+        $result = [];
+        foreach ($categories as $cat) {
+            if ($cat->id == $excludeId) continue;
+            $result[] = [
+                'id' => $cat->id,
+                'name' => $cat->name,
+                'indent' => $prefix,
+            ];
+            if ($cat->children && $cat->children->count()) {
+                $result = array_merge($result, $this->buildCategoryTree($cat->children, $excludeId, $prefix . '&nbsp;&nbsp;&nbsp;'));
+            }
+        }
+        return $result;
+    }
+
     public function render()
     {
-        $parents = Category::whereNull('parent_id')->where('id', '!=', $this->categoryId)->get();
-        return view('livewire.product-category.edit',['parents'=>$parents]);
+        $all = Category::with('children')->whereNull('parent_id')->get();
+        $allCategories = $this->buildCategoryTree($all, $this->categoryId);
+        return view('livewire.product-category.edit', [
+            'allCategories' => $allCategories,
+        ]);
     }
 }

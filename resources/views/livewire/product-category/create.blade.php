@@ -37,13 +37,13 @@
                                     @error('name') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
-                                <!-- Delivered Through -->
+                                <!-- Parent Category (any level, hierarchical) -->
                                 <div class="col-md-6">
-                                    <label class="form-label fw-semibold">Parent Category<span class="text-danger">*</span></label>
+                                    <label class="form-label fw-semibold">Parent Category</label>
                                     <select class="form-select" wire:model="parent_id">
-                                        <option value="">Select</option>
-                                        @foreach($parents as $row)
-                                        <option value="{{$row->id}}">{{$row->name}}</option>
+                                        <option value="">None (Top Level)</option>
+                                        @foreach($allCategories as $cat)
+                                            <option value="{{$cat['id']}}">{!! $cat['indent'] !!}{{$cat['name']}}</option>
                                         @endforeach
                                     </select>
                                     @error('parent_id') <p class="text-danger small">{{ $message }}</p> @enderror
@@ -63,67 +63,37 @@
                                 <!-- Status -->
                                 <div class="form-section col-md-2">
                                     <div class="form-section-title">Visibility</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="switcher">
-                                            <input type="radio" id="visibilityShow" name="is_visible" value="1"
-                                                wire:model.defer="is_visible">
-                                            <label for="visibilityShow">Show</label>
-                                            <input type="radio" id="visibilityHide" name="is_visible" value="0"
-                                                wire:model.defer="is_visible">
-                                            <label for="visibilityHide">Hide</label>
-                                        </div>
+                                    <div class="btn-group w-100" role="group" aria-label="Visibility">
+                                        <button type="button" class="btn btn-sm btn-outline-success {{ $is_visible == 1 ? 'active' : '' }}" wire:click="$set('is_visible', 1)">Show</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary {{ $is_visible == 0 ? 'active' : '' }}" wire:click="$set('is_visible', 0)">Hide</button>
                                     </div>
                                 </div>
                                 <div class="form-section col-md-2">
                                     <div class="form-section-title">Popular Category</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="switcher">
-                                            <input type="radio" id="popularCategoryYes" name="is_popular" value="1"
-                                                wire:model.defer="is_popular" >
-                                            <label for="popularCategoryYes">Yes</label>
-                                            <input type="radio" id="popularCategoryNo" name="is_popular" value="0"
-                                                wire:model.defer="is_popular">
-                                            <label for="popularCategoryNo">No</label>
-                                        </div>
+                                    <div class="btn-group w-100" role="group" aria-label="Popular">
+                                        <button type="button" class="btn btn-sm btn-outline-success {{ $is_popular == 1 ? 'active' : '' }}" wire:click="$set('is_popular', 1)">Yes</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary {{ $is_popular == 0 ? 'active' : '' }}" wire:click="$set('is_popular', 0)">No</button>
                                     </div>
                                 </div>
                                 <div class="form-section col-md-2">
                                     <div class="form-section-title">Special Category</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="switcher">
-                                            <input type="radio" id="specialCategoryYes" name="is_special" value="1"
-                                                wire:model.defer="is_special">
-                                            <label for="specialCategoryYes">Yes</label>
-                                            <input type="radio" id="specialCategoryNo" name="is_special" value="0"
-                                                wire:model.defer="is_special">
-                                            <label for="specialCategoryNo">No</label>
-                                        </div>
+                                    <div class="btn-group w-100" role="group" aria-label="Special">
+                                        <button type="button" class="btn btn-sm btn-outline-success {{ $is_special == 1 ? 'active' : '' }}" wire:click="$set('is_special', 1)">Yes</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary {{ $is_special == 0 ? 'active' : '' }}" wire:click="$set('is_special', 0)">No</button>
                                     </div>
                                 </div>
                                 <div class="form-section col-md-2">
                                     <div class="form-section-title">Show on Home Page</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="switcher">
-                                            <input type="radio" id="showOnHomePageYes" name="is_home" value="1"
-                                                wire:model.defer="is_home">
-                                            <label for="showOnHomePageYes">Yes</label>
-                                            <input type="radio" id="showOnHomePageNo" name="is_home" value="0"
-                                                wire:model.defer="is_home">
-                                            <label for="showOnHomePageNo">No</label>
-                                        </div>
+                                    <div class="btn-group w-100" role="group" aria-label="Home">
+                                        <button type="button" class="btn btn-sm btn-outline-success {{ $is_home == 1 ? 'active' : '' }}" wire:click="$set('is_home', 1)">Yes</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary {{ $is_home == 0 ? 'active' : '' }}" wire:click="$set('is_home', 0)">No</button>
                                     </div>
                                 </div>
                                 <div class="form-section col-md-2">
                                     <div class="form-section-title">Show on Menu</div>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <div class="switcher">
-                                            <input type="radio" id="showOnMenuYes" name="is_menu" value="1"
-                                                wire:model.defer="is_menu">
-                                            <label for="showOnMenuYes">Yes</label>
-                                            <input type="radio" id="showOnMenuNo" name="is_menu" value="0"
-                                                wire:model.defer="is_menu">
-                                            <label for="showOnMenuNo">No</label>
-                                        </div>
+                                    <div class="btn-group w-100" role="group" aria-label="Menu">
+                                        <button type="button" class="btn btn-sm btn-outline-success {{ $is_menu == 1 ? 'active' : '' }}" wire:click="$set('is_menu', 1)">Yes</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary {{ $is_menu == 0 ? 'active' : '' }}" wire:click="$set('is_menu', 0)">No</button>
                                     </div>
                                 </div>
                                 <div class="wd-100 ht-100 position-relative overflow-hidden border border-gray-2 rounded">

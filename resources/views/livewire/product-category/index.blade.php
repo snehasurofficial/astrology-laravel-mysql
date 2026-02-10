@@ -105,34 +105,34 @@
                                             </a>
                                         </td>
                                         <td>
-                                            <select class="form-control" wire:change="toggleStatus({{ $row->id }}, $event.target.value, 'is_visible')">
-                                                <option value="1" {{ $row->is_visible == 1 ? 'selected' : '' }}>Show</option>
-                                                <option value="0" {{ $row->is_visible == 0 ? 'selected' : '' }}>Hide</option>
-                                            </select>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox" id="visibleSwitch{{ $row->id }}" wire:change.stop="toggleStatus({{ $row->id }}, $event.target.checked ? 1 : 0, 'is_visible')" {{ $row->is_visible ? 'checked' : '' }}>
+                                                <label class="form-check-label" for="visibleSwitch{{ $row->id }}">{{ $row->is_visible ? 'Show' : 'Hide' }}</label>
+                                            </div>
                                         </td>
                                         <td>
-                                            <select class="form-control" wire:change="toggleStatus({{ $row->id }}, $event.target.value, 'is_popular')">
-                                                <option value="1" {{ $row->is_popular == 1 ? 'selected' : '' }}>Yes</option>
-                                                <option value="0" {{ $row->is_popular == 0 ? 'selected' : '' }}>No</option>
-                                            </select>
+                                            <div class="btn-group" role="group" aria-label="Popular">
+                                                <button type="button" class="btn btn-sm btn-outline-success {{ $row->is_popular == 1 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 1, 'is_popular')">Yes</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary {{ $row->is_popular == 0 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 0, 'is_popular')">No</button>
+                                            </div>
                                         </td>
                                         <td>
-                                            <select class="form-control" wire:change="toggleStatus({{ $row->id }}, $event.target.value, 'is_special')">
-                                                <option value="1" {{ $row->is_special == 1 ? 'selected' : '' }}>Yes</option>
-                                                <option value="0" {{ $row->is_special == 0 ? 'selected' : '' }}>No</option>
-                                            </select>
+                                            <div class="btn-group" role="group" aria-label="Special">
+                                                <button type="button" class="btn btn-sm btn-outline-success {{ $row->is_special == 1 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 1, 'is_special')">Yes</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary {{ $row->is_special == 0 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 0, 'is_special')">No</button>
+                                            </div>
                                         </td>
                                         <td>
-                                            <select class="form-control" wire:change="toggleStatus({{ $row->id }}, $event.target.value, 'is_home')">
-                                                <option value="1" {{ $row->is_home == 1 ? 'selected' : '' }}>Yes</option>
-                                                <option value="0" {{ $row->is_home == 0 ? 'selected' : '' }}>No</option>
-                                            </select>
+                                            <div class="btn-group" role="group" aria-label="Home">
+                                                <button type="button" class="btn btn-sm btn-outline-success {{ $row->is_home == 1 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 1, 'is_home')">Yes</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary {{ $row->is_home == 0 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 0, 'is_home')">No</button>
+                                            </div>
                                         </td>
                                         <td>
-                                            <select class="form-control" wire:change="toggleStatus({{ $row->id }}, $event.target.value, 'is_menu')">
-                                                <option value="1" {{ $row->is_menu == 1 ? 'selected' : '' }}>Yes</option>
-                                                <option value="0" {{ $row->is_menu == 0 ? 'selected' : '' }}>No</option>
-                                            </select>
+                                            <div class="btn-group" role="group" aria-label="Menu">
+                                                <button type="button" class="btn btn-sm btn-outline-success {{ $row->is_menu == 1 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 1, 'is_menu')">Yes</button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary {{ $row->is_menu == 0 ? 'active' : '' }}" wire:click.stop="toggleStatus({{ $row->id }}, 0, 'is_menu')">No</button>
+                                            </div>
                                         </td>
                                         <td>{{ optional($row->created_at)->format('d M, Y, h:i A') }}</td>
                                         <td>
@@ -173,6 +173,6 @@
 
 @push('scripts')
 <script>
-   
+
 </script>
 @endpush
