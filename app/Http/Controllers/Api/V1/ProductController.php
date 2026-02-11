@@ -74,7 +74,12 @@ class ProductController extends Controller
 
         $categoryIds = $product->categories->pluck('id');
         
-        $relatedProducts = Product::with('media', 'variations','categories')->whereHas('categories', function ($query) use ($categoryIds) {
+        $relatedProducts = Product::with(['media', 'variations','categories',
+                                    'wishlists' => function ($q) use ($userId) {
+                                        $q->where('user_id', $userId);
+                                    }
+                                    ])
+                                    ->whereHas('categories', function ($query) use ($categoryIds) {
                                         $query->whereIn('category_id', $categoryIds);
                                     })
                                     ->orWhere('brand_id', $product->brand_id)
@@ -96,6 +101,7 @@ class ProductController extends Controller
                                         $p->final_price = $minVariation->price;
                                         $p->variation_name = $minVariation->variation_name;
                                     }
+                                    $p->is_wishlisted = $p->wishlists->isNotEmpty();
 
                                     return $p;
                                 });
