@@ -5,6 +5,7 @@ namespace App\Livewire\ProductManagement;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use App\Traits\WithSweetAlert;
 use App\Traits\WithTinyMCE;
 use Livewire\WithFileUploads;
@@ -94,11 +95,6 @@ class ProductCreate extends Component
         $this->calculatePrice();
     }
 
-    public function updatedGstRate()
-    {
-        $this->calculatePrice();
-    }
-
     public function calculatePrice()
     {
         $price = (float) $this->price;
@@ -147,6 +143,20 @@ class ProductCreate extends Component
 
     public function updatedImages()
     {
+        // Reset previews when new images are selected
+        $this->previews = [];
+
+        // Validate files as soon as they are selected
+        $this->validate([
+            'images.*' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+                //'dimensions:min_width=130,min_height=100,max_width=1500,max_height=1200',
+            ],
+        ]);
+
         foreach ($this->images as $image) {
             $this->previews[] = [
                 'file' => $image,
@@ -186,78 +196,6 @@ class ProductCreate extends Component
         }
     }
 
-    // variation 
-    public function showVariationForm()
-    {
-        $this->showVariationInput = true;
-    }
-
-    public function saveVariation()
-    {
-        $this->validate([
-            'newVariationName' => 'required|string|max:100',
-        ]);
-
-        $this->variations[] = [
-            'name' => $this->newVariationName,
-            'show_option_form' => false,
-            'new_option' => [
-                'type' => 'text',
-                'value' => '',
-                'name' => '',
-                'price' => '',
-                'stock' => '',
-            ],
-            'options' => [],
-        ];
-
-        $this->newVariationName = '';
-        $this->showVariationInput = false;
-    }
-
-    public function showOptionForm($variationIndex)
-    {
-        $this->variations[$variationIndex]['show_option_form'] = true;
-    }
-
-    public function saveOption($vIndex)
-    {
-        $option = $this->variations[$vIndex]['new_option'];
-
-        if ($option['type'] === 'image') {
-            $option['value'] = $this->optionImage; // store TemporaryUploadedFile
-        }
-
-        $this->variations[$vIndex]['options'][] = $option;
-
-        // Reset option form
-        $this->variations[$vIndex]['new_option'] = [
-            'type' => 'text',
-            'name' => '',
-            'value' => '',
-            'price' => '',
-            'stock' => '',
-        ];
-
-        $this->optionImage = null;
-        $this->variations[$vIndex]['show_option_form'] = false;
-    }
-
-    public function removeVariation($index)
-    {
-        unset($this->variations[$index]);
-        $this->variations = array_values($this->variations); // reindex
-    }
-
-    public function removeOption($vIndex, $oIndex)
-    {
-        unset($this->variations[$vIndex]['options'][$oIndex]);
-
-        // reindex options
-        $this->variations[$vIndex]['options'] =
-            array_values($this->variations[$vIndex]['options']);
-    }
-
     public function updatedRatti($value)
     {
         if (!$value || $value <= 0) {
@@ -274,6 +212,85 @@ class ProductCreate extends Component
         }
         $this->carat = round($value * $rate->carat, 3);
         $this->price = round($value * $rate->amount, 2);
+    }
+
+    /**
+     * Category tree selection helpers
+     */
+
+    public function toggleCategory(int $categoryId): void
+    {
+        $category = Category::find($categoryId);
+
+        if (! $category) {
+            return;
+        }
+
+        if (in_array($categoryId, $this->selected_category)) {
+            $this->unselectCategoryWithDescendants($category);
+        } else {
+            $this->selectCategoryWithAncestorsAndDescendants($category);
+        }
+
+        $this->selected_category = array_values(array_unique($this->selected_category));
+    }
+
+    protected function selectCategoryWithAncestorsAndDescendants(Category $category): void
+    {
+        $idsToAdd = [$category->id];
+
+        // Add ancestors (upwards)
+        $current = $category->parent;
+        while ($current) {
+            $idsToAdd[] = $current->id;
+            $current = $current->parent;
+        }
+
+        // Add descendants (downwards, up to 3 levels total)
+        $idsToAdd = array_merge($idsToAdd, $this->getDescendantIds($category));
+
+        $this->selected_category = array_merge($this->selected_category, $idsToAdd);
+    }
+
+    protected function unselectCategoryWithDescendants(Category $category): void
+    {
+        $idsToRemove = [$category->id];
+        $idsToRemove = array_merge($idsToRemove, $this->getDescendantIds($category));
+
+        $this->selected_category = array_values(array_diff($this->selected_category, $idsToRemove));
+
+        // Clean up ancestors: if an ancestor has no selected descendants, unselect it too
+        $current = $category->parent;
+        while ($current) {
+            if (! $this->hasSelectedDescendant($current)) {
+                $this->selected_category = array_values(array_diff($this->selected_category, [$current->id]));
+            }
+            $current = $current->parent;
+        }
+    }
+
+    protected function getDescendantIds(Category $category): array
+    {
+        $ids = [];
+
+        $children = $category->children()->where('is_visible', 1)->get();
+        foreach ($children as $child) {
+            $ids[] = $child->id;
+
+            $grandChildren = $child->children()->where('is_visible', 1)->get();
+            foreach ($grandChildren as $grandChild) {
+                $ids[] = $grandChild->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    protected function hasSelectedDescendant(Category $category): bool
+    {
+        $descendantIds = $this->getDescendantIds($category);
+
+        return count(array_intersect($this->selected_category, $descendantIds)) > 0;
     }
 
     /** Step Validation */
@@ -310,13 +327,13 @@ class ProductCreate extends Component
                 'stock' => 'required',
             ],
             6 => [
-                'previews' => 'required|array|min:1',
-                'previews.*.file' => [
+                'images' => 'required|array|min:1',
+                'images.*' => [
                     'required',
                     'image',
                     'mimes:jpg,jpeg,png,webp',
-                    'max:1024',
-                    'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
+                    'max:5120',
+                  // 'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
                 ],
             ],
         };
@@ -339,7 +356,7 @@ class ProductCreate extends Component
 
     public function save()
     {
-        // dd($this->all());
+         //dd($this->all());
         if($this->product_type == 'attribute'){
             $this->price = 0;
             $this->discount_rate = 0;
@@ -463,8 +480,22 @@ class ProductCreate extends Component
 
     public function render()
     {
-        $categorys = Category::where('is_visible',1)->where('parent_id',null)->get();
-        $brands = Brand::where('is_visible',1)->get();
-        return view('livewire.product-management.create',['categorys'=>$categorys,'brands'=>$brands]);
+        // Load visible root categories with their children up to 3 levels
+        $categorys = Category::where('is_visible', 1)
+            ->whereNull('parent_id')
+            ->with(['children' => function ($query) {
+                $query->where('is_visible', 1)
+                    ->with(['children' => function ($childQuery) {
+                        $childQuery->where('is_visible', 1);
+                    }]);
+            }])
+            ->get();
+
+        $brands = Brand::where('is_visible', 1)->get();
+
+        return view('livewire.product-management.create', [
+            'categorys' => $categorys,
+            'brands' => $brands,
+        ]);
     }
 }

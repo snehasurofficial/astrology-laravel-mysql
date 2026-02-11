@@ -57,6 +57,63 @@
             color: #64748b;
             font-size: 0.8rem;
         }
+
+        /* Category tree - professional, clean look */
+        .category-tree {
+            font-size: 0.875rem;
+        }
+
+        .category-row {
+            padding: 3px 6px;
+            border-radius: 4px;
+            transition: background-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+
+        .category-row:hover {
+            background-color: #f8fafc;
+        }
+
+        .category-row .form-check-input:checked ~ .form-check-label span {
+            font-weight: 600;
+        }
+
+        .category-row .form-check-input:checked ~ .form-check-label i {
+            color: #2563eb !important;
+        }
+
+        .category-tree .form-check-input {
+            margin-top: 6px;
+            cursor: pointer;
+        }
+
+        .category-tree .form-check-label {
+            cursor: pointer;
+            color: #0f172a;
+        }
+
+        .category-tree .form-check-label span {
+            max-width: 240px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .category-tree i.fa-folder,
+        .category-tree i.fa-file {
+            font-size: 0.8rem;
+        }
+
+        .category-tree .text-muted {
+            font-size: 0.75rem;
+        }
+
+        .category-tree .category-toggle {
+            width: 1.25rem;
+            height: 1.25rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     </style>
 
     <!-- Main Content -->
@@ -130,19 +187,95 @@
                                             <!-- RIGHT SIDE -->
                                             <div class="col-lg-6">
                                                 <label class="form-label mb-2">Choose Category</label>
+
                                                 @if (count($categorys))
-                                                    <div class="plans-wrap">
-                                                        @foreach ($categorys as $row)
-                                                            <label class="plan-pill">
-                                                                <input type="checkbox"
-                                                                    wire:model="selected_category"
-                                                                    value="{{ $row->id }}">
-                                                                <span>
-                                                                    <i class="fa-solid fa-cube me-1"></i>
-                                                                    {{ $row->name }}
-                                                                </span>
-                                                            </label>
-                                                        @endforeach
+                                                    <div class="border rounded p-2" style="max-height: 320px; overflow:auto;">
+                                                        <div class="category-tree" style="font-size: 0.9rem;" >
+                                                            @foreach ($categorys as $parent)
+                                                                <div class="mb-1" x-data="{ open: false }">
+                                                                    <div class="d-flex align-items-center gap-1 category-row">
+                                                                        @if ($parent->children->count())
+                                                                            <button type="button"
+                                                                                class="btn btn-sm btn-link text-decoration-none p-0 border-0 text-muted category-toggle"
+                                                                                style="font-size: 0.8rem;"
+                                                                                @click="open = !open">
+                                                                                <i class="fa-solid fa-chevron-right" x-show="!open"></i>
+                                                                                <i class="fa-solid fa-chevron-down" x-show="open"></i>
+                                                                            </button>
+                                                                        @else
+                                                                            <span style="width:1.4rem;"></span>
+                                                                        @endif
+
+                                                                        <div class="form-check m-0">
+                                                                            <input class="form-check-input me-2" type="checkbox"
+                                                                                value="{{ $parent->id }}"
+                                                                                wire:click="toggleCategory({{ $parent->id }})"
+                                                                                @checked(in_array($parent->id, $selected_category))>
+                                                                            <label class="form-check-label d-flex align-items-center">
+                                                                                <span>{{ $parent->name }}</span>
+                                                                                @if ($parent->children->count())
+                                                                                    <span class="text-muted ms-1">({{ $parent->children->count() }})</span>
+                                                                                @endif
+                                                                            </label>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    @if ($parent->children->count())
+                                                                        <div class="ms-4 mt-1" x-show="open" x-cloak>
+                                                                            @foreach ($parent->children as $child)
+                                                                                <div class="mb-1" x-data="{ open: false }">
+                                                                                    <div class="d-flex align-items-center gap-1 category-row">
+                                                                                        @if ($child->children->count())
+                                                                                            <button type="button"
+                                                                                                class="btn btn-sm btn-link text-decoration-none p-0 border-0 text-muted category-toggle"
+                                                                                                style="font-size: 0.8rem;"
+                                                                                                @click="open = !open">
+                                                                                                <i class="fa-solid fa-chevron-right" x-show="!open"></i>
+                                                                                                <i class="fa-solid fa-chevron-down" x-show="open"></i>
+                                                                                            </button>
+                                                                                        @else
+                                                                                            <span style="width:1.4rem;"></span>
+                                                                                        @endif
+
+                                                                                        <div class="form-check m-0">
+                                                                                            <input class="form-check-input me-2" type="checkbox"
+                                                                                                value="{{ $child->id }}"
+                                                                                                wire:click="toggleCategory({{ $child->id }})"
+                                                                                                @checked(in_array($child->id, $selected_category))>
+                                                                                            <label class="form-check-label d-flex align-items-center">
+                                                                                                <span>{{ $child->name }}</span>
+                                                                                                @if ($child->children->count())
+                                                                                                    <span class="text-muted ms-1">({{ $child->children->count() }})</span>
+                                                                                                @endif
+                                                                                            </label>
+                                                                                        </div>
+                                                                                    </div>
+
+                                                                                    @if ($child->children->count())
+                                                                                        <div class="ms-4 mt-1" x-show="open" x-cloak>
+                                                                                            @foreach ($child->children as $grandchild)
+                                                                                                <div class="mb-1 d-flex align-items-center gap-1 category-row">
+                                                                                                    <span style="width:1.4rem;"></span>
+                                                                                                    <div class="form-check m-0">
+                                                                                                        <input class="form-check-input me-2" type="checkbox"
+                                                                                                            value="{{ $grandchild->id }}"
+                                                                                                            wire:click="toggleCategory({{ $grandchild->id }})"
+                                                                                                            @checked(in_array($grandchild->id, $selected_category))>
+                                                                                                        <label class="form-check-label d-flex align-items-center">
+                                                                                                            <span>{{ $grandchild->name }}</span>
+                                                                                                        </label>
+                                                                                                    </div>
+                                                                                                </div>
+                                                                                            @endforeach
+                                                                                        </div>
+                                                                                    @endif
+                                                                                </div>
+                                                                            @endforeach
+                                                                        </div>
+                                                                    @endif
+                                                                </div>
+                                                            @endforeach
+                                                        </div>
                                                     </div>
                                                 @else
                                                     <div class="text-muted small fst-italic">
@@ -150,6 +283,7 @@
                                                         No categories found.
                                                     </div>
                                                 @endif
+
                                                 @error('selected_category')
                                                     <div class="invalid-feedback d-block">
                                                         {{ $message }}
@@ -676,14 +810,24 @@
                                         <div class="mb-3">
                                             <label class="form-label fw-semibold">Upload Images
                                                 <small class="text-muted d-block fw-normal">
-                                                    JPG / PNG / WEBP · Max 1 MB · 1350 × 1100 px · Aspect ratio 339:275
+                                                    JPG / PNG / WEBP · Max 5 MB · 1350 × 1100 px · Aspect ratio 339:275
                                                 </small>
                                             </label>
                                             <input type="file"
                                                 wire:model="images"
                                                 class="form-control"
                                                 multiple>
-                                            @error('previews.*') <small class="text-danger">{{ $message }}</small> @enderror
+                                            @error('images')
+                                                <small class="text-danger d-block">{{ $message }}</small>
+                                            @enderror
+
+                                            @if ($errors->has('images.*'))
+                                                @foreach ($errors->get('images.*') as $fileErrors)
+                                                    @foreach ($fileErrors as $message)
+                                                        <small class="text-danger d-block">{{ $message }}</small>
+                                                    @endforeach
+                                                @endforeach
+                                            @endif
 
                                             <div wire:loading wire:target="images" class="mt-2 text-primary">
                                                 <div class="spinner-border spinner-border-sm" role="status"></div>

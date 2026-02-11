@@ -112,7 +112,15 @@ class ProductEdit extends Component
             'stock' => $this->product->stock,
         ]);
 
-        $this->categorys = Category::where('is_visible',1)->where('parent_id',null)->get();
+        $this->categorys = Category::where('is_visible', 1)
+            ->whereNull('parent_id')
+            ->with(['children' => function ($query) {
+                $query->where('is_visible', 1)
+                    ->with(['children' => function ($childQuery) {
+                        $childQuery->where('is_visible', 1);
+                    }]);
+            }])
+            ->get();
         $this->brands = Brand::where('is_visible',1)->get();
 
         $this->selected_category = $this->product->categories()->pluck('categories.id')->toArray();
@@ -419,6 +427,85 @@ class ProductEdit extends Component
         $this->price = round($value * $rate->amount, 2);
     }
 
+    /**
+     * Category tree selection helpers (same behaviour as create page)
+     */
+
+    public function toggleCategory(int $categoryId): void
+    {
+        $category = Category::find($categoryId);
+
+        if (! $category) {
+            return;
+        }
+
+        if (in_array($categoryId, $this->selected_category)) {
+            $this->unselectCategoryWithDescendants($category);
+        } else {
+            $this->selectCategoryWithAncestorsAndDescendants($category);
+        }
+
+        $this->selected_category = array_values(array_unique($this->selected_category));
+    }
+
+    protected function selectCategoryWithAncestorsAndDescendants(Category $category): void
+    {
+        $idsToAdd = [$category->id];
+
+        // Add ancestors (upwards)
+        $current = $category->parent;
+        while ($current) {
+            $idsToAdd[] = $current->id;
+            $current = $current->parent;
+        }
+
+        // Add descendants (downwards, up to 3 levels total)
+        $idsToAdd = array_merge($idsToAdd, $this->getDescendantIds($category));
+
+        $this->selected_category = array_merge($this->selected_category, $idsToAdd);
+    }
+
+    protected function unselectCategoryWithDescendants(Category $category): void
+    {
+        $idsToRemove = [$category->id];
+        $idsToRemove = array_merge($idsToRemove, $this->getDescendantIds($category));
+
+        $this->selected_category = array_values(array_diff($this->selected_category, $idsToRemove));
+
+        // Clean up ancestors: if an ancestor has no selected descendants, unselect it too
+        $current = $category->parent;
+        while ($current) {
+            if (! $this->hasSelectedDescendant($current)) {
+                $this->selected_category = array_values(array_diff($this->selected_category, [$current->id]));
+            }
+            $current = $current->parent;
+        }
+    }
+
+    protected function getDescendantIds(Category $category): array
+    {
+        $ids = [];
+
+        $children = $category->children()->where('is_visible', 1)->get();
+        foreach ($children as $child) {
+            $ids[] = $child->id;
+
+            $grandChildren = $child->children()->where('is_visible', 1)->get();
+            foreach ($grandChildren as $grandChild) {
+                $ids[] = $grandChild->id;
+            }
+        }
+
+        return $ids;
+    }
+
+    protected function hasSelectedDescendant(Category $category): bool
+    {
+        $descendantIds = $this->getDescendantIds($category);
+
+        return count(array_intersect($this->selected_category, $descendantIds)) > 0;
+    }
+
     protected function stepRules()
     {
         return match ($this->currentStep) {
@@ -456,7 +543,7 @@ class ProductEdit extends Component
                     'required',
                     'image',
                     'mimes:jpg,jpeg,png,webp',
-                    'max:1024',
+                    'max:5120',
                     'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
                 ],
             ],
