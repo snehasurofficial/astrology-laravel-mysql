@@ -103,4 +103,72 @@ class AuthController extends Controller
         $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
         return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Get Successfully.']);
     }
+
+    public function user_update_address(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'first_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
+            'last_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
+            'email' => 'required|email',
+            'phone' => 'required|digits:10|regex:/^[6789]/',
+            'country' => 'required|exists:countries,id',
+            'state' => 'required|exists:states,id',
+            'city' => 'nullable|exists:cities,id',
+            'pincode' => 'required|digits:6',
+            'address' => 'nullable|string|max:255',
+            'address_id'=> 'required',
+        ],[
+            'pincode.digits' => 'The pincode must be exactly 6 digits.',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['status'=>false,'message'=>$validator->errors()->all()]);
+        }
+
+        $address = AddressBook::findOrFail($request->address_id);
+        $address->user_id = Auth::id();
+        $address->shipping_first_name = $address->billing_first_name = $request->first_name;
+        $address->shipping_last_name = $address->billing_last_name = $request->last_name;
+        $address->shipping_email = $address->billing_email = $request->email;
+        $address->shipping_phone_number = $address->billing_phone_number = $request->phone;
+        $address->shipping_address = $address->billing_address = $request->address;
+        $address->shipping_country = $address->billing_country = $request->country;
+        $address->shipping_state = $address->billing_state = $request->state;
+        $address->shipping_city = $address->billing_city = $request->city;
+        $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
+        if($address->update()){
+            return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Updated Successfully.']);
+        }else{
+            return response()->json(['status'=>false,'message'=>'Address not updated']);
+        }
+    }
+
+    public function delete_address(Request $request)
+    {
+        $AddressBook = AddressBook::findOrFail($request->address_id);
+        if($AddressBook){
+            $AddressBook->delete();
+            return response()->json(['status'=>true,'message'=>'Address Deleted Successfully.']);
+        }else{
+            return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
+        }
+    }
+
+    public function address_is_default(Request $request)
+    {
+        $findExistAddress = AddressBook::where('user_id',Auth::id())->get();
+        if($findExistAddress){
+            foreach ($findExistAddress as $address) {
+                $address->is_default = 0;
+                $address->save();
+            }
+        }
+
+        $AddressBook = AddressBook::findOrFail($request->address_id);
+        if($AddressBook){
+            $AddressBook->is_default = 1;
+            return response()->json(['status'=>true,'message'=>'Address Default Set Successfully.']);
+        }else{
+            return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
+        }
+    }
 }
