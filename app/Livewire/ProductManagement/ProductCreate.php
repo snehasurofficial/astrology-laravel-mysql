@@ -99,6 +99,11 @@ class ProductCreate extends Component
         $this->calculatePrice();
     }
 
+    public function updatedGstRate()
+    {
+        $this->calculatePrice();
+    }
+
     public function calculatePrice()
     {
         $price = (float) $this->price;
@@ -222,6 +227,8 @@ class ProductCreate extends Component
         } else {
             $this->price = 0;
         }
+
+        $this->calculatePrice();
     }
 
     /**
@@ -375,12 +382,6 @@ class ProductCreate extends Component
             $this->discount_price = 0;
             $this->gst_amount = 0;
             $this->total_price = 0;
-        }else if($this->product_type == 'gems'){
-            $this->discount_rate = 0;
-            $this->gst_rate = 0;
-            $this->discount_price = 0;
-            $this->gst_amount = 0;
-            $this->total_price = $this->price;
         }
         $this->validate($this->stepRules());
 

@@ -450,32 +450,31 @@
                                             </div>
                                             <div class="card border-0 shadow-sm">
                                                 <div class="card-body p-4">
-
-                                                    <h6 class="fw-semibold mb-3">Price Details</h6>
-
+                                                    <h6 class="fw-semibold mb-3">Price Breakdown</h6>
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>Product Price :</span>
+                                                        <span>Base Price</span>
                                                         <span>₹ {{ number_format($price ?? 0, 2) }}</span>
                                                     </div>
-
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>CGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>CGST ({{ $gst_rate / 2 }}%)</span>
                                                         <span>₹ {{ number_format($cgst ?? 0, 2) }}</span>
                                                     </div>
-
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>SGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>SGST ({{ $gst_rate / 2 }}%)</span>
                                                         <span>₹ {{ number_format($sgst ?? 0, 2) }}</span>
                                                     </div>
-
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>GST ({{ $gst_rate }}%) :</span>
+                                                        <span>Total GST ({{ $gst_rate }}%)</span>
                                                         <span>₹ {{ number_format($gst_amount ?? 0, 2) }}</span>
                                                     </div>
-                                                    <hr>
-                                                    <div class="d-flex justify-content-between text-danger">
-                                                        <span>Discount Price :</span>
+                                                    <div class="d-flex justify-content-between mb-2 text-danger">
+                                                        <span>Discount Amount</span>
                                                         <strong>₹ {{ number_format($discount_price ?? 0, 2) }}</strong>
+                                                    </div>
+                                                    <hr>
+                                                    <div class="d-flex justify-content-between fw-semibold">
+                                                        <span>Net Payable</span>
+                                                        <span>₹ {{ number_format($total_price ?? 0, 2) }}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -634,7 +633,10 @@
                                         @if($product_type == 'gems')
                                         <div class="row g-3">
                                             @php
-                                                $rattiPrice = getFirstRattiPriceFromCategories($selected_category, $product_grade_id);
+                                                $rattiPrice = null;
+                                                if ($product_grade_id && !empty($selected_category)) {
+                                                    $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
+                                                }
                                             @endphp
                                             <div class="mb-2">
                                                 @if($product_grade_id && !empty($selected_category))
@@ -663,48 +665,50 @@
                                                 <label class="form-label fw-semibold">
                                                     Carat <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" class="form-control"
-                                                    wire:model="carat"
-                                                    placeholder="Enter carat" readonly>
+                                                <input type="number" class="form-control" wire:model="carat" placeholder="Auto-calculated" readonly>
                                                 @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
                                                     Discount Rate %<span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" wire:model.lazy="discount_rate" class="form-control">
+                                                <input type="number" min="0" wire:model.lazy="discount_rate" class="form-control" placeholder="e.g. 5">
                                                 @error('discount_rate') <small class="text-danger">{{ $message }}</small> @enderror
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
                                                     GST (Goods & Services Tax) <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" wire:model.lazy="gst_rate" class="form-control">
+                                                <input type="number" min="0" wire:model.lazy="gst_rate" class="form-control" placeholder="e.g. 18">
                                                 @error('gst_rate') <small class="text-danger">{{ $message }}</small> @enderror
                                             </div>
                                             <div class="card border-0 shadow-sm mt-3">
                                                 <div class="card-body p-4">
-                                                    <h6 class="fw-semibold mb-3">Price Details</h6>
+                                                    <h6 class="fw-semibold mb-3">Gem Price Breakdown</h6>
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>Product Price :</span>
+                                                        <span>Base Price (Ratti × Rate)</span>
                                                         <span>₹ {{ number_format($price ?? 0, 2) }}</span>
                                                     </div>
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>CGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>CGST ({{ $gst_rate / 2 }}%)</span>
                                                         <span>₹ {{ number_format($cgst ?? 0, 2) }}</span>
                                                     </div>
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>SGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>SGST ({{ $gst_rate / 2 }}%)</span>
                                                         <span>₹ {{ number_format($sgst ?? 0, 2) }}</span>
                                                     </div>
                                                     <div class="d-flex justify-content-between mb-2">
-                                                        <span>GST ({{ $gst_rate }}%) :</span>
+                                                        <span>Total GST ({{ $gst_rate }}%)</span>
                                                         <span>₹ {{ number_format($gst_amount ?? 0, 2) }}</span>
                                                     </div>
-                                                    <hr>
-                                                    <div class="d-flex justify-content-between text-danger">
-                                                        <span>Discount Price :</span>
+                                                    <div class="d-flex justify-content-between mb-2 text-danger">
+                                                        <span>Discount Amount</span>
                                                         <strong>₹ {{ number_format($discount_price ?? 0, 2) }}</strong>
+                                                    </div>
+                                                    <hr>
+                                                    <div class="d-flex justify-content-between fw-semibold">
+                                                        <span>Net Payable</span>
+                                                        <span>₹ {{ number_format($total_price ?? 0, 2) }}</span>
                                                     </div>
                                                 </div>
                                             </div>

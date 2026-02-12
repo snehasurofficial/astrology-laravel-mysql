@@ -13,6 +13,9 @@ use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use App\Services\AuthkeyWhatsappService;
 
 class AuthController extends Controller
 {
@@ -219,6 +222,135 @@ public function login(Request $request)
         ]
     ])->cookie($sharedCookie);
 }
+
+    /**
+     * Request OTP for login via WhatsApp.
+     */
+    public function requestOtp(Request $request, AuthkeyWhatsappService $whatsappService)
+    {
+        $data = $request->validate([
+            'mobile_no' => 'required|string',
+            'country_code' => 'nullable|string',
+        ]);
+
+        $user = User::where('mobile_no', $data['mobile_no'])->first();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User not found for provided mobile number.',
+            ], 404);
+        }
+
+        // Restrict login for Super Admin role
+        if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Super Admins are not allowed to login via this API.',
+            ], 403);
+        }
+
+        $countryCode = $data['country_code'] ?? config('services.authkey.country_code', '91');
+
+        $otp = (string) random_int(1000, 9999);
+
+        $cacheKey = sprintf('login_otp:%s:%s', $countryCode, $data['mobile_no']);
+        Cache::put($cacheKey, $otp, now()->addMinutes(5));
+
+        $sent = $whatsappService->sendOtp($countryCode, $data['mobile_no'], $otp);
+
+        if (!$sent) {
+            // Clean up OTP from cache if sending failed
+            Cache::forget($cacheKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Unable to send OTP at the moment. Please try again later.',
+            ], 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'OTP sent successfully via WhatsApp.',
+        ]);
+    }
+
+    /**
+     * Verify OTP and login user.
+     */
+    public function verifyOtp(Request $request)
+    {
+        $data = $request->validate([
+            'mobile_no' => 'required|string',
+            'otp' => 'required|string',
+            'country_code' => 'nullable|string',
+        ]);
+
+        $countryCode = $data['country_code'] ?? config('services.authkey.country_code', '91');
+        $cacheKey = sprintf('login_otp:%s:%s', $countryCode, $data['mobile_no']);
+
+        $cachedOtp = Cache::get($cacheKey);
+
+        if (!$cachedOtp || $cachedOtp !== $data['otp']) {
+            throw ValidationException::withMessages([
+                'otp' => ['The provided OTP is invalid or has expired.'],
+            ]);
+        }
+
+        $user = User::where('mobile_no', $data['mobile_no'])->first();
+
+        if (!$user) {
+            Cache::forget($cacheKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'User not found for provided mobile number.',
+            ], 404);
+        }
+
+        // Restrict login for Super Admin role
+        if (method_exists($user, 'hasRole') && $user->hasRole('Super Admin')) {
+            Cache::forget($cacheKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Super Admins are not allowed to login via this API.',
+            ], 403);
+        }
+
+        // OTP is valid, consume it
+        Cache::forget($cacheKey);
+
+        $token = $user->createToken('mobile-app')->plainTextToken;
+        $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
+
+        $userData = $user->toArray();
+        $userData['country'] = \App\Models\Country::get_country_name($user->country_id ?? null);
+        $userData['state'] = \App\Models\State::get_state_name($user->state ?? null);
+        $userData['city'] = \App\Models\City::get_city_name($user->city ?? null);
+
+        $sharedCookie = cookie(
+            config('services.shared_auth.cookie_name', 'subdomain_api_token'),
+            $token,
+            config('services.shared_auth.cookie_ttl', 43200),
+            config('services.shared_auth.cookie_path', '/'),
+            config('services.shared_auth.cookie_domain', '.astrorajumaharaj.com'),
+            config('services.shared_auth.cookie_secure', true),
+            false,
+            false,
+            config('services.shared_auth.cookie_same_site', 'none')
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login successful',
+            'data' => [
+                'user' => $userData,
+                'token' => $token,
+                'roles' => $roles,
+            ]
+        ])->cookie($sharedCookie);
+    }
     /**
      * Logout user
      */

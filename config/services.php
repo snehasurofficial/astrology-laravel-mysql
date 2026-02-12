@@ -84,4 +84,12 @@ return [
     'cookie_same_site' => env('SESSION_SAME_SITE', 'none'),
     'cookie_ttl' => (int) env('SHARED_AUTH_COOKIE_TTL', 60 * 24 * 30),
 ],
+    
+    'authkey' => [
+        'base_url' => env('AUTHKEY_BASE_URL', 'https://console.authkey.io/restapi/requestjson.php'),
+        'token' => env('AUTHKEY_TOKEN'), // e.g. e56fee041ac05725
+        'wid' => env('AUTHKEY_WID', '25883'),
+        'country_code' => env('AUTHKEY_DEFAULT_COUNTRY_CODE', '91'),
+        'type' => env('AUTHKEY_MESSAGE_TYPE', 'text'),
+    ],
 ];

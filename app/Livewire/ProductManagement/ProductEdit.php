@@ -95,7 +95,7 @@ class ProductEdit extends Component
             'brand_id' => $this->product->brand_id,
             'product_grade_id' => $this->product->product_grade_id,
             'product_type' => $this->product->product_type,
-            'ratti' => $this->product->ratti,
+            'ratti' => (float) $this->product->ratti,
             'carat' => $this->product->carat,
             'sort_description' => $this->product->sort_description,
             'long_description' => $this->product->long_description,
@@ -113,6 +113,9 @@ class ProductEdit extends Component
             'sku' => $this->product->sku,
             'stock' => $this->product->stock,
         ]);
+
+        // Initialize tax breakdown fields based on current price/discount/GST
+        $this->calculatePrice();
         $this->product_grades = \App\Models\ProductGrade::all();
 
         $this->categorys = Category::where('is_visible', 1)
@@ -434,6 +437,8 @@ class ProductEdit extends Component
         } else {
             $this->price = 0;
         }
+
+        $this->calculatePrice();
     }
 
     /**
@@ -609,12 +614,6 @@ class ProductEdit extends Component
             $this->discount_price = 0;
             $this->gst_amount = 0;
             $this->total_price = 0;
-        }else if($this->product_type == 'gems'){
-            $this->discount_rate = 0;
-            $this->gst_rate = 0;
-            $this->discount_price = 0;
-            $this->gst_amount = 0;
-            $this->total_price = $this->price;
         }
         $this->validate($this->stepRules());
 

@@ -41,7 +41,7 @@ class Index extends Component
         // Only show Gemstone and its subcategories
         static $gemstoneRootId = null;
         if ($gemstoneRootId === null) {
-            $gemstoneRootId = Category::where('name', 'Gemstones')->value('id');
+            $gemstoneRootId = Category::where('name', 'Gemstone')->value('id');
         }
         if ($parentId === null) {
             // Only start from Gemstone root
