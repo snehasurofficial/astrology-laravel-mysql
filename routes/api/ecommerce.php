@@ -62,6 +62,9 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:api')->group(function () {
         Route::post('address-save', [AuthController::class, 'addressSave']);
         Route::get('address-get', [AuthController::class, 'addressGet']);
+        Route::post('address-update',[AuthController::class, 'user_update_address']);
+        Route::post('address-delete',[AuthController::class, 'delete_address']);
+        Route::post('address-is-default',[AuthController::class, 'address_is_default']);
         
         Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 
