@@ -21,11 +21,11 @@
 
                 <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
                     <!-- Search -->
-                    <input type="text" class="form-control" placeholder="Search customers..."
+                    <input type="text" class="form-control" placeholder="Search Products..."
                            wire:model.live="search" style="width:220px;">
 
                     <!-- Filters dropdown -->
-                    <div class="btn-group">
+                    {{-- <div class="btn-group">
                         <button type="button" class="btn btn-light" data-bs-toggle="dropdown">
                             Filters <i class="feather-filter ms-1"></i>
                         </button>
@@ -54,11 +54,11 @@
                                 </select>
                             </div>
                         </div>
-                    </div>
+                    </div> --}}
 
                     <a href="{{ route('product.create') }}" wire:navigate class="btn btn-primary">
                         <i class="feather-plus me-2"></i>
-                        <span>Create Products</span>
+                        <span>Create Product</span>
                     </a>
                 </div>
             </div>
@@ -128,30 +128,45 @@
                                         </td>
 
                                         <!-- Visibility -->
+
                                         <td>
-                                            <select class="form-control form-control-sm"
-                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.value, 'is_visible')">
-                                                <option value="1" @selected($product->is_visible)>Show</option>
-                                                <option value="0" @selected(!$product->is_visible)>Hide</option>
-                                            </select>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox"
+                                                    id="visibleSwitch{{ $product->id }}"
+                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.checked ? 1 : 0, 'is_visible')"
+                                                    @checked($product->is_visible)>
+                                                <label class="form-check-label" for="visibleSwitch{{ $product->id }}">
+                                                    {{ $product->is_visible ? 'Show' : 'Hide' }}
+                                                </label>
+                                            </div>
                                         </td>
 
                                         <!-- Featured -->
+
                                         <td>
-                                            <select class="form-control form-control-sm"
-                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.value, 'is_featured')">
-                                                <option value="1" @selected($product->is_featured)>Yes</option>
-                                                <option value="0" @selected(!$product->is_featured)>No</option>
-                                            </select>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox"
+                                                    id="featuredSwitch{{ $product->id }}"
+                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.checked ? 1 : 0, 'is_featured')"
+                                                    @checked($product->is_featured)>
+                                                <label class="form-check-label" for="featuredSwitch{{ $product->id }}">
+                                                    {{ $product->is_featured ? 'Yes' : 'No' }}
+                                                </label>
+                                            </div>
                                         </td>
 
                                         <!-- Show on Home -->
+
                                         <td>
-                                            <select class="form-control form-control-sm"
-                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.value, 'is_home')">
-                                                <option value="1" @selected($product->is_home)>Yes</option>
-                                                <option value="0" @selected(!$product->is_home)>No</option>
-                                            </select>
+                                            <div class="form-check form-switch">
+                                                <input class="form-check-input" type="checkbox"
+                                                    id="homeSwitch{{ $product->id }}"
+                                                    wire:change="toggleStatus({{ $product->id }}, $event.target.checked ? 1 : 0, 'is_home')"
+                                                    @checked($product->is_home)>
+                                                <label class="form-check-label" for="homeSwitch{{ $product->id }}">
+                                                    {{ $product->is_home ? 'Yes' : 'No' }}
+                                                </label>
+                                            </div>
                                         </td>
 
                                         <!-- Created At -->

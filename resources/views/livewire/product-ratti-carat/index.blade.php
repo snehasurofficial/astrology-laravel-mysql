@@ -21,11 +21,11 @@
 
                 <div class="d-flex align-items-center gap-2 page-header-right-items-wrapper">
                     <!-- Search -->
-                    <input type="text" class="form-control" placeholder="Search customers..."
-                           wire:model.live="search" style="width:220px;">
+                    {{-- <input type="text" class="form-control" placeholder="Search customers..."
+                           wire:model.live="search" style="width:220px;"> --}}
 
                     <!-- Filters dropdown -->
-                    <div class="btn-group">
+                    {{-- <div class="btn-group">
                         <button type="button" class="btn btn-light" data-bs-toggle="dropdown">
                             Filters <i class="feather-filter ms-1"></i>
                         </button>
@@ -54,12 +54,12 @@
                                 </select>
                             </div>
                         </div>
-                    </div>
+                    </div> --}}
 
-                    <a href="{{route('ratti.carat.create')}}" wire:navigate class="btn btn-primary d-none">
+                    {{-- <a href="{{route('ratti.carat.create')}}" wire:navigate class="btn btn-primary d-none">
                         <i class="feather-plus me-2"></i>
                         <span>Add New Ratti Carat</span>
-                    </a>
+                    </a> --}}
                 </div>
             </div>
         </div>
@@ -133,6 +133,6 @@
 
 @push('scripts')
 <script>
-   
+
 </script>
 @endpush

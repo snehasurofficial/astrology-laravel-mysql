@@ -39,7 +39,7 @@ use App\Livewire\Settings\ManageRoles;
 use App\Livewire\Settings\PlanAndPricing;
 use App\Livewire\Settings\PlanList;
 use App\Livewire\Settings\RolePermissionManager;
-
+use App\Livewire\ProductGradeManagement\ProductGradeIndex;
 use App\Livewire\SkillManagement\SkillList;
 use App\Livewire\SkillManagement\SkillForm;
 use App\Livewire\SlotManagement\CreateSlot;
@@ -331,7 +331,6 @@ Route::middleware(['auth'])->group(function () {
 
 
 
-
     Route::prefix('product')->group(function () {
 
         Route::prefix('category')->group(function () {
@@ -345,6 +344,12 @@ Route::middleware(['auth'])->group(function () {
             Route::get('/create', BrandCreate::class)->middleware(['permission:Create Brand'])->name('brand.create');
             Route::get('/edit/{id}', BrandEdit::class)->middleware(['permission:Edit Brand'])->name('brand.edit');
         });
+
+
+        Route::get('/product-grades', ProductGradeIndex::class)->name('product-grades');
+
+        // Product Price Master
+        Route::get('price-master', \App\Livewire\ProductPriceMasterManagement\Index::class)->name('price-master');
 
         Route::get('ratti-carat', RattiCarats::class)->name('ratti.carat');
         Route::get('ratti-carat/create', RattiCaratCreate::class)->name('ratti.carat.create');

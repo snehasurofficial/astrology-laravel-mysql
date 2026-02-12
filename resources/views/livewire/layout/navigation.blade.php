@@ -337,7 +337,9 @@
                         @endcan
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('brand') }}" wire:navigate><i class="feather-award text-warning me-1"></i> Brands</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('product') }}" wire:navigate><i class="feather-box text-success me-1"></i> Products</a></li>
-                        <li class="nxl-item"><a class="nxl-link" href="{{ route('tasks.create') }}" wire:navigate><i class="feather-filter text-info me-1"></i> Filter Attributes</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('product-grades') }}" wire:navigate><i class="feather-star text-info me-1"></i> Product Grades</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="{{ route('price-master') }}" wire:navigate><i class="feather-dollar-sign text-success me-1"></i> Product Price Master</a></li>
+                        <li class="nxl-item"><a class="nxl-link" href="#" wire:navigate><i class="feather-filter text-info me-1"></i> Filter Attributes</a></li>
                         <li class="nxl-item"><a class="nxl-link" href="{{ route('ratti.carat') }}" wire:navigate><i class="feather-filter text-info me-1"></i>Set Ratti Carat</a></li>
                     </ul>
                 </li>

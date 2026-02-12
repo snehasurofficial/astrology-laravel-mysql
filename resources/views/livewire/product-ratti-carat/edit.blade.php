@@ -52,24 +52,25 @@
                                     <input type="number"
                                         class="form-control"
                                         wire:model="carat"
-                                        placeholder="Enter Carat">
+                                        placeholder="Enter Carat"
+                                        step="0.01">
                                     @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
                                 <!-- Category -->
-                                <div class="col-md-4">
+                                {{-- <div class="col-md-4">
                                     <label class="form-label fw-semibold">
-                                        
+
                                     </label>
                                     <select class="form-select" wire:model="category_id">
-                                        <!-- <option value="">Select Category</option> -->
+
                                         <option value="1" selected>1 Ratti</option>
                                     </select>
                                     @error('category_id') <p class="text-danger small">{{ $message }}</p> @enderror
-                                </div>
+                                </div> --}}
 
                                 <!-- Price -->
-                                <div class="col-md-5">
+                                {{-- <div class="col-md-5">
                                     <label class="form-label fw-semibold">
                                         Price <span class="text-danger">*</span>
                                     </label>
@@ -78,7 +79,7 @@
                                         wire:model="amount"
                                         placeholder="Enter Price">
                                     @error('amount') <p class="text-danger small">{{ $message }}</p> @enderror
-                                </div>
+                                </div> --}}
 
                             </div>
 

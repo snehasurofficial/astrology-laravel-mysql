@@ -26,14 +26,15 @@ class ProductEdit extends Component
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
     public $currentStep = 1;
     public $totalSteps = 6;
-    
+
     public $productId;
     public $product;
-
+    public $product_grade_id;
+    public $product_grades = [];
     public $name;
     public $slug;
     public $brand_id;
-    public $product_type = 'simple'; 
+    public $product_type = 'simple';
     public $sort_description  = '';
     public $long_description = '';
 
@@ -58,7 +59,7 @@ class ProductEdit extends Component
     public $is_active = '0';
     public $is_visible = '1';
     public $selected_category = [];
-    
+
     public $available_variables = [];
     public $video_links = [];
 
@@ -92,6 +93,7 @@ class ProductEdit extends Component
         $this->fill([
             'name' => $this->product->name,
             'brand_id' => $this->product->brand_id,
+            'product_grade_id' => $this->product->product_grade_id,
             'product_type' => $this->product->product_type,
             'ratti' => $this->product->ratti,
             'carat' => $this->product->carat,
@@ -111,6 +113,7 @@ class ProductEdit extends Component
             'sku' => $this->product->sku,
             'stock' => $this->product->stock,
         ]);
+        $this->product_grades = \App\Models\ProductGrade::all();
 
         $this->categorys = Category::where('is_visible', 1)
             ->whereNull('parent_id')
@@ -330,7 +333,7 @@ class ProductEdit extends Component
         );
     }
 
-    // variation 
+    // variation
     public function showVariationForm()
     {
         $this->showVariationInput = true;
@@ -416,15 +419,21 @@ class ProductEdit extends Component
             $this->price = 0;
             return;
         }
-        $rate = RattiCarat::first();
-
+        $rate = \App\Models\RattiCarat::first();
         if (!$rate) {
             $this->carat = 0;
             $this->price = 0;
             return;
         }
         $this->carat = round($value * $rate->carat, 3);
-        $this->price = round($value * $rate->amount, 2);
+
+        // Use helper to get price per ratti for selected categories and grade
+        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
+        if ($rattiPrice) {
+            $this->price = round($value * $rattiPrice, 2);
+        } else {
+            $this->price = 0;
+        }
     }
 
     /**
@@ -512,6 +521,7 @@ class ProductEdit extends Component
             1 => [
                 'name' => 'required',
                 'brand_id' => 'required',
+                'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'nullable|array',
                 'selected_category.*' => 'exists:categories,id',
                 'product_type' => 'required',
@@ -544,7 +554,7 @@ class ProductEdit extends Component
                     'image',
                     'mimes:jpg,jpeg,png,webp',
                     'max:5120',
-                    'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
+                   // 'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
                 ],
             ],
         };
@@ -611,6 +621,7 @@ class ProductEdit extends Component
         $this->product->name = $this->name;
         $this->product->slug = createSlug($this->name, Product::class);
         $this->product->brand_id = $this->brand_id;
+        $this->product->product_grade_id = $this->product_grade_id;
         $this->product->product_type = $this->product_type ?? 'simple';
         $this->product->ratti = $this->ratti;
         $this->product->carat = $this->carat;
@@ -720,7 +731,7 @@ class ProductEdit extends Component
                 }
             }
         }
-        
+
         $this->reset(['images', 'previews']);
         if($this->currentStep == 6){
             $this->dispatch('redirect-after-delay');

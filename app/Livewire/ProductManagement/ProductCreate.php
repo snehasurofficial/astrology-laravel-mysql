@@ -15,6 +15,7 @@ use App\Models\Brand;
 use App\Models\Country;
 use App\Models\ProductCategory;
 use App\Models\ProductSpecification;
+use App\Models\ProductGrade;
 use App\Models\ProductVideo;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
@@ -27,14 +28,14 @@ class ProductCreate extends Component
     /** Step Control */
     public $currentStep = 1;
     public $totalSteps = 6;
-    
+
     public $name;
     public $slug;
     public $brand_id;
-    public $product_type = 'simple'; 
+    public $product_type = 'simple';
     public $short_description = '';
     public $long_description = '';
-
+    public $product_grade_id;
     public $price = 0;
     public $discount_rate = 0;
     public $gst_rate = 0;
@@ -57,7 +58,7 @@ class ProductCreate extends Component
     public $is_active = '0';
     public $is_visible = '1';
     public $selected_category = [];
-    
+
     public $available_variables = [];
     public $video_links = [];
 
@@ -74,6 +75,8 @@ class ProductCreate extends Component
     public $ratti = 0;
     public $carat = 0;
 
+    public $product_grades = [];
+
     public function mount()
     {
         $this->available_variables = [
@@ -83,6 +86,7 @@ class ProductCreate extends Component
             ]
         ];
         $this->video_links = $this->video_links ? $this->video_links : [''];
+        $this->product_grades = ProductGrade::all();
     }
 
     public function updatedPrice()
@@ -203,15 +207,21 @@ class ProductCreate extends Component
             $this->price = 0;
             return;
         }
-        $rate = RattiCarat::first();
-
+        $rate = \App\Models\RattiCarat::first();
         if (!$rate) {
             $this->carat = 0;
             $this->price = 0;
             return;
         }
         $this->carat = round($value * $rate->carat, 3);
-        $this->price = round($value * $rate->amount, 2);
+
+        // Use helper to get price per ratti for selected categories and grade
+        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
+        if ($rattiPrice) {
+            $this->price = round($value * $rattiPrice, 2);
+        } else {
+            $this->price = 0;
+        }
     }
 
     /**
@@ -301,6 +311,7 @@ class ProductCreate extends Component
             1 => [
                 'name' => 'required',
                 'brand_id' => 'required',
+                'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'required|array|min:1',
                 'selected_category.*' => 'exists:categories,id',
                 'product_type' => 'required',
@@ -377,6 +388,7 @@ class ProductCreate extends Component
         $product->name = $this->name;
         $product->slug = createSlug($this->name, Product::class);
         $product->brand_id = $this->brand_id;
+        $product->product_grade_id = $this->product_grade_id;
         $product->product_type = $this->product_type ?? 'simple';
         $product->ratti = $this->ratti;
         $product->carat = $this->carat;
@@ -472,7 +484,7 @@ class ProductCreate extends Component
                 }
             }
         }
-        
+
         $this->toast('Success', 'Product created successfully!', 'success');
         $this->reset();
         $this->currentStep = 1;
@@ -496,6 +508,7 @@ class ProductCreate extends Component
         return view('livewire.product-management.create', [
             'categorys' => $categorys,
             'brands' => $brands,
+            'product_grades' => $this->product_grades,
         ]);
     }
 }

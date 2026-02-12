@@ -101,4 +101,9 @@ class Product extends Model implements HasMedia
     {
         return $this->hasMany(Wishlist::class, 'product_id');
     }
+
+    public function productGrade()
+    {
+        return $this->belongsTo(ProductGrade::class);
+    }
 }

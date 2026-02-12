@@ -6,7 +6,7 @@
                 <h5 class="m-b-10">Product Create</h5>
             </div>
             <ul class="breadcrumb">
-                <li class="breadcrumb-item"><a href="{{route('product')}}" wire:navigate>products list</a></li>
+                <li class="breadcrumb-item"><a href="{{route('product')}}" wire:navigate>All Products</a></li>
                 <li class="breadcrumb-item">Create</li>
             </ul>
         </div>
@@ -182,6 +182,22 @@
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
                                                 </div>
+
+                                                <!-- Product Grade -->
+                                                <div class="mb-3">
+                                                    <label class="form-label">
+                                                        Product Grade
+                                                    </label>
+                                                    <select class="form-select" wire:model="product_grade_id">
+                                                        <option value="">Select Grade</option>
+                                                        @foreach($product_grades as $grade)
+                                                            <option value="{{ $grade->id }}">{{ $grade->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('product_grade_id')
+                                                        <small class="text-danger">{{ $message }}</small>
+                                                    @enderror
+                                                </div>
                                             </div>
 
                                             <!-- RIGHT SIDE -->
@@ -293,7 +309,7 @@
                                         </div>
 
                                         <div class="row mb-4">
-                                            <div class="col-lg-6 col-md-12 mb-3">
+                                            <div class="col-lg-12 col-md-12 mb-3">
                                                 <label class="form-label fw-semibold">
                                                     Short Description <span class="text-danger">*</span>
                                                 </label>
@@ -307,7 +323,7 @@
                                                     <p class="text-danger small">{{ $message }}</p>
                                                 @enderror
                                             </div>
-                                            <div class="col-lg-6 col-md-12 mb-3">
+                                            <div class="col-lg-12 col-md-12 mb-3">
                                                 <label class="form-label fw-semibold">
                                                     Long Description <span class="text-danger">*</span>
                                                 </label>
@@ -328,70 +344,49 @@
                                         <div class="row mb-4">
                                             <div class="form-section col-md-3">
                                                 <div class="form-section-title">Product Type</div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="switcher">
-                                                        <input type="radio" id="ProductTypeSimple" name="product_type" value="simple"
-                                                            wire:model.defer="product_type">
-                                                        <label for="ProductTypeSimple">Simple</label>
-                                                        <input type="radio" id="ProductTypeAttribute" name="product_type" value="attribute"
-                                                            wire:model.defer="product_type">
-                                                        <label for="ProductTypeAttribute">Attribute</label>
-                                                         <input type="radio" id="ProductTypeGems" name="product_type" value="gems"
-                                                            wire:model.defer="product_type">
-                                                        <label for="ProductTypeGems">Gems</label>
-                                                    </div>
+                                                <div class="btn-group" role="group" aria-label="Product Type">
+                                                    <input type="radio" class="btn-check" id="ProductTypeSimple" name="product_type" value="simple" wire:model.defer="product_type" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="ProductTypeSimple">Simple</label>
+                                                    <input type="radio" class="btn-check" id="ProductTypeAttribute" name="product_type" value="attribute" wire:model.defer="product_type" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="ProductTypeAttribute">Attribute</label>
+                                                    <input type="radio" class="btn-check" id="ProductTypeGems" name="product_type" value="gems" wire:model.defer="product_type" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="ProductTypeGems">Gems</label>
                                                 </div>
                                             </div>
                                             <div class="form-section col-md-2">
                                                 <div class="form-section-title">Special Product</div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="switcher">
-                                                        <input type="radio" id="popularCategoryYes" name="is_special" value="1"
-                                                            wire:model.defer="is_special" >
-                                                        <label for="popularCategoryYes">Yes</label>
-                                                        <input type="radio" id="popularCategoryNo" name="is_special" value="0"
-                                                            wire:model.defer="is_special">
-                                                        <label for="popularCategoryNo">No</label>
-                                                    </div>
+                                                <div class="btn-group w-100" role="group" aria-label="Special Product">
+                                                    <input type="radio" class="btn-check" id="specialYes" name="is_special" value="1" wire:model.defer="is_special" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="specialYes">Yes</label>
+                                                    <input type="radio" class="btn-check" id="specialNo" name="is_special" value="0" wire:model.defer="is_special" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="specialNo">No</label>
                                                 </div>
                                             </div>
                                             <div class="form-section col-md-2">
                                                 <div class="form-section-title">Featured Product</div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="switcher">
-                                                        <input type="radio" id="specialCategoryYes" name="is_featured" value="1"
-                                                            wire:model.defer="is_featured">
-                                                        <label for="specialCategoryYes">Yes</label>
-                                                        <input type="radio" id="specialCategoryNo" name="is_featured" value="0"
-                                                            wire:model.defer="is_featured">
-                                                        <label for="specialCategoryNo">No</label>
-                                                    </div>
+                                                <div class="btn-group w-100" role="group" aria-label="Featured Product">
+                                                    <input type="radio" class="btn-check" id="featuredYes" name="is_featured" value="1" wire:model.defer="is_featured" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="featuredYes">Yes</label>
+                                                    <input type="radio" class="btn-check" id="featuredNo" name="is_featured" value="0" wire:model.defer="is_featured" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="featuredNo">No</label>
                                                 </div>
                                             </div>
                                             <div class="form-section col-md-2">
                                                 <div class="form-section-title">Show on Home Page</div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="switcher">
-                                                        <input type="radio" id="showOnHomePageYes" name="is_home" value="1"
-                                                            wire:model.defer="is_home">
-                                                        <label for="showOnHomePageYes">Yes</label>
-                                                        <input type="radio" id="showOnHomePageNo" name="is_home" value="0"
-                                                            wire:model.defer="is_home">
-                                                        <label for="showOnHomePageNo">No</label>
-                                                    </div>
+                                                <div class="btn-group w-100" role="group" aria-label="Show on Home Page">
+                                                    <input type="radio" class="btn-check" id="homeShow" name="is_home" value="1" wire:model.defer="is_home" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="homeShow">Show</label>
+                                                    <input type="radio" class="btn-check" id="homeHide" name="is_home" value="0" wire:model.defer="is_home" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="homeHide">Hide</label>
                                                 </div>
                                             </div>
                                             <div class="form-section col-md-2">
                                                 <div class="form-section-title">Visibility</div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <div class="switcher">
-                                                        <input type="radio" id="visibilityShow" name="is_visible" value="1"
-                                                            wire:model.defer="is_visible">
-                                                        <label for="visibilityShow">Show</label>
-                                                        <input type="radio" id="visibilityHide" name="is_visible" value="0"
-                                                            wire:model.defer="is_visible">
-                                                        <label for="visibilityHide">Hide</label>
-                                                    </div>
+                                                <div class="btn-group w-100" role="group" aria-label="Visibility">
+                                                    <input type="radio" class="btn-check" id="visibleShow" name="is_visible" value="1" wire:model.defer="is_visible" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="visibleShow">Show</label>
+                                                    <input type="radio" class="btn-check" id="visibleHide" name="is_visible" value="0" wire:model.defer="is_visible" autocomplete="off">
+                                                    <label class="btn btn-outline-primary" for="visibleHide">Hide</label>
                                                 </div>
                                             </div>
                                         </div>
@@ -487,7 +482,7 @@
 
                                         </div>
                                         @endif
-                                        
+
                                         @if($product_type == 'attribute')
                                             <!-- Create Variation Button -->
                                             <button class="btn btn-info mb-3"
@@ -638,17 +633,33 @@
 
                                         @if($product_type == 'gems')
                                         <div class="row g-3">
-                                            <div class="col-md-4">
+                                            @php
+                                                $rattiPrice = getFirstRattiPriceFromCategories($selected_category, $product_grade_id);
+                                            @endphp
+                                            <div class="mb-2">
+                                                @if($product_grade_id && !empty($selected_category))
+                                                    @if($rattiPrice)
+                                                        <span class="badge bg-primary">1 Ratti Price: ₹ {{ number_format($rattiPrice, 2) }}</span>
+                                                    @else
+                                                        <span class="badge bg-warning text-dark">No price found for selected category/grade</span>
+                                                    @endif
+                                                @else
+                                                    <span class="text-muted small">Select category and grade to see price</span>
+                                                @endif
+                                            </div>
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
                                                     Enter Ratti <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" class="form-control"
-                                                    step="0.01"
-                                                    wire:model.live="ratti"
-                                                    placeholder="Enter Ratti">
+                                                <select class="form-select" wire:model.live="ratti">
+                                                    <option value="">Select Ratti</option>
+                                                    @for($r=3; $r<=15; $r+=0.5)
+                                                        <option value="{{ $r }}">{{ $r }}</option>
+                                                    @endfor
+                                                </select>
                                                 @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
                                                     Carat <span class="text-danger">*</span>
                                                 </label>
@@ -657,14 +668,45 @@
                                                     placeholder="Enter carat" readonly>
                                                 @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
-                                            <div class="col-md-4">
+                                            <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
-                                                    Price <span class="text-danger">*</span>
+                                                    Discount Rate %<span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" class="form-control"
-                                                    wire:model="price"
-                                                    placeholder="Enter price" readonly>
-                                                @error('price') <p class="text-danger small">{{ $message }}</p> @enderror
+                                                <input type="number" wire:model.lazy="discount_rate" class="form-control">
+                                                @error('discount_rate') <small class="text-danger">{{ $message }}</small> @enderror
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label fw-semibold">
+                                                    GST (Goods & Services Tax) <span class="text-danger">*</span>
+                                                </label>
+                                                <input type="number" wire:model.lazy="gst_rate" class="form-control">
+                                                @error('gst_rate') <small class="text-danger">{{ $message }}</small> @enderror
+                                            </div>
+                                            <div class="card border-0 shadow-sm mt-3">
+                                                <div class="card-body p-4">
+                                                    <h6 class="fw-semibold mb-3">Price Details</h6>
+                                                    <div class="d-flex justify-content-between mb-2">
+                                                        <span>Product Price :</span>
+                                                        <span>₹ {{ number_format($price ?? 0, 2) }}</span>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-2">
+                                                        <span>CGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>₹ {{ number_format($cgst ?? 0, 2) }}</span>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-2">
+                                                        <span>SGST ({{ $gst_rate / 2 }}%) :</span>
+                                                        <span>₹ {{ number_format($sgst ?? 0, 2) }}</span>
+                                                    </div>
+                                                    <div class="d-flex justify-content-between mb-2">
+                                                        <span>GST ({{ $gst_rate }}%) :</span>
+                                                        <span>₹ {{ number_format($gst_amount ?? 0, 2) }}</span>
+                                                    </div>
+                                                    <hr>
+                                                    <div class="d-flex justify-content-between text-danger">
+                                                        <span>Discount Price :</span>
+                                                        <strong>₹ {{ number_format($discount_price ?? 0, 2) }}</strong>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                         @endif
@@ -813,10 +855,31 @@
                                                     JPG / PNG / WEBP · Max 5 MB · 1350 × 1100 px · Aspect ratio 339:275
                                                 </small>
                                             </label>
-                                            <input type="file"
-                                                wire:model="images"
-                                                class="form-control"
-                                                multiple>
+                                            <div
+                                                x-data="{
+                                                    isDragging: false,
+                                                    handleDrop(e) {
+                                                        this.isDragging = false;
+                                                        let files = e.dataTransfer.files;
+                                                        $refs.input.files = files;
+                                                        $refs.input.dispatchEvent(new Event('change', { bubbles: true }));
+                                                    }
+                                                }"
+                                                x-on:dragover.prevent="isDragging = true"
+                                                x-on:dragleave.prevent="isDragging = false"
+                                                x-on:drop.prevent="handleDrop($event)"
+                                                class="border rounded p-4 text-center bg-light position-relative"
+                                                :class="{ 'border-primary': isDragging, 'bg-white': isDragging }"
+                                                style="cursor:pointer; min-height: 120px;"
+                                            >
+                                                <input type="file" wire:model="images" x-ref="input" class="d-none" multiple>
+                                                <div class="d-flex flex-column align-items-center justify-content-center h-100">
+                                                    <i class="fa fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                                                    <span class="fw-semibold">Drag & Drop images here</span>
+                                                    <span class="text-muted small">or click to browse</span>
+                                                </div>
+                                                <div x-on:click="$refs.input.click()" style="position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;"></div>
+                                            </div>
                                             @error('images')
                                                 <small class="text-danger d-block">{{ $message }}</small>
                                             @enderror
@@ -874,7 +937,7 @@
                                 </div>
                             @endif
 
-                           
+
 
                         </div>
 
@@ -909,6 +972,6 @@
 
 @push('scripts')
 <script>
-   
+
 </script>
 @endpush

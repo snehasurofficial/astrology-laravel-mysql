@@ -1,0 +1,143 @@
+<?php
+
+namespace App\Livewire\ProductPriceMasterManagement;
+
+use App\Models\ProductPriceMaster;
+use App\Models\Category;
+use App\Models\ProductGrade;
+use Livewire\Component;
+use Livewire\WithPagination;
+use App\Traits\WithSweetAlert;
+
+class Index extends Component
+{
+    use WithPagination, WithSweetAlert;
+
+    public $category_id;
+    public $product_grade_id;
+    public $ratti_price;
+    public $editId = null;
+    public $categories = [];
+    public $grades = [];
+    public $search = '';
+    public $perPage = 10;
+
+    protected $rules = [
+        'category_id' => 'required|exists:categories,id',
+        'product_grade_id' => 'required|exists:product_grades,id',
+        'ratti_price' => 'required|numeric|min:0',
+    ];
+
+    public function mount()
+    {
+        // Show all categories, indented by level, as array of ['id','name','indent']
+        $this->categories = $this->getIndentedCategoriesArray();
+        $this->grades = ProductGrade::pluck('name', 'id');
+    }
+
+    private function getIndentedCategoriesArray($parentId = null, $prefix = '')
+    {
+        $result = [];
+        // Only show Gemstone and its subcategories
+        static $gemstoneRootId = null;
+        if ($gemstoneRootId === null) {
+            $gemstoneRootId = Category::where('name', 'Gemstones')->value('id');
+        }
+        if ($parentId === null) {
+            // Only start from Gemstone root
+            if ($gemstoneRootId) {
+                $categories = Category::where('id', $gemstoneRootId)->get();
+            } else {
+                $categories = collect();
+            }
+        } else {
+            $categories = Category::where('parent_id', $parentId)->orderBy('name')->get();
+        }
+        foreach ($categories as $category) {
+            $result[] = [
+                'id' => $category->id,
+                'name' => $category->name,
+                'indent' => $prefix,
+            ];
+            $result = array_merge($result, $this->getIndentedCategoriesArray($category->id, $prefix . '&nbsp;&nbsp;'));
+        }
+        return $result;
+    }
+
+    public function render()
+    {
+        $query = ProductPriceMaster::with(['category', 'productGrade'])
+            ->when($this->search, function ($q) {
+                $q->whereHas('category', function ($q2) {
+                    $q2->where('name', 'like', "%{$this->search}%");
+                })->orWhereHas('productGrade', function ($q2) {
+                    $q2->where('name', 'like', "%{$this->search}%");
+                });
+            });
+
+        return view('livewire.product-price-master.index', [
+            'priceMasters' => $query->paginate($this->perPage),
+        ]);
+    }
+
+    public function save()
+    {
+        $this->validate();
+        try {
+            if ($this->editId) {
+                $ppm = ProductPriceMaster::findOrFail($this->editId);
+                $ppm->update([
+                    'category_id' => $this->category_id,
+                    'product_grade_id' => $this->product_grade_id,
+                    'ratti_price' => $this->ratti_price,
+                ]);
+                $this->toast('Updated successfully!');
+            } else {
+                ProductPriceMaster::create([
+                    'category_id' => $this->category_id,
+                    'product_grade_id' => $this->product_grade_id,
+                    'ratti_price' => $this->ratti_price,
+                ]);
+                $this->toast('Created successfully!');
+            }
+            $this->resetForm();
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() == 23000 && str_contains($e->getMessage(), 'product_price_masters_category_id_product_grade_id_unique')) {
+                $this->toast('Duplicate Entry', 'A price for this category and grade already exists.', 'error');
+            } else {
+                throw $e;
+            }
+        }
+    }
+
+    public function edit($id)
+    {
+        $ppm = ProductPriceMaster::findOrFail($id);
+        $this->editId = $id;
+        $this->category_id = $ppm->category_id;
+        $this->product_grade_id = $ppm->product_grade_id;
+        $this->ratti_price = $ppm->ratti_price;
+    }
+
+    public function confirmDelete($id)
+    {
+        $this->js("Swal.fire({title: 'Delete?', text: 'Are you sure?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Yes, delete it!'}).then((result) => { if (result.isConfirmed) { Livewire.dispatch('deleteConfirmed', { id: $id }); } })");
+    }
+
+    #[\Livewire\Attributes\On('deleteConfirmed')]
+    public function deleteConfirmed($id)
+    {
+        ProductPriceMaster::findOrFail($id)->delete();
+        $this->toast('Deleted successfully!');
+        $this->resetForm();
+    }
+
+    public function resetForm()
+    {
+        $this->editId = null;
+        $this->category_id = null;
+        $this->product_grade_id = null;
+        $this->ratti_price = null;
+        $this->resetValidation();
+    }
+}

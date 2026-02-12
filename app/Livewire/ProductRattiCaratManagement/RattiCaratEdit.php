@@ -60,17 +60,17 @@ class RattiCaratEdit extends Component
 
         $this->rattiCarat->ratti = $this->ratti;
         $this->rattiCarat->carat = $this->carat;
-        $this->rattiCarat->category_id = $this->category_id;
-        $this->rattiCarat->amount = $this->amount;
+        // $this->rattiCarat->category_id = $this->category_id;
+        // $this->rattiCarat->amount = $this->amount;
         $this->rattiCarat->updated_by = Auth::user()->id;
         $this->rattiCarat->update();
-        
+
         $this->toast('Success', 'Ratti Carat Updated successfully!', 'success');
     }
 
     public function render()
     {
-       
+
         return view('livewire.product-ratti-carat.edit');
     }
 }
