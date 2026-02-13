@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function () {
         Route::post('address-update',[AuthController::class, 'user_update_address']);
         Route::post('address-delete',[AuthController::class, 'delete_address']);
         Route::post('address-is-default',[AuthController::class, 'address_is_default']);
+        Route::post('address-view',[AuthController::class, 'address_view']);
         
         Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 
