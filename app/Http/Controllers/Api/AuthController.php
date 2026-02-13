@@ -171,4 +171,14 @@ class AuthController extends Controller
             return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
         }
     }
+
+    public function address_view(Request $request)
+    {
+        $AddressBook = AddressBook::findOrFail($request->address_id);
+        if($AddressBook){
+            return response()->json(['status'=>true,'AddressBook'=>$AddressBook,'message'=>'Address Get Successfully.']);
+        }else{
+            return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
+        }
+    }
 }
