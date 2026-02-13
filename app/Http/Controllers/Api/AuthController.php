@@ -166,6 +166,7 @@ class AuthController extends Controller
         $AddressBook = AddressBook::findOrFail($request->address_id);
         if($AddressBook){
             $AddressBook->is_default = 1;
+            $AddressBook->save();
             return response()->json(['status'=>true,'message'=>'Address Default Set Successfully.']);
         }else{
             return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
