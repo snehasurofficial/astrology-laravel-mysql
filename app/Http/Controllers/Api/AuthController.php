@@ -124,7 +124,7 @@ class AuthController extends Controller
             return response()->json(['status'=>false,'message'=>$validator->errors()->all()]);
         }
 
-        $address = AddressBook::findOrFail($request->address_id);
+        $address = AddressBook::find($request->address_id);
         $address->user_id = Auth::id();
         $address->shipping_first_name = $address->billing_first_name = $request->first_name;
         $address->shipping_last_name = $address->billing_last_name = $request->last_name;
@@ -135,7 +135,8 @@ class AuthController extends Controller
         $address->shipping_state = $address->billing_state = $request->state;
         $address->shipping_city = $address->billing_city = $request->city;
         $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
-        if($address->update()){
+        $address->save();
+        if($address){
             return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Updated Successfully.']);
         }else{
             return response()->json(['status'=>false,'message'=>'Address not updated']);
