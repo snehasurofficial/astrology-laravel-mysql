@@ -67,7 +67,7 @@ class OrderView extends Component
 
     public function updateStatus()
     {
-        
+
         if ($this->newStatus === $this->order->order_status) {
             return $this->toast('Info', 'No status change detected', 'info');
         }
@@ -102,6 +102,16 @@ class OrderView extends Component
                 'order_status' => $this->newStatus,
             ]);
         });
+
+
+
+        if ($this->newStatus === 'shipped') {
+            ///Courior
+
+        }
+
+
+
 
         $this->order->refresh();
         $this->resetInputs();
