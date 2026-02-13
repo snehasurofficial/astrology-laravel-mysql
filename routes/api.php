@@ -12,9 +12,10 @@ require __DIR__.'/api/ecommerce.php';
 require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
 Route::prefix('v1')->group(function () {
-           
+
     Route::post('login', [V1AuthController::class, 'login']);
     Route::post('login/otp/request', [V1AuthController::class, 'requestOtp']);
+    Route::post('login/otp/resend', [V1AuthController::class, 'resendOtp']);
     Route::post('login/otp/verify', [V1AuthController::class, 'verifyOtp']);
     Route::post('register', [V1AuthController::class, 'register']);
     Route::post('forgot-password', [V1AuthController::class, 'forgotPassword']);
