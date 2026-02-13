@@ -89,7 +89,7 @@ class AuthController extends Controller
         $address->shipping_state = $address->billing_state = $request->state;
         $address->shipping_city = $address->billing_city = $request->city;
         $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
-        $address->is_default = 1;
+        // $address->is_default = 1;
         if($address->save()){
             return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Save Successfully.']);
         }else{
@@ -166,7 +166,18 @@ class AuthController extends Controller
         $AddressBook = AddressBook::findOrFail($request->address_id);
         if($AddressBook){
             $AddressBook->is_default = 1;
+            $AddressBook->save();
             return response()->json(['status'=>true,'message'=>'Address Default Set Successfully.']);
+        }else{
+            return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
+        }
+    }
+
+    public function address_view(Request $request)
+    {
+        $AddressBook = AddressBook::findOrFail($request->address_id);
+        if($AddressBook){
+            return response()->json(['status'=>true,'AddressBook'=>$AddressBook,'message'=>'Address Get Successfully.']);
         }else{
             return response()->json(['status'=>false,'message'=>'Not Found any Address.']);
         }
