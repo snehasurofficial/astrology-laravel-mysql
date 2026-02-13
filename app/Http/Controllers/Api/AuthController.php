@@ -89,7 +89,7 @@ class AuthController extends Controller
         $address->shipping_state = $address->billing_state = $request->state;
         $address->shipping_city = $address->billing_city = $request->city;
         $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
-        $address->is_default = 1;
+        // $address->is_default = 1;
         if($address->save()){
             return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Save Successfully.']);
         }else{
