@@ -23,7 +23,7 @@ class CartController extends Controller
         $userId = Auth::id() ?? null;
         $guestId  = $request->guest_user_id ?? null;
 
-        if (!$userId || $guestId) {
+        if (!$userId && !$guestId) {
             return response()->json([
                 'status' => false,
                 'message' => 'Guest user ID  Or Auth ID not found'
