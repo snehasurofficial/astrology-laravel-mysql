@@ -20,17 +20,27 @@ class CartController extends Controller
 {
     public function index(Request $request){
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = Auth::id() ?? null;
+        $guestId  = $request->guest_user_id ?? null;
 
-        if (!$userId) {
+        if (!$userId || $guestId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'Guest user ID  Or Auth ID not found'
             ], 401);
         };
+        $ids = [];
+
+        if ($userId) {
+            $ids[] = $userId;
+        }
+
+        if ($guestId) {
+            $ids[] = $guestId;
+        }
 
         $carts = Cart::with('product', 'productVariationOption')
-                ->where('user_id', $userId)
+                ->whereIn('user_id', $ids)
                 ->get();
         return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
     }
