@@ -21,6 +21,16 @@ class Cart extends Model
 
     public function productVariationOption()
     {
-        return ProductVariationOption::whereIn('id',$this->product_variation_options_id ?? [])->get();
+        if (
+            empty($this->product_variation_options_id) ||
+            !is_array($this->product_variation_options_id)
+        ) {
+            return collect();
+        }
+
+        return ProductVariationOption::whereIn(
+            'id',
+            $this->product_variation_options_id
+        )->get();
     }
 }

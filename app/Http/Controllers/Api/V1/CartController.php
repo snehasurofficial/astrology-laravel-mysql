@@ -29,6 +29,7 @@ class CartController extends Controller
                 'message' => 'Guest user ID  Or Auth ID not found'
             ], 401);
         };
+
         $ids = [];
 
         if ($userId) {
