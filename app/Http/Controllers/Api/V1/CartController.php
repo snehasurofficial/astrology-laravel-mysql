@@ -40,9 +40,26 @@ class CartController extends Controller
             $ids[] = $guestId;
         }
 
-        $carts = Cart::with('product', 'productVariationOption')
+        $carts = Cart::with('product')
                 ->whereIn('user_id', $ids)
-                ->get();
+                ->get()
+                ->map(function ($cart) {
+                if (
+                    $cart->product &&
+                    $cart->product->type === 'attribute' &&
+                    !empty($cart->product_variation_options_id)
+                ) {
+                    $cart->productVariationOption =
+                        ProductVariationOption::whereIn(
+                            'id',
+                            $cart->product_variation_options_id
+                        )->get();
+                } else {
+                    $cart->productVariationOption = collect();
+                }
+
+                return $cart;
+            });
         return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
     }
 
