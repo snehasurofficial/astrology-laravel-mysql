@@ -20,18 +20,46 @@ class CartController extends Controller
 {
     public function index(Request $request){
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = Auth::id() ?? null;
+        $guestId  = $request->guest_user_id ?? null;
 
-        if (!$userId) {
+        if (!$userId && !$guestId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'Guest user ID  Or Auth ID not found'
             ], 401);
         };
 
-        $carts = Cart::with('product', 'productVariationOption')
-                ->where('user_id', $userId)
-                ->get();
+        $ids = [];
+
+        if ($userId) {
+            $ids[] = $userId;
+        }
+
+        if ($guestId) {
+            $ids[] = $guestId;
+        }
+
+        $carts = Cart::with('product')
+                ->whereIn('user_id', $ids)
+                ->get()
+                ->map(function ($cart) {
+                if (
+                    $cart->product &&
+                    $cart->product->type === 'attribute' &&
+                    !empty($cart->product_variation_options_id)
+                ) {
+                    $cart->productVariationOption =
+                        ProductVariationOption::whereIn(
+                            'id',
+                            $cart->product_variation_options_id
+                        )->get();
+                } else {
+                    $cart->productVariationOption = collect();
+                }
+
+                return $cart;
+            });
         return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
     }
 
@@ -66,7 +94,7 @@ class CartController extends Controller
             $item->variations = $variations;
             return $item;
         });
-        
+
         return response()->json(['status'=>true,'message'=>'Data fetched successfully','data'=>$wishlists]);
     }
 
@@ -132,7 +160,7 @@ class CartController extends Controller
 
         if (!$userId) {
             return response()->json([
-                'status' => false, 
+                'status' => false,
                 'message' => 'Guest user id not found'
             ]);
         }
@@ -187,7 +215,7 @@ class CartController extends Controller
             foreach($variationIds as $v){
                 $firstOption = ProductVariationOption::where('id',$v)->first();
                 $amount = $firstOption->price + $amount ;
-            } 
+            }
 
         }elseif($product->product_type == 'gems'){
 
@@ -197,7 +225,7 @@ class CartController extends Controller
 
             $perCaratPrice = $totalPrice / $totalCarat;
             $amount = $perCaratPrice * $selectedCarat;
-   
+
         }else{
             $amount = $product->total_price;
         }
@@ -262,7 +290,7 @@ class CartController extends Controller
 
             $perCaratPrice = $totalPrice / $totalCarat;
             $amount = $perCaratPrice * $selectedCarat;
-   
+
         }else{
             $amount = $product->total_price;
         }
@@ -295,7 +323,7 @@ class CartController extends Controller
             'message' => 'Product added to wishlist!',
         ]);
     }
-    
+
     public function delete_from_wishlist(Request $request)
     {
         $wishlist = Wishlist::findOrFail($request->id);
@@ -322,7 +350,7 @@ class CartController extends Controller
                         $firstOption = ProductVariationOption::where('id',$v)->first();
                         $amount += $firstOption->price;
                     }
-                    
+
                 }elseif($product->product_type == 'gems'){
 
                     $selectedCarat = $cart->carat;
@@ -331,7 +359,7 @@ class CartController extends Controller
 
                     $perCaratPrice = $totalPrice / $totalCarat;
                     $amount = $perCaratPrice * $selectedCarat;
-        
+
                 }else{
                     $amount = $product->total_price;
                 }
@@ -350,7 +378,7 @@ class CartController extends Controller
 
     public function deleteCartItem(Request $request)
     {
-        $cart = Cart::find($request->id);
+        $cart = Cart::find($request->cart_id);
         if ($cart) {
             $msg = $cart->product->name.' Deleted from Cart Successfully';
             $cart->delete();
@@ -385,23 +413,23 @@ class CartController extends Controller
                                 }
                                 return $v;
                             });
-    
+
                             // If variation exists, add the variation name and price
                             $cartItem->variation_name = $variations->pluck('variation_name')->join(', ');
                             $cartItem->variation_price = $variations->sum('price');
                             $cartItem->variations = $variations;
                             return $cartItem;
                         });
-    
+
         return response()->json(['status'=>true, 'message'=>'data fetch successfully', 'data'=>$carts]);
     }
-    
+
 
 
     public function applyCoupon(Request $request)
     {
         $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
-    
+
         if (!Auth::check()) {
             return response()->json(['status' => false, 'message' => 'You must be logged in to apply a coupon.']);
         }
@@ -490,7 +518,7 @@ class CartController extends Controller
                     ->firstWhere('custom_properties.is_main', true)?->getUrl();
 
                 if ($cartItem->product_variation_options_id) {
-                    $variation = $cartItem->productVariationOption; 
+                    $variation = $cartItem->productVariationOption;
                     $cartItem->variation_name = $variation ? $variation->variation_name : '';
                     $cartItem->variation_price = $variation ? $variation->price : 0;
                 } else {
@@ -519,7 +547,7 @@ class CartController extends Controller
 
         if (!$userId) {
             return response()->json([
-                'status' => false, 
+                'status' => false,
                 'message' => 'user not found'
             ], 401);
         }
@@ -608,4 +636,120 @@ class CartController extends Controller
             'message' => $cartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' added to cart successfully'
         ]);
     }
+
+
+
+/**
+     * Buy Now API: Instantly purchase a single product (bypasses cart)
+     * POST /api/v1/cart/buy-now
+     * Required: product_id, quantity, (optional: variation_id, carat, address, payment_method)
+     */
+    public function buyNow(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'product_id' => 'required|integer|exists:products,id',
+            'quantity' => 'required|integer|min:1',
+            'address' => 'required|string',
+            'payment_method' => 'required|in:cod,online,wallet',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
+        }
+
+        $userId = Auth::id() ?? $request->guest_user_id;
+        if (!$userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User not found'
+            ], 401);
+        }
+
+        $product = Product::findOrFail($request->product_id);
+        $variationIds = $request->variation_id ?? [];
+        $isAttributeProduct = $product->product_type === 'attribute';
+
+        // If the product is an attribute product, ensure variation_id is provided
+        if ($isAttributeProduct && !$request->has('variation_id')) {
+            return response()->json(['status'=>false,'message' => 'Please select a variation before buying.']);
+        }
+
+        // Stock check
+        if ($isAttributeProduct && $request->has('variation_id')) {
+            foreach ($variationIds as $optionId) {
+                $option = ProductVariationOption::find($optionId);
+                if (!$option || $option->stock < $request->quantity) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Stock not available for ' . ($option->variation_name ?? 'selected option')
+                    ]);
+                }
+            }
+        } else if ($product->stock < $request->quantity) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Stock not available for ' . $product->name
+            ]);
+        }
+
+        // Calculate amount
+        $amount = 0;
+        if($product->product_type == 'attribute'){
+            foreach($variationIds as $v){
+                $firstOption = ProductVariationOption::where('id',$v)->first();
+                $amount += $firstOption->price;
+            }
+        }elseif($product->product_type == 'gems'){
+            $selectedCarat = $request->carat;
+            $totalPrice = $product->total_price;
+            $totalCarat = $product->carat;
+            $perCaratPrice = $totalPrice / $totalCarat;
+            $amount = $perCaratPrice * $selectedCarat;
+        }else{
+            $amount = $product->total_price;
+        }
+
+        // Create order directly (bypassing cart)
+        $order = \App\Models\Order::create([
+            'user_id' => $userId,
+            'order_number' => 'ORD-' . strtoupper(uniqid()),
+            'total_amount' => $amount * $request->quantity,
+            'payment_method' => $request->payment_method,
+            'payment_status' => $request->payment_method === 'cod' ? 'pending' : 'paid',
+            'order_status' => 'pending',
+            'shipping_address' => $request->address,
+        ]);
+
+        $order->items()->create([
+            'product_id' => $product->id,
+            'product_variation_options_id' => $variationIds,
+            'quantity' => $request->quantity,
+            'price' => $amount,
+            'subtotal' => $amount * $request->quantity,
+        ]);
+
+        // Decrease stock
+        if ($isAttributeProduct && $request->has('variation_id')) {
+            foreach ($variationIds as $optionId) {
+                ProductVariationOption::where('id', $optionId)->decrement('stock', $request->quantity);
+            }
+        } else {
+            $product->decrement('stock', $request->quantity);
+        }
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Order placed successfully',
+            'order' => $order->load('items.product')
+        ], 201);
+    }
+
+
+
+
+
+
+
+
+
 }
