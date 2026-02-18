@@ -41,6 +41,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('carts',[CartController::class, 'index']);
         Route::post('cart/add-to-cart', [CartController::class, 'add_to_cart']);
+        Route::post('cart/buy-now', [CartController::class, 'buyNow']);
         Route::get('cart/count', [CartController::class, 'cartCount']);
         Route::get('wishlist/count', [CartController::class, 'wishlistCount']);
         Route::get('cart/products', [CartController::class, 'get_cart_products']);
@@ -66,7 +67,7 @@ Route::prefix('v1')->group(function () {
         Route::post('address-delete',[AuthController::class, 'delete_address']);
         Route::post('address-is-default',[AuthController::class, 'address_is_default']);
         Route::post('address-view',[AuthController::class, 'address_view']);
-        
+
         Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 
         // Orders
