@@ -378,8 +378,7 @@ class CartController extends Controller
 
     public function deleteCartItem(Request $request)
     {
-        $cart = Cart::find($request->id);
-        dd($cart);
+        $cart = Cart::find($request->cart_id);
         if ($cart) {
             $msg = $cart->product->name.' Deleted from Cart Successfully';
             $cart->delete();
