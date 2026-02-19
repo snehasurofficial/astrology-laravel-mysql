@@ -31,13 +31,17 @@ class CouponController extends Controller
                     ->orWhereColumn('usage_count', '<', 'total_usage_limit');
             })
             ->when($request->filled('product_id'), function ($query) use ($request) {
-                $query->whereHas('products', function ($q) use ($request) {
-                    $q->where('products.id', $request->product_id);
+                $productIds = (array) $request->product_id;
+
+                $query->whereHas('products', function ($q) use ($productIds) {
+                    $q->whereIn('products.id', $productIds);
                 });
             })
             ->when($request->filled('category_id'), function ($query) use ($request) {
-                $query->whereHas('categories', function ($q) use ($request) {
-                    $q->where('categories.id', $request->category_id);
+                $categoryIds = (array) $request->category_id;
+
+                $query->whereHas('categories', function ($q) use ($categoryIds) {
+                    $q->whereIn('categories.id', $categoryIds);
                 });
             })
             ->when($request->filled('order_total'), function ($query) use ($request) {
