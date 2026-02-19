@@ -287,7 +287,11 @@ class AuthController extends Controller
             'country_code' => 'nullable|string',
         ]);
 
-        $countryCode = $data['country_code'] ?? config('services.authkey.country_code', '91');
+        // Use the same country code logic as in requestOtp so that
+        // the cache key used for storing and verifying the OTP matches.
+        // If you later need multi-country support, make sure both
+        // requestOtp and verifyOtp use the same country_code source.
+        $countryCode = '91';
         $cacheKey = sprintf('login_otp:%s:%s', $countryCode, $data['mobile_no']);
 
         $cachedOtp = Cache::get($cacheKey);
