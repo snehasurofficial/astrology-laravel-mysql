@@ -60,11 +60,12 @@ class AuthController extends Controller
             'last_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
             'email' => 'required|email',
             'phone' => 'required|digits:10|regex:/^[6789]/',
-            'country' => 'required|exists:countries,id',
             'state' => 'required|exists:states,id',
             'city' => 'nullable|exists:cities,id',
             'pincode' => 'required|digits:6',
             'address' => 'nullable|string|max:255',
+            'landmark' => 'nullable|string|max:255',
+            'type' => 'nullable|in:home,office,others',
         ],[
             'pincode.digits' => 'The pincode must be exactly 6 digits.',
         ]);
@@ -85,15 +86,17 @@ class AuthController extends Controller
         $address->shipping_email = $address->billing_email = $request->email;
         $address->shipping_phone_number = $address->billing_phone_number = $request->phone;
         $address->shipping_address = $address->billing_address = $request->address;
-        $address->shipping_country = $address->billing_country = $request->country;
+        $address->shipping_country = $address->billing_country = 101;
         $address->shipping_state = $address->billing_state = $request->state;
         $address->shipping_city = $address->billing_city = $request->city;
         $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
+        $address->landmark = $request->landmark;
+        $address->type = $request->type;
         // $address->is_default = 1;
         if($address->save()){
             return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Save Successfully.']);
         }else{
-            
+
             return response()->json(['status'=>false,'message'=>'Address Not Saved']);
         }
     }
@@ -111,11 +114,12 @@ class AuthController extends Controller
             'last_name' => 'required|regex:/^[a-zA-Z\s]+$/|max:255',
             'email' => 'required|email',
             'phone' => 'required|digits:10|regex:/^[6789]/',
-            'country' => 'required|exists:countries,id',
             'state' => 'required|exists:states,id',
             'city' => 'nullable|exists:cities,id',
             'pincode' => 'required|digits:6',
             'address' => 'nullable|string|max:255',
+            'landmark' => 'nullable|string|max:255',
+            'type' => 'nullable|in:home,office,others',
             'address_id'=> 'required',
         ],[
             'pincode.digits' => 'The pincode must be exactly 6 digits.',
@@ -131,10 +135,12 @@ class AuthController extends Controller
         $address->shipping_email = $address->billing_email = $request->email;
         $address->shipping_phone_number = $address->billing_phone_number = $request->phone;
         $address->shipping_address = $address->billing_address = $request->address;
-        $address->shipping_country = $address->billing_country = $request->country;
+        $address->shipping_country = $address->billing_country = 101;
         $address->shipping_state = $address->billing_state = $request->state;
         $address->shipping_city = $address->billing_city = $request->city;
         $address->shipping_zip_code = $address->billing_zip_code = $request->pincode;
+        $address->landmark = $request->landmark;
+        $address->type = $request->type;
         $address->save();
         if($address){
             return response()->json(['status'=>true,'address'=>$address,'message'=>'Address Updated Successfully.']);
