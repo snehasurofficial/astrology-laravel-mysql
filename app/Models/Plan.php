@@ -24,9 +24,6 @@ class Plan extends Model
     ];
 
 
-    public function coupons()
-    {
-        return $this->belongsToMany(Coupon::class, 'coupon_plan');
-    }
+    // Legacy coupons() relationship via coupon_plan pivot has been removed.
 
 }

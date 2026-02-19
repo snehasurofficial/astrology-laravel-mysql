@@ -137,8 +137,8 @@
                                     <th>#</th>
                                     <th>Name</th>
                                     <th>Code</th>
-                                    <th>Discount (%)</th>
-                                    <th>Plans</th>
+                                    <th>Discount</th>
+                                    <th>Scope</th>
                                     <th>Validity</th>
                                     <th>Status</th>
                                     <th>Created</th>
@@ -151,27 +151,61 @@
                                         <td>{{ $coupons->firstItem() + $index }}</td>
                                         <td>{{ $coupon->coupon_name }}</td>
                                         <td><span class="coupon-code">{{ $coupon->coupon_code }}</span></td>
-                                        <td>{{ $coupon->discount }}%</td>
                                         <td>
-                                            @if ($coupon->plans->count())
-                                                @foreach ($coupon->plans as $plan)
+                                            @php
+                                                $displayDiscount = null;
+                                                if ($coupon->discount_type) {
+                                                    $displayDiscount = $coupon->discount_type === 'percentage'
+                                                        ? $coupon->discount_value . '%'
+                                                        : $coupon->discount_value;
+                                                } elseif (!is_null($coupon->discount)) {
+                                                    $displayDiscount = $coupon->discount . '%';
+                                                }
+                                            @endphp
+                                            {{ $displayDiscount ?? '-' }}
+                                        </td>
+                                        <td>
+                                            @php
+                                                $productCount = method_exists($coupon, 'products') && $coupon->products
+                                                    ? $coupon->products->count()
+                                                    : 0;
+                                                $categoryCount = method_exists($coupon, 'categories') && $coupon->categories
+                                                    ? $coupon->categories->count()
+                                                    : 0;
+                                            @endphp
+
+                                            @if ($productCount || $categoryCount)
+                                                @if ($productCount)
                                                     <span class="plans-badge"><i
-                                                            class="fa-solid fa-cube me-1"></i>{{ $plan->plan_name }}</span>
-                                                @endforeach
+                                                            class="fa-solid fa-box me-1"></i>{{ $productCount }}
+                                                        products</span>
+                                                @endif
+                                                @if ($categoryCount)
+                                                    <span class="plans-badge"><i
+                                                            class="fa-solid fa-tags me-1"></i>{{ $categoryCount }}
+                                                        categories</span>
+                                                @endif
                                             @else
-                                                <span class="text-muted small fst-italic">All Plans</span>
+                                                <span class="text-muted small fst-italic">All products & categories</span>
                                             @endif
                                         </td>
                                         <td>
-                                            @if ($coupon->valid_from)
-                                                {{ \Carbon\Carbon::parse($coupon->valid_from)->format('d M') }} –
-                                                {{ \Carbon\Carbon::parse($coupon->valid_to)->format('d M, Y') }}
+                                            @php
+                                                $start = $coupon->start_date ?? $coupon->valid_from;
+                                                $end = $coupon->expiry_date ?? $coupon->valid_to;
+                                            @endphp
+                                            @if ($start || $end)
+                                                {{ $start ? \Carbon\Carbon::parse($start)->format('d M') : 'Now' }} –
+                                                {{ $end ? \Carbon\Carbon::parse($end)->format('d M, Y') : 'No expiry' }}
                                             @else
                                                 <span class="text-muted">No limit</span>
                                             @endif
                                         </td>
                                         <td>
-                                            @if ($coupon->status)
+                                            @php
+                                                $isActive = !is_null($coupon->is_active) ? $coupon->is_active : $coupon->status;
+                                            @endphp
+                                            @if ($isActive)
                                                 <span class="badge-active">
                                                     <i class="fa-solid fa-circle-check me-1"></i> Active
                                                 </span>
@@ -229,7 +263,10 @@
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <h6 class="fw-semibold text-dark mb-0">{{ $coupon->coupon_name }}</h6>
 
-                            @if ($coupon->status)
+                            @php
+                                $isActive = !is_null($coupon->is_active) ? $coupon->is_active : $coupon->status;
+                            @endphp
+                            @if ($isActive)
                                 <span class="badge-active px-2 py-1">
                                     <i class="fa-solid fa-circle-check me-1"></i> Active
                                 </span>
@@ -249,29 +286,52 @@
                         <!-- Discount -->
                         <div class="text-muted small mb-2">
                             <i class="fa-solid fa-percent me-1 text-success"></i>
-                            Discount: <strong class="text-dark">{{ $coupon->discount }}%</strong>
+                            @php
+                                $displayDiscount = null;
+                                if ($coupon->discount_type) {
+                                    $displayDiscount = $coupon->discount_type === 'percentage'
+                                        ? $coupon->discount_value . '%'
+                                        : $coupon->discount_value;
+                                } elseif (!is_null($coupon->discount)) {
+                                    $displayDiscount = $coupon->discount . '%';
+                                }
+                            @endphp
+                            Discount: <strong class="text-dark">{{ $displayDiscount ?? '-' }}</strong>
                         </div>
 
-                        <!-- Plans -->
+                        <!-- Scope -->
                         <div class="mb-2">
-                            <i class="fa-solid fa-cubes me-1 text-info"></i>
-                            @if ($coupon->plans->count())
-                                @foreach ($coupon->plans as $plan)
-                                    <span class="plans-badge">
-                                        {{ $plan->plan_name }}
-                                    </span>
-                                @endforeach
+                            <i class="fa-solid fa-layer-group me-1 text-info"></i>
+                            @php
+                                $productCount = method_exists($coupon, 'products') && $coupon->products
+                                    ? $coupon->products->count()
+                                    : 0;
+                                $categoryCount = method_exists($coupon, 'categories') && $coupon->categories
+                                    ? $coupon->categories->count()
+                                    : 0;
+                            @endphp
+                            @if ($productCount || $categoryCount)
+                                @if ($productCount)
+                                    <span class="plans-badge">{{ $productCount }} products</span>
+                                @endif
+                                @if ($categoryCount)
+                                    <span class="plans-badge">{{ $categoryCount }} categories</span>
+                                @endif
                             @else
-                                <span class="text-muted small fst-italic">All Plans</span>
+                                <span class="text-muted small fst-italic">All products & categories</span>
                             @endif
                         </div>
 
                         <!-- Validity -->
                         <div class="text-muted small mb-3">
                             <i class="fa-solid fa-calendar-days me-1 text-warning"></i>
-                            @if ($coupon->valid_from)
-                                {{ \Carbon\Carbon::parse($coupon->valid_from)->format('d M') }} –
-                                {{ \Carbon\Carbon::parse($coupon->valid_to)->format('d M, Y') }}
+                            @php
+                                $start = $coupon->start_date ?? $coupon->valid_from;
+                                $end = $coupon->expiry_date ?? $coupon->valid_to;
+                            @endphp
+                            @if ($start || $end)
+                                {{ $start ? \Carbon\Carbon::parse($start)->format('d M') : 'Now' }} –
+                                {{ $end ? \Carbon\Carbon::parse($end)->format('d M, Y') : 'No expiry' }}
                             @else
                                 <span>No limit</span>
                             @endif

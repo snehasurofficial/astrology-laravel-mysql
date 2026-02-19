@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 // Ecommerce API routes
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\CartController;
+use App\Http\Controllers\Api\V1\CouponController;
 use App\Http\Controllers\Api\V1\CheckoutController;
 use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\AuthController;
@@ -50,6 +51,8 @@ Route::prefix('v1')->group(function () {
         Route::post('delete/cart/item', [CartController::class, 'deleteCartItem']);
         Route::get('wishlist',[CartController::class, 'wishlist_index']);
         Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist']);
+        Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
+        Route::get('coupons', [CouponController::class, 'index']);
     });
 
     Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
@@ -67,8 +70,6 @@ Route::prefix('v1')->group(function () {
         Route::post('address-delete',[AuthController::class, 'delete_address']);
         Route::post('address-is-default',[AuthController::class, 'address_is_default']);
         Route::post('address-view',[AuthController::class, 'address_view']);
-
-        Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
 
         // Orders
         Route::get('/orders', [OrderController::class, 'index']);

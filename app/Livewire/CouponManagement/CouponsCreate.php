@@ -3,7 +3,8 @@
 namespace App\Livewire\CouponManagement;
 
 use App\Models\Coupon;
-use App\Models\Plan;
+use App\Models\Category;
+use App\Models\Product;
 use App\Traits\WithSweetAlert;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
@@ -15,15 +16,23 @@ class CouponsCreate extends Component
     public $coupon_id;
     public $coupon_name;
     public $coupon_code;
-    public $discount;
-    public $valid_from;
-    public $valid_to;
-    public $usage_limit;
-    public $selected_plans = [];
+    public $discount_type = 'percentage';
+    public $discount_value;
+    public $maximum_discount_amount;
+    public $minimum_order_value;
+    public $maximum_order_value;
+    public $total_usage_limit;
+    public $per_user_limit;
+    public $usage_count = 0;
+    public $start_date;
+    public $expiry_date;
+    public $is_active = true;
+    public $selected_products = [];
+    public $selected_categories = [];
     public $note;
-    public $status = 1;
     public $isEdit = false;
-    public $plans = [];
+    public $products = [];
+    public $categories = [];
 
     protected function rules()
     {
@@ -35,34 +44,48 @@ class CouponsCreate extends Component
                 'max:50',
                 Rule::unique('coupons', 'coupon_code')->ignore($this->coupon_id),
             ],
-            'discount' => 'required|numeric|min:0|max:100',
-            'valid_from' => 'nullable|date',
-            'valid_to' => 'nullable|date|after_or_equal:valid_from',
-            'usage_limit' => 'nullable|integer|min:1',
-            'status' => 'required|in:0,1',
+            'discount_type' => ['required', Rule::in(['percentage', 'fixed'])],
+            'discount_value' => 'required|numeric|min:0.01',
+            'maximum_discount_amount' => 'nullable|numeric|min:0',
+            'minimum_order_value' => 'nullable|numeric|min:0',
+            'maximum_order_value' => 'nullable|numeric|min:0|gte:minimum_order_value',
+            'total_usage_limit' => 'nullable|integer|min:1',
+            'per_user_limit' => 'nullable|integer|min:1',
+            'start_date' => 'nullable|date',
+            'expiry_date' => 'nullable|date|after_or_equal:start_date',
+            'is_active' => 'boolean',
             'note' => 'nullable|string',
-            'selected_plans' => 'nullable|array',
+            'selected_products' => 'nullable|array',
+            'selected_categories' => 'nullable|array',
         ];
     }
 
     public function mount($id = null)
     {
-        $this->plans = Plan::select('id', 'plan_name')->orderBy('plan_name')->get();
+        $this->products = Product::select('id', 'name')->orderBy('name')->limit(50)->get();
+        $this->categories = Category::select('id', 'name')->orderBy('name')->limit(50)->get();
 
         if ($id) {
-            $coupon = Coupon::with('plans')->findOrFail($id);
+            $coupon = Coupon::with(['products', 'categories'])->findOrFail($id);
 
             $this->fill([
                 'coupon_id' => $coupon->id,
                 'coupon_name' => $coupon->coupon_name,
                 'coupon_code' => $coupon->coupon_code,
-                'discount' => $coupon->discount,
-                'valid_from' => $coupon->valid_from,
-                'valid_to' => $coupon->valid_to,
-                'usage_limit' => $coupon->usage_limit,
+                'discount_type' => $coupon->discount_type,
+                'discount_value' => $coupon->discount_value,
+                'maximum_discount_amount' => $coupon->maximum_discount_amount,
+                'minimum_order_value' => $coupon->minimum_order_value,
+                'maximum_order_value' => $coupon->maximum_order_value,
+                'total_usage_limit' => $coupon->total_usage_limit,
+                'per_user_limit' => $coupon->per_user_limit,
+                'usage_count' => $coupon->usage_count,
+                'start_date' => $coupon->start_date,
+                'expiry_date' => $coupon->expiry_date,
                 'note' => $coupon->note,
-                'status' => $coupon->status,
-                'selected_plans' => $coupon->plans->pluck('id')->toArray(),
+                'is_active' => $coupon->is_active,
+                'selected_products' => $coupon->products->pluck('id')->toArray(),
+                'selected_categories' => $coupon->categories->pluck('id')->toArray(),
                 'isEdit' => true,
             ]);
         }
@@ -70,32 +93,38 @@ class CouponsCreate extends Component
 
     public function saveCoupon()
     {
-        // ✅ Validate input
+        //  Validate input
         $validated = $this->validate();
 
-        // ✅ Create or Update
+        //  Create or Update
         $coupon = Coupon::updateOrCreate(
             ['id' => $this->coupon_id],
             [
                 'coupon_name' => $this->coupon_name,
                 'coupon_code' => strtoupper(trim($this->coupon_code)),
-                'discount' => $this->discount,
-                'valid_from' => $this->valid_from ?: null,
-                'valid_to' => $this->valid_to ?: null,
-                'usage_limit' => $this->usage_limit ?: null,
+                'discount_type' => $this->discount_type,
+                'discount_value' => $this->discount_value,
+                'maximum_discount_amount' => $this->maximum_discount_amount ?: null,
+                'minimum_order_value' => $this->minimum_order_value ?: null,
+                'maximum_order_value' => $this->maximum_order_value ?: null,
+                'total_usage_limit' => $this->total_usage_limit ?: null,
+                'per_user_limit' => $this->per_user_limit ?: null,
+                'start_date' => $this->start_date ?: null,
+                'expiry_date' => $this->expiry_date ?: null,
+                'is_active' => (bool) $this->is_active,
                 'note' => $this->note,
-                'status' => $this->status,
                 'created_by' => auth()->id() ?? 1, // prevent null
             ]
         );
 
-        // ✅ Sync many-to-many relationship
-        $coupon->plans()->sync($this->selected_plans ?? []);
+        //  Sync many-to-many relationships
+        $coupon->products()->sync($this->selected_products ?? []);
+        $coupon->categories()->sync($this->selected_categories ?? []);
 
-        // ✅ Toast feedback
+        //  Toast feedback
         $this->toast('', $this->isEdit ? 'Coupon updated successfully!' : 'Coupon created successfully!', 'success');
 
-        // ✅ Redirect or reset
+        //  Redirect or reset
         if ($this->isEdit) {
             return redirect()->route('coupons.index');
         }
@@ -106,12 +135,16 @@ class CouponsCreate extends Component
     public function resetForm()
     {
         $this->reset([
-            'coupon_id', 'coupon_name', 'coupon_code', 'discount',
-            'valid_from', 'valid_to', 'usage_limit', 'selected_plans',
-            'note', 'status', 'isEdit',
+            'coupon_id', 'coupon_name', 'coupon_code',
+            'discount_type', 'discount_value', 'maximum_discount_amount',
+            'minimum_order_value', 'maximum_order_value',
+            'total_usage_limit', 'per_user_limit', 'usage_count',
+            'start_date', 'expiry_date',
+            'selected_products', 'selected_categories',
+            'note', 'is_active', 'isEdit',
         ]);
 
-        $this->status = 1;
+        $this->is_active = true;
         $this->isEdit = false;
     }
 

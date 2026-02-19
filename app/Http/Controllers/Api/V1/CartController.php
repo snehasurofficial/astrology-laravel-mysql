@@ -15,6 +15,7 @@ use App\Models\Product;
 use App\Models\Wishlist;
 use App\Models\CouponUsage;
 use App\Models\ProductVariationOption;
+use App\Services\CouponValidationService;
 
 class CartController extends Controller
 {
@@ -426,58 +427,61 @@ class CartController extends Controller
 
 
 
-    public function applyCoupon(Request $request)
+    public function applyCoupon(Request $request, CouponValidationService $couponValidationService)
     {
-        $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
+        $request->validate([
+            'coupon_code' => 'required|string',
+        ]);
 
-        if (!Auth::check()) {
-            return response()->json(['status' => false, 'message' => 'You must be logged in to apply a coupon.']);
-        }
+        $userId = Auth::id();
+        $guestId = $request->guest_user_id;
 
-        $coupon = Coupon::where('coupon_code', $request->coupon_code)
-            ->where('status', 1)
-            ->whereDate('valid_from', '<=', now())
-            ->whereDate('valid_to', '>=', now())
-            ->first();
-
-        if (!$coupon) {
-            return response()->json(['status' => false, 'message' => 'Invalid or expired coupon']);
-        }
-
-        // Check if the user has already used this coupon (Only if usage_type is 'one-time')
-        if ($coupon->usage_limit >= 1) {
-            $alreadyUsed = CouponUsage::where('user_id', $userId)
-                ->where('coupon_id', $coupon->id)
-                ->exists();
-
-            if ($alreadyUsed) {
-                return response()->json(['status' => false, 'message' => 'You have already used this coupon.']);
-            }
-        }else{
-             return response()->json(['status' => false, 'message' => 'This coupon has reached its usage limit.']);
-        }
-
-        $cartTotal = calculate_cart_total($request->guest_user_id);
-
-        if ($cartTotal < $coupon->minimum_purchase) {
+        if (! $userId && ! $guestId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Minimum purchase of Rs ' . $coupon->minimum_purchase . ' required'
-            ]);
+                'message' => 'Guest user ID or authenticated user not found.',
+            ], 401);
         }
 
-        $discount = ($cartTotal * $coupon->discount) / 100;
+        $ids = [];
+        if ($userId) {
+            $ids[] = $userId;
+        }
+        if ($guestId) {
+            $ids[] = $guestId;
+        }
 
-        $newTotal = max(0, $cartTotal - $discount);
+        $cartItems = Cart::with('product')
+            ->whereIn('user_id', $ids)
+            ->get();
+
+        $result = $couponValidationService->validateAndCalculate(
+            $request->coupon_code,
+            $cartItems,
+            Auth::user()
+        );
+
+        if (! $result['valid']) {
+            return response()->json([
+                'status' => false,
+                'message' => $result['reason'] ?? 'Coupon is not valid for this cart.',
+            ], 422);
+        }
 
         return response()->json([
             'status' => true,
             'message' => 'Coupon applied successfully!',
-            'code' => $coupon->code,
-            'discount_rate' => $discount,
-            'new_total' => $newTotal,
-            'discount' => $coupon->discount,
-            'coupon_name' => $coupon->coupon_name
+            'coupon' => [
+                'id' => $result['coupon']->id,
+                'code' => $result['coupon']->coupon_code,
+                'name' => $result['coupon']->coupon_name,
+                'discount_type' => $result['coupon']->discount_type,
+                'discount_value' => $result['coupon']->discount_value,
+                'maximum_discount_amount' => $result['coupon']->maximum_discount_amount,
+            ],
+            'cart_subtotal' => $result['cart_subtotal'],
+            'discount_amount' => $result['discount_amount'],
+            'new_total' => $result['new_total'],
         ]);
     }
 

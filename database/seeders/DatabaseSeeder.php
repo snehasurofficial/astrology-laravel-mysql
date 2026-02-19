@@ -49,6 +49,7 @@ class DatabaseSeeder extends Seeder
             CitiesTableThreeSeeder::class,
             CitiesTableFourSeeder::class,
             CitiesTableFiveSeeder::class,
+            CouponSeeder::class,
         ]);
 
     }

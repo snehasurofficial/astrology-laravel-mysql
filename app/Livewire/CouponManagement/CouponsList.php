@@ -33,9 +33,9 @@ class CouponsList extends Component
     {
         $coupon = Coupon::find($id);
         if ($coupon) {
-            $coupon->status = !$coupon->status;
+            $coupon->is_active = !$coupon->is_active;
             $coupon->save();
-            $statusText = $coupon->status ? 'activated' : 'deactivated';
+            $statusText = $coupon->is_active ? 'activated' : 'deactivated';
             $this->toast('', "Coupon {$statusText} successfully!", 'success');
         }
     }
@@ -69,7 +69,6 @@ class CouponsList extends Component
         if ($this->deleteId) {
             $coupon = Coupon::find($this->deleteId);
             if ($coupon) {
-                $coupon->plans()->detach();
                 $coupon->delete();
                 $this->toast('', 'Coupon deleted successfully!', 'success');
             }
@@ -85,7 +84,7 @@ class CouponsList extends Component
 
     public function render()
     {
-        $coupons = Coupon::with('plans')
+        $coupons = Coupon::query()
             ->when($this->search, function ($query) {
                 $query->where('coupon_name', 'like', "%{$this->search}%")
                       ->orWhere('coupon_code', 'like', "%{$this->search}%");
