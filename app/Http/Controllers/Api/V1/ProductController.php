@@ -253,18 +253,15 @@ class ProductController extends Controller
             $query->where('is_visible', 1);
         }
 
-        // Parent filter
+        // Parent filter (only applied when `parent` is passed)
         // - parent=root   => parent_id IS NULL (top-level)
         // - parent=child  => parent_id IS NOT NULL (sub-categories)
-        // If not provided, keep existing behaviour: only top-level categories
         if ($request->filled('parent')) {
             if ($request->input('parent') === 'child') {
                 $query->whereNotNull('parent_id');
             } else {
                 $query->whereNull('parent_id');
             }
-        } else {
-            $query->whereNull('parent_id');
         }
 
         // Optional boolean flags: is_home, is_popular, is_menu, is_special
