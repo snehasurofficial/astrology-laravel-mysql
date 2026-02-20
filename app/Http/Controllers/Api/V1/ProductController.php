@@ -246,8 +246,33 @@ class ProductController extends Controller
 
         // $perPage = $request->input('show', 200);
 
-        $query->where('is_visible',1);
-        $query->where('parent_id',null);
+        // Visibility filter (defaults to visible only)
+        if ($request->has('is_visible')) {
+            $query->where('is_visible', (int) $request->input('is_visible'));
+        } else {
+            $query->where('is_visible', 1);
+        }
+
+        // Parent filter
+        // - parent=root   => parent_id IS NULL (top-level)
+        // - parent=child  => parent_id IS NOT NULL (sub-categories)
+        // If not provided, keep existing behaviour: only top-level categories
+        if ($request->filled('parent')) {
+            if ($request->input('parent') === 'child') {
+                $query->whereNotNull('parent_id');
+            } else {
+                $query->whereNull('parent_id');
+            }
+        } else {
+            $query->whereNull('parent_id');
+        }
+
+        // Optional boolean flags: is_home, is_popular, is_menu, is_special
+        foreach (['is_home', 'is_popular', 'is_menu', 'is_special'] as $flag) {
+            if ($request->has($flag)) {
+                $query->where($flag, (int) $request->input($flag));
+            }
+        }
 
         // $categorys = $query->paginate($perPage)->withQueryString();
         $categorys = $query->get();
