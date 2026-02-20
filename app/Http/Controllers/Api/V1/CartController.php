@@ -455,6 +455,11 @@ class CartController extends Controller
             ->whereIn('user_id', $ids)
             ->get();
 
+        // Calculate cart subtotal from cart line amounts to ensure consistency
+        $cartSubtotal = (float) $cartItems->sum(function ($item) {
+            return (float) ($item->amount ?? 0);
+        });
+
         $result = $couponValidationService->validateAndCalculate(
             $request->coupon_code,
             $cartItems,
@@ -479,9 +484,9 @@ class CartController extends Controller
                 'discount_value' => $result['coupon']->discount_value,
                 'maximum_discount_amount' => $result['coupon']->maximum_discount_amount,
             ],
-            'cart_subtotal' => $result['cart_subtotal'],
+            'cart_subtotal' => $cartSubtotal,
             'discount_amount' => $result['discount_amount'],
-            'new_total' => $result['new_total'],
+            'new_total' => max(0, $cartSubtotal - $result['discount_amount']),
         ]);
     }
 

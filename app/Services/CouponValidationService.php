@@ -50,20 +50,10 @@ class CouponValidationService
             ];
         }
 
+        // Subtotal is derived from the stored cart line amount to keep
+        // calculations consistent with cart and API responses.
         $subtotal = (float) $items->sum(function ($item) {
-            if (isset($item->amount)) {
-                return (float) $item->amount;
-            }
-
-            $quantity = isset($item->quantity) ? (int) $item->quantity : 1;
-
-            if (isset($item->product) && $item->product) {
-                $price = $item->product->total_price ?? $item->product->price ?? 0;
-
-                return (float) $price * $quantity;
-            }
-
-            return 0.0;
+            return (float) ($item->amount ?? 0.0);
         });
 
         if ($coupon->minimum_order_value !== null && $subtotal < (float) $coupon->minimum_order_value) {
