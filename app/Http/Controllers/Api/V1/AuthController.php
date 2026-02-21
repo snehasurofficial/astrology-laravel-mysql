@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Wishlist;
 // use Dotenv\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -191,6 +192,14 @@ class AuthController extends Controller
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
+        // If a guest_user_id is provided, migrate wishlist items from the guest id to this user
+        if ($request->filled('guest_user_id')) {
+            $guestId = $request->guest_user_id;
+
+            Wishlist::where('user_id', $guestId)
+                ->update(['user_id' => $user->id]);
+        }
+
         // Get user roles (assuming Spatie or similar package)
         $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
 
@@ -285,6 +294,7 @@ class AuthController extends Controller
             'mobile_no' => 'required|string',
             'otp' => 'required|string',
             'country_code' => 'nullable|string',
+            'guest_user_id' => 'nullable|string',
         ]);
 
         // Use the same country code logic as in requestOtp so that
@@ -327,6 +337,15 @@ class AuthController extends Controller
         Cache::forget($cacheKey);
 
         $token = $user->createToken('mobile-app')->plainTextToken;
+
+        // If a guest_user_id is provided, migrate wishlist items from the guest id to this user
+        if ($request->filled('guest_user_id')) {
+            $guestId = $request->guest_user_id;
+
+            Wishlist::where('user_id', $guestId)
+                ->update(['user_id' => $user->id]);
+        }
+
         $roles = method_exists($user, 'getRoleNames') ? $user->getRoleNames() : [];
 
         $userData = $user->toArray();
