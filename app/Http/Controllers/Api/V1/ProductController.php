@@ -268,9 +268,14 @@ class ProductController extends Controller
         if ($request->filled('parent_slug')) {
             $parentSlug = $request->input('parent_slug');
 
-            $query->whereHas('parent', function ($q) use ($parentSlug) {
-                $q->where('slug', $parentSlug);
-            });
+            $parentCategory = Category::where('slug', $parentSlug)->first();
+
+            if ($parentCategory) {
+                $query->where('parent_id', $parentCategory->id);
+            } else {
+                // If no parent matches the slug, return no categories
+                $query->whereRaw('1 = 0');
+            }
         }
 
         // Optional boolean flags: is_home, is_popular, is_menu, is_special
