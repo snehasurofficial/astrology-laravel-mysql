@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Wishlist;
+use App\Models\Cart;
 // use Dotenv\Validator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -192,11 +193,14 @@ class AuthController extends Controller
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
-        // If a guest_user_id is provided, migrate wishlist items from the guest id to this user
+        // If a guest_user_id is provided, migrate wishlist and cart items from the guest id to this user
         if ($request->filled('guest_user_id')) {
             $guestId = $request->guest_user_id;
 
             Wishlist::where('user_id', $guestId)
+                ->update(['user_id' => $user->id]);
+
+            Cart::where('user_id', $guestId)
                 ->update(['user_id' => $user->id]);
         }
 
@@ -338,11 +342,14 @@ class AuthController extends Controller
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
-        // If a guest_user_id is provided, migrate wishlist items from the guest id to this user
+        // If a guest_user_id is provided, migrate wishlist and cart items from the guest id to this user
         if ($request->filled('guest_user_id')) {
             $guestId = $request->guest_user_id;
 
             Wishlist::where('user_id', $guestId)
+                ->update(['user_id' => $user->id]);
+
+            Cart::where('user_id', $guestId)
                 ->update(['user_id' => $user->id]);
         }
 
