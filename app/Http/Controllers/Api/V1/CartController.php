@@ -19,13 +19,27 @@ use App\Services\CouponValidationService;
 
 class CartController extends Controller
 {
-    private function resolveUserId(Request $request): ?int
+    private function resolveUserId(Request $request)
     {
+        // Prefer authenticated user via Sanctum/API token
         if (auth('sanctum')->check()) {
             return auth('sanctum')->id();
         }
 
-        return Auth::id() ?? $request->guest_user_id;
+        // Fallback to the default guard (e.g. web) if present
+        if (Auth::check()) {
+            return Auth::id();
+        }
+
+        // Resolve guest/cart user id from multiple possible locations to
+        // support different clients (mobile app, astro-shop, etc.).
+        $guestId = $request->input('guest_user_id')
+            ?? $request->input('cart_user_id')
+            ?? $request->header('X-Guest-User-Id')
+            ?? $request->header('X-Cart-User-Id')
+            ?? $request->cookie('guest_user_id');
+
+        return ($guestId !== null && $guestId !== '') ? $guestId : null;
     }
 
     public function index(Request $request){
