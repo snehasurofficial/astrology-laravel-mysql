@@ -159,11 +159,11 @@ class CartController extends Controller
 
         $userId = Auth::id() ?? $request->guest_user_id;
 
-        if (!$userId) {
+        if (! $userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
-            ]);
+                'message' => 'User or guest user id not found',
+            ], 401);
         }
 
         // Check if product has variations and if a variation is selected
