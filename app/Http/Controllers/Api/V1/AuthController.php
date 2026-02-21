@@ -298,7 +298,9 @@ class AuthController extends Controller
             'mobile_no' => 'required|string',
             'otp' => 'required|string',
             'country_code' => 'nullable|string',
-            'guest_user_id' => 'nullable|string',
+            // guest_user_id is optional and may be sent as a number or string from clients,
+            // so we don't enforce a specific type here.
+            'guest_user_id' => 'nullable',
         ]);
 
         // Use the same country code logic as in requestOtp so that
