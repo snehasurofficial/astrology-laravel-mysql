@@ -51,6 +51,7 @@ Route::prefix('v1')->group(function () {
         Route::post('delete/cart/item', [CartController::class, 'deleteCartItem']);
         Route::get('wishlist',[CartController::class, 'wishlist_index']);
         Route::post('wishlist/add-to-wishlist', [CartController::class, 'add_to_wishlist']);
+        Route::post('wishlist/check', [CartController::class, 'is_in_wishlist']);
         Route::post('apply-coupon', [CartController::class, 'applyCoupon']);
         Route::get('coupons', [CouponController::class, 'index']);
     });

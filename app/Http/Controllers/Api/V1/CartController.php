@@ -296,17 +296,17 @@ class CartController extends Controller
             $amount = $product->total_price;
         }
 
-        // Check if the product is already in the wishlist
+        // Check if the product is already in the wishlist (ignoring carat)
         $wishlistItem = Wishlist::where('user_id', $userId)
-                                ->where('product_id', $request->product_id)
-                                ->whereJsonContains('product_variation_options_id', $variationIds)
-                                ->where('carat', $request->carat)
-                                ->first();
+                    ->where('product_id', $request->product_id)
+                    ->whereJsonContains('product_variation_options_id', $variationIds)
+                    ->first();
 
         if ($wishlistItem) {
             return response()->json([
                 'status' => 'exists',
                 'message' => 'Product is already in your wishlist!',
+                'in_wishlist' => true,
             ]);
         }
 
@@ -322,6 +322,7 @@ class CartController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'Product added to wishlist!',
+            'in_wishlist' => true,
         ]);
     }
 
@@ -334,6 +335,53 @@ class CartController extends Controller
             return response()->json(['status'=>true, 'message'=>$msg]);
         }
         return response()->json(['status'=>false, 'message'=>'wishlist data Not deleted.']);
+    }
+
+    /**
+     * Check if a given product (optionally with variations/carat) is in the wishlist.
+     * Expected request params: product_id, optional variation_id (array or single), optional carat, optional guest_user_id.
+     */
+    public function is_in_wishlist(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'product_id' => 'required|integer|exists:products,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'validation error!',
+                'error' => $validator->errors(),
+                'in_wishlist' => false,
+            ], 422);
+        }
+
+        $userId = Auth::id() ?? $request->guest_user_id;
+
+        if (! $userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Guest user id not found',
+                'in_wishlist' => false,
+            ], 401);
+        }
+
+        $variationIds = $request->variation_id ?? [];
+
+        $query = Wishlist::where('user_id', $userId)
+            ->where('product_id', $request->product_id);
+
+        // Only apply variation filter if variation ids are provided; this mirrors add_to_wishlist logic
+        if (! empty($variationIds)) {
+            $query->whereJsonContains('product_variation_options_id', $variationIds);
+        }
+
+        $exists = $query->exists();
+
+        return response()->json([
+            'status' => true,
+            'in_wishlist' => $exists,
+        ]);
     }
 
     public function updateCartQuantity(Request $request)
