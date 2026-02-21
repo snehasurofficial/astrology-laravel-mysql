@@ -264,6 +264,15 @@ class ProductController extends Controller
             }
         }
 
+        // Filter by parent category slug (returns children of that parent)
+        if ($request->filled('parent_slug')) {
+            $parentSlug = $request->input('parent_slug');
+
+            $query->whereHas('parent', function ($q) use ($parentSlug) {
+                $q->where('slug', $parentSlug);
+            });
+        }
+
         // Optional boolean flags: is_home, is_popular, is_menu, is_special
         foreach (['is_home', 'is_popular', 'is_menu', 'is_special'] as $flag) {
             if ($request->has($flag)) {
