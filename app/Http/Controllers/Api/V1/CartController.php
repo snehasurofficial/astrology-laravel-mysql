@@ -19,30 +19,28 @@ use App\Services\CouponValidationService;
 
 class CartController extends Controller
 {
+    private function resolveUserId(Request $request): ?int
+    {
+        if (auth('sanctum')->check()) {
+            return auth('sanctum')->id();
+        }
+
+        return Auth::id() ?? $request->guest_user_id;
+    }
+
     public function index(Request $request){
 
-        $userId = Auth::id() ?? null;
-        $guestId  = $request->guest_user_id ?? null;
+        $userId = $this->resolveUserId($request);
 
-        if (!$userId && !$guestId) {
+        if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user ID  Or Auth ID not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
 
-        $ids = [];
-
-        if ($userId) {
-            $ids[] = $userId;
-        }
-
-        if ($guestId) {
-            $ids[] = $guestId;
-        }
-
         $carts = Cart::with('product')
-                ->whereIn('user_id', $ids)
+                ->where('user_id', $userId)
                 ->get()
                 ->map(function ($cart) {
                 if (
@@ -66,18 +64,17 @@ class CartController extends Controller
 
     public function wishlist_index(Request $request)
     {
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
 
         $wishlists = Wishlist::with(['product','product.media'])
         ->where('user_id', $userId)
-        ->orWhere('user_id', $request->guest_user_id)
         ->get()
         ->map(function ($item) {
             $item->product->image_url = $item->product->getMedia('product_image')
@@ -101,12 +98,12 @@ class CartController extends Controller
 
     public function cartCount(Request $request)
     {
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
         $cartCount = Cart::where('user_id', $userId)->count();
@@ -116,12 +113,12 @@ class CartController extends Controller
 
     public function sum_cart_total(Request $request)
     {
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
         $carts = Cart::where('user_id', $userId)->with('product', 'productVariationOption')->get();
@@ -157,7 +154,7 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()]);
         }
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (! $userId) {
             return response()->json([
@@ -259,12 +256,12 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message' =>'validation error!','error' => $validator->errors()], 422);
         }
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
         $product = Product::find($request->product_id);
@@ -328,7 +325,19 @@ class CartController extends Controller
 
     public function delete_from_wishlist(Request $request)
     {
-        $wishlist = Wishlist::findOrFail($request->id);
+        $userId = $this->resolveUserId($request);
+
+        if (! $userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User or guest user id not found',
+            ], 401);
+        }
+
+        $wishlist = Wishlist::where('id', $request->id)
+            ->where('user_id', $userId)
+            ->first();
+
         if ($wishlist) {
             $msg = $wishlist->product?->name.' Deleted from Wishlist Successfully';
             $wishlist->delete();
@@ -356,12 +365,12 @@ class CartController extends Controller
             ], 422);
         }
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (! $userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found',
+                'message' => 'User or guest user id not found',
                 'in_wishlist' => false,
             ], 401);
         }
@@ -386,7 +395,18 @@ class CartController extends Controller
 
     public function updateCartQuantity(Request $request)
     {
-        $cart = Cart::find($request->cart_id);
+        $userId = $this->resolveUserId($request);
+
+        if (! $userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User or guest user id not found',
+            ], 401);
+        }
+
+        $cart = Cart::where('id', $request->cart_id)
+            ->where('user_id', $userId)
+            ->first();
         if ($cart) {
             $product = Product::find($cart->product_id);
             $newQuantity = $request->quantity;
@@ -427,7 +447,18 @@ class CartController extends Controller
 
     public function deleteCartItem(Request $request)
     {
-        $cart = Cart::find($request->cart_id);
+        $userId = $this->resolveUserId($request);
+
+        if (! $userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User or guest user id not found',
+            ], 401);
+        }
+
+        $cart = Cart::where('id', $request->cart_id)
+            ->where('user_id', $userId)
+            ->first();
         if ($cart) {
             $msg = $cart->product->name.' Deleted from Cart Successfully';
             $cart->delete();
@@ -437,17 +468,16 @@ class CartController extends Controller
     }
 
     public function get_cart_products(Request $request) {
-       $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
+       $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
        $carts = Cart::query()
                         ->where('user_id', $userId)
-                        ->orWhere('user_id',$request->guest_user_id)
                         ->with(['product', 'product.media']) // Eager load variations and media
                         ->get()
                         ->map(function ($cartItem) {
@@ -481,26 +511,17 @@ class CartController extends Controller
             'coupon_code' => 'required|string',
         ]);
 
-        $userId = Auth::id();
-        $guestId = $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
-        if (! $userId && ! $guestId) {
+        if (! $userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user ID or authenticated user not found.',
+                'message' => 'User or guest user id not found',
             ], 401);
         }
 
-        $ids = [];
-        if ($userId) {
-            $ids[] = $userId;
-        }
-        if ($guestId) {
-            $ids[] = $guestId;
-        }
-
         $cartItems = Cart::with('product')
-            ->whereIn('user_id', $ids)
+            ->where('user_id', $userId)
             ->get();
 
         // Calculate cart subtotal from cart line amounts to ensure consistency
@@ -540,12 +561,12 @@ class CartController extends Controller
 
     public function wishlistCount(Request $request)
     {
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
         $wishlistCount = Wishlist::where('user_id', $userId)->count();
@@ -555,12 +576,12 @@ class CartController extends Controller
 
     public function astrologer_carts(Request $request){
 
-        $userId = $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'Guest user id not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         };
 
@@ -600,12 +621,12 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
         }
 
-        $userId = $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
 
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'user not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         }
 
@@ -714,11 +735,11 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()], 422);
         }
 
-        $userId = Auth::id() ?? $request->guest_user_id;
+        $userId = $this->resolveUserId($request);
         if (!$userId) {
             return response()->json([
                 'status' => false,
-                'message' => 'User not found'
+                'message' => 'User or guest user id not found'
             ], 401);
         }
 
