@@ -463,6 +463,7 @@ class CartController extends Controller
     {
         $userId = $this->resolveUserId($request);
 
+        
         if (! $userId) {
             return response()->json([
                 'status' => false,
@@ -484,6 +485,7 @@ class CartController extends Controller
     public function get_cart_products(Request $request) {
        $userId = $this->resolveUserId($request);
 
+       
         if (!$userId) {
             return response()->json([
                 'status' => false,
