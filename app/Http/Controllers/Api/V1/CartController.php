@@ -231,13 +231,13 @@ class CartController extends Controller
 
         }elseif($product->product_type == 'gems'){
 
-            $selectedCarat = $request->carat;
-            $totalPrice = $product->total_price;
-            $totalCarat = $product->carat;
+            // $selectedCarat = $request->carat;
+            // $totalPrice = $product->total_price;
+            // $totalCarat = $product->carat;
 
-            $perCaratPrice = $totalPrice / $totalCarat;
-            $amount = $perCaratPrice * $selectedCarat;
-
+            // $perCaratPrice = $totalPrice / $totalCarat;
+            // $amount = $perCaratPrice * $selectedCarat;
+            $amount = $product->total_price;
         }else{
             $amount = $product->total_price;
         }
