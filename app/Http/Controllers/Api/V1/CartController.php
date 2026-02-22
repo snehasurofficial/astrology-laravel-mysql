@@ -558,6 +558,14 @@ class CartController extends Controller
             ], 422);
         }
 
+        // If discount is zero, return error
+        if (empty($result['discount_amount']) || $result['discount_amount'] <= 0) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Calculated discount is zero. Coupon does not apply to this cart.',
+            ], 422);
+        }
+
         return response()->json([
             'status' => true,
             'message' => 'Coupon applied successfully!',
