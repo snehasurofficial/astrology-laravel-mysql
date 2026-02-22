@@ -109,8 +109,8 @@ class CouponValidationService
         $discountAmount = $coupon->calculateDiscountAmount($subtotal);
 
         return [
-            'valid' => $discountAmount > 0,
-            'reason' => $discountAmount > 0 ? null : 'Calculated discount is zero.',
+            'valid' => true,
+            'reason' => null,
             'discount_amount' => $discountAmount,
             'coupon' => $coupon,
             'cart_subtotal' => $subtotal,

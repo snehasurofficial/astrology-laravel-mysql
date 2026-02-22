@@ -545,10 +545,17 @@ class CartController extends Controller
             return (float) ($item->amount ?? 0);
         });
 
+        // Use resolveUserId for user resolution
+        $userModel = null;
+        $userId = $this->resolveUserId($request);
+        if ($userId && (auth('sanctum')->check() || Auth::check())) {
+            $userModel = \App\Models\User::find($userId);
+        }
+
         $result = $couponValidationService->validateAndCalculate(
             $request->coupon_code,
             $cartItems,
-            Auth::user()
+            $userModel
         );
 
         if (! $result['valid']) {
