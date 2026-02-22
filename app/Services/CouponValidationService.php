@@ -66,18 +66,61 @@ class CouponValidationService
             ];
         }
 
-        // Subtotal is derived from the stored cart line amount to keep
-        // calculations consistent with cart and API responses.
+        // Calculate cart subtotal (all items)
         $subtotal = (float) $items->sum(function ($item) {
-            return (float) ($item->amount ?? 0.0);
+            // Use amount if set, else fallback to product price * quantity
+            $amount = (float) ($item->amount ?? 0.0);
+            if ($amount > 0) {
+                return $amount;
+            }
+            $qty = isset($item->quantity) ? (float) $item->quantity : 1;
+            $price = isset($item->product) && isset($item->product->price) ? (float) $item->product->price : 0.0;
+            return $price * $qty;
+        });
+
+        // Determine eligible items for discount (product/category/global)
+        $eligibleItems = collect();
+        if (!$coupon->products()->exists() && !$coupon->categories()->exists()) {
+            // Global coupon: all items eligible
+            $eligibleItems = $items;
+        } else {
+            // Product/category coupon: filter eligible items
+            $eligibleItems = $items->filter(function ($item) use ($coupon) {
+                $productId = $item->product_id ?? null;
+                if (!$productId) return false;
+                // Product match
+                if ($coupon->products()->where('products.id', $productId)->exists()) {
+                    return true;
+                }
+                // Category match
+                if (isset($item->product) && method_exists($item->product, 'categories')) {
+                    $itemCategoryIds = $item->product->categories->pluck('id')->all();
+                    $couponCategoryIds = $coupon->categories()->pluck('categories.id')->all();
+                    return count(array_intersect($itemCategoryIds, $couponCategoryIds)) > 0;
+                }
+                return false;
+            });
+        }
+
+        // Eligible subtotal for discount
+        $eligibleAmount = (float) $eligibleItems->sum(function ($item) {
+            $amount = (float) ($item->amount ?? 0.0);
+            if ($amount > 0) {
+                return $amount;
+            }
+            $qty = isset($item->quantity) ? (float) $item->quantity : 1;
+            $price = isset($item->product) && isset($item->product->price) ? (float) $item->product->price : 0.0;
+            return $price * $qty;
         });
 
         \Log::info('CouponValidationService: subtotal', [
             'subtotal' => $subtotal,
+            'eligibleAmount' => $eligibleAmount,
             'minimum_order_value' => $coupon->minimum_order_value,
             'maximum_order_value' => $coupon->maximum_order_value,
         ]);
 
+        // Minimum/maximum order value checks use full cart subtotal
         if ($coupon->minimum_order_value !== null && $subtotal < (float) $coupon->minimum_order_value) {
             \Log::warning('CouponValidationService: Subtotal below minimum', [
                 'subtotal' => $subtotal,
@@ -155,10 +198,26 @@ class CouponValidationService
             ];
         }
 
-        $discountAmount = $coupon->calculateDiscountAmount($subtotal);
+        // Calculate discount based on eligible amount and coupon type
+        $discountAmount = 0.0;
+        if ($eligibleAmount > 0) {
+            if ($coupon->discount_type === 'percentage') {
+                $discountAmount = round(($eligibleAmount * (float)$coupon->discount_value) / 100, 2);
+            } elseif ($coupon->discount_type === 'fixed') {
+                $discountAmount = round((float)$coupon->discount_value, 2);
+            }
+            // Cap discount if maximum_discount_amount is set
+            if ($coupon->maximum_discount_amount !== null) {
+                $discountAmount = min($discountAmount, (float)$coupon->maximum_discount_amount);
+            }
+        }
 
         \Log::info('CouponValidationService: Discount calculation', [
             'discountAmount' => $discountAmount,
+            'eligibleAmount' => $eligibleAmount,
+            'discount_type' => $coupon->discount_type,
+            'discount_value' => $coupon->discount_value,
+            'maximum_discount_amount' => $coupon->maximum_discount_amount,
         ]);
 
         return [
@@ -167,6 +226,7 @@ class CouponValidationService
             'discount_amount' => $discountAmount,
             'coupon' => $coupon,
             'cart_subtotal' => $subtotal,
+            'eligible_amount' => $eligibleAmount,
             'new_total' => max(0, $subtotal - $discountAmount),
         ];
     }
