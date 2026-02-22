@@ -590,6 +590,43 @@ class CartController extends Controller
         ]);
     }
 
+    /**
+     * Remove applied coupon and recalculate cart total.
+     * This will clear the coupon from session and return updated cart summary.
+     */
+    public function removeCoupon(Request $request)
+    {
+        $userId = $this->resolveUserId($request);
+        if (! $userId) {
+            return response()->json([
+                'status' => false,
+                'message' => 'User or guest user id not found',
+            ], 401);
+        }
+
+        // Remove coupon from session (or wherever you store it)
+        if (session()->has('applied_coupon')) {
+            session()->forget('applied_coupon');
+        }
+
+        // Recalculate cart total
+        $cartItems = \App\Models\Cart::with('product')
+            ->where('user_id', $userId)
+            ->get();
+
+        $cartSubtotal = (float) $cartItems->sum(function ($item) {
+            return (float) ($item->amount ?? 0);
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Coupon removed successfully.',
+            'cart_subtotal' => $cartSubtotal,
+            'discount_amount' => 0,
+            'new_total' => $cartSubtotal,
+        ]);
+    }
+
     public function wishlistCount(Request $request)
     {
         $userId = $this->resolveUserId($request);
