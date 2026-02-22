@@ -19,9 +19,19 @@ class CouponValidationService
         $cartItems,
         ?Authenticatable $user = null
     ): array {
+        \Log::info('CouponValidationService: validateAndCalculate', [
+            'code' => $code,
+            'cartItems' => $cartItems,
+            'user' => $user,
+        ]);
         $coupon = Coupon::where('coupon_code', strtoupper(trim($code)))->first();
 
+        \Log::info('CouponValidationService: coupon lookup', [
+            'coupon' => $coupon,
+        ]);
+
         if (! $coupon) {
+            \Log::warning('CouponValidationService: Coupon not found', ['code' => $code]);
             return [
                 'valid' => false,
                 'reason' => 'Coupon not found.',
@@ -31,6 +41,7 @@ class CouponValidationService
         }
 
         if (! $coupon->isCurrentlyActive()) {
+            \Log::warning('CouponValidationService: Coupon not active', ['coupon' => $coupon]);
             return [
                 'valid' => false,
                 'reason' => 'Coupon is not active.',
@@ -41,7 +52,12 @@ class CouponValidationService
 
         $items = $cartItems instanceof Collection ? $cartItems : collect($cartItems);
 
+        \Log::info('CouponValidationService: cart items', [
+            'items' => $items,
+        ]);
+
         if ($items->isEmpty()) {
+            \Log::warning('CouponValidationService: Cart is empty');
             return [
                 'valid' => false,
                 'reason' => 'Your cart is empty.',
@@ -56,7 +72,17 @@ class CouponValidationService
             return (float) ($item->amount ?? 0.0);
         });
 
+        \Log::info('CouponValidationService: subtotal', [
+            'subtotal' => $subtotal,
+            'minimum_order_value' => $coupon->minimum_order_value,
+            'maximum_order_value' => $coupon->maximum_order_value,
+        ]);
+
         if ($coupon->minimum_order_value !== null && $subtotal < (float) $coupon->minimum_order_value) {
+            \Log::warning('CouponValidationService: Subtotal below minimum', [
+                'subtotal' => $subtotal,
+                'minimum_order_value' => $coupon->minimum_order_value,
+            ]);
             return [
                 'valid' => false,
                 'reason' => 'Order value is below minimum required for this coupon.',
@@ -66,6 +92,10 @@ class CouponValidationService
         }
 
         if ($coupon->maximum_order_value !== null && $subtotal > (float) $coupon->maximum_order_value) {
+            \Log::warning('CouponValidationService: Subtotal above maximum', [
+                'subtotal' => $subtotal,
+                'maximum_order_value' => $coupon->maximum_order_value,
+            ]);
             return [
                 'valid' => false,
                 'reason' => 'Order value exceeds maximum allowed for this coupon.',
@@ -76,6 +106,10 @@ class CouponValidationService
 
         // Usage limits
         if ($coupon->total_usage_limit !== null && $coupon->usage_count >= $coupon->total_usage_limit) {
+            \Log::warning('CouponValidationService: Total usage limit reached', [
+                'usage_count' => $coupon->usage_count,
+                'total_usage_limit' => $coupon->total_usage_limit,
+            ]);
             return [
                 'valid' => false,
                 'reason' => 'Coupon usage limit reached.',
@@ -85,8 +119,19 @@ class CouponValidationService
         }
 
         if ($user && $coupon->per_user_limit !== null) {
+            \Log::info('CouponValidationService: Checking per user limit', [
+                'user_id' => $user->getAuthIdentifier(),
+                'per_user_limit' => $coupon->per_user_limit,
+            ]);
             $userUsageCount = $coupon->usages()->where('user_id', $user->getAuthIdentifier())->count();
+            \Log::info('CouponValidationService: User usage count', [
+                'userUsageCount' => $userUsageCount,
+            ]);
             if ($userUsageCount >= $coupon->per_user_limit) {
+                \Log::warning('CouponValidationService: Per user limit reached', [
+                    'userUsageCount' => $userUsageCount,
+                    'per_user_limit' => $coupon->per_user_limit,
+                ]);
                 return [
                     'valid' => false,
                     'reason' => 'You have already used this coupon the maximum number of times.',
@@ -98,6 +143,10 @@ class CouponValidationService
 
         // Product / category applicability
         if (! $this->isApplicableToCart($coupon, $items)) {
+            \Log::warning('CouponValidationService: Coupon not applicable to cart', [
+                'coupon_id' => $coupon->id,
+                'cart_items' => $items,
+            ]);
             return [
                 'valid' => false,
                 'reason' => 'Coupon is not applicable to the items in your cart.',
@@ -107,6 +156,10 @@ class CouponValidationService
         }
 
         $discountAmount = $coupon->calculateDiscountAmount($subtotal);
+
+        \Log::info('CouponValidationService: Discount calculation', [
+            'discountAmount' => $discountAmount,
+        ]);
 
         return [
             'valid' => true,
