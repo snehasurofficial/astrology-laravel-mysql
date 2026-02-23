@@ -33,6 +33,31 @@ use Illuminate\Support\Facades\Log;
 
 class CheckoutController extends Controller
 {
+    // Fetch checkout details (for Route::post('details'))
+    public function fetchCheckoutDetails(Request $request)
+    {
+        return $this->index($request);
+    }
+
+    // Place order (for Route::post('place-order'))
+    public function placeOrder(Request $request)
+    {
+        return $this->process_checkout($request);
+    }
+
+    // Create Razorpay order (for Route::post('payment/create-razorpay-order'))
+    public function createRazorpayOrder(Request $request)
+    {
+        // Only Razorpay logic from process_checkout
+        $request->merge(['payment_method' => 'razorpay']);
+        return $this->process_checkout($request);
+    }
+
+    // Verify payment (for Route::post('payment/verify'))
+    public function verifyPayment(Request $request)
+    {
+        return $this->razorpay_callback($request);
+    }
     public function index(Request $request){
 
         $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
@@ -62,7 +87,7 @@ class CheckoutController extends Controller
             $countrys = Country::where('is_visible',1)->get();
             $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
             return response()->json([
-                'status'=>true, 
+                'status'=>true,
                 'message'=>'data fetched successfully',
                 'countrys' =>$countrys,
                 'address' => $address,
@@ -75,23 +100,25 @@ class CheckoutController extends Controller
 
     public function process_checkout(Request $request)
     {
-        $request->validate([
-            'addrradio' => 'required',
+        // Use payload from request
+        $payload = $request->only([
+            'user_id', 'guest_user_id', 'address_id', 'payment_method', 'coupon_code', 'order_notes', 'cart_items'
         ]);
-        
-        $userID = Auth::id();
-        if($request->addrradio == 'fornewaddr'){
-            $this->saveaddress($request);
-        }else{
-            $address_id = $request->addrradio;
-            $this->clear_default_address($userID);
-            AddressBook::where('user_id',$userID)->where('id',$address_id)->update(['is_default' => 1]);
+
+        // Validate required fields
+        if (!isset($payload['address_id']) || !isset($payload['payment_method']) || !isset($payload['cart_items'])) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Missing required fields.'
+            ], 422);
         }
 
-        if ($request->payment_method == 'razorpay') {
+        // If address_id is for new address, handle accordingly (optional, depends on frontend logic)
+        // If you want to support 'fornewaddr', add logic here
 
+        if ($payload['payment_method'] === 'razorpay') {
             $gatewayService = new PaymentGatewayService();
-            $gateway = $gatewayService->getActiveGateway($request->payment_method);
+            $gateway = $gatewayService->getActiveGateway($payload['payment_method']);
             if (!$gateway) {
                 return response()->json([
                     'status' => false,
@@ -100,41 +127,33 @@ class CheckoutController extends Controller
             }
 
             $credentials = $gateway->credentials;
+            // Get cart items for user/guest
+            $userId = $payload['user_id'] ?? Auth::id();
+            $cartItems = Cart::with('product')
+                ->where('user_id', $userId)
+                ->orWhere('user_id', $payload['guest_user_id'] ?? null)
+                ->get();
 
-            $cartTotal = calculate_cart_total($request->guest_user_id);
-            $amount = $cartTotal * 100;
+            // Use CouponValidationService for coupon logic
+            $couponValidationService = app(\App\Services\CouponValidationService::class);
+            $result = $couponValidationService->validateAndCalculate(
+                $payload['coupon_code'] ?? '',
+                $cartItems,
+                User::find($userId)
+            );
 
-            $coupon = Coupon::where('coupon_code', $request->coupon_code)
-                ->where('status', 1)
-                ->whereDate('valid_from', '<=', now())
-                ->whereDate('valid_to', '>=', now())
-                ->first();
+            $cartTotal = $result['cart_subtotal'] ?? 0;
+            $discount = $result['discount_amount'] ?? 0;
+            $finalAmount = $result['new_total'] ?? $cartTotal;
+            $amount = $finalAmount * 100;
 
-            if ($coupon) {
-                if ($coupon->usage_limit > 0) {
-
-                    $alreadyUsed = CouponUsage::where('user_id', Auth::id())
-                        ->where('coupon_id', $coupon->id)
-                        ->exists();
-
-                    if (!$alreadyUsed) {
-
-                        $discount = ($cartTotal * $coupon->discount) / 100;
-                        $finalAmount = max(0, $cartTotal - $discount);
-
-                        $amount = $finalAmount * 100;
-                    }
-                }
-            }
-             
             $api = new Api($credentials['key_id'], $credentials['key_secret']);
-
             $order = $api->order->create([
                 'receipt' => 'order_' . time(),
                 'amount' => $amount,
                 'currency' => 'INR',
             ]);
-            
+
             return response()->json([
                 'status' => true,
                 'razorpay' => true,
@@ -142,9 +161,11 @@ class CheckoutController extends Controller
                 'amount' => $amount,
                 'key' => $credentials['key_id'],
                 'user' => Auth::user(),
+                'discount' => $discount,
+                'coupon' => $result['coupon'] ?? null,
             ]);
-        } elseif ($request->payment_method == 'cod') {
-            $response = $this->place_order('COD',null, $request->guest_user_id, $request->coupon_code);
+        } elseif ($payload['payment_method'] === 'cod') {
+            $response = $this->place_order('COD', null, $payload['guest_user_id'] ?? null, $payload['coupon_code'] ?? null);
             return $response;
         }
     }
@@ -216,7 +237,7 @@ class CheckoutController extends Controller
         DB::beginTransaction();
 
         try {
-        
+
             $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
             if($cart_items){
 
@@ -256,8 +277,8 @@ class CheckoutController extends Controller
                     }
                 }
 
-                $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet') 
-                ? 'success' 
+                $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet')
+                ? 'success'
                 : 'pending';
 
                 $pay_method =  $payment_method == 'direct_bonus_wallet' ? 'Wallet' : $payment_method;
@@ -304,7 +325,7 @@ class CheckoutController extends Controller
                             }else{
                                 $variation_name .= ' (' . $firstOption->variation_name . ' '. $firstOption->value  . ')';
                             }
-                        } 
+                        }
                         $order_item->price = $vamount;
                         $order_item->subtotal = $vamount * $cart_item->quantity;
                         $order_item->product_name = $cart_item->product->name. $variation_name;
@@ -321,7 +342,7 @@ class CheckoutController extends Controller
                         $order_item->price = $amount;
                         $order_item->subtotal = $amount * $cart_item->quantity;
                         $order_item->carat = $cart_item->carat;
-            
+
                     }else{
                         $order_item->price = $cart_item->product->total_price;
                         $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
@@ -334,14 +355,14 @@ class CheckoutController extends Controller
                     if($cart_item->product->product_type == 'attribute'){
                         foreach($cart_item->product_variation_options_id as $v){
                             ProductVariationOption::where('id', $v)->decrement('stock', $cart_item->quantity);
-                        } 
+                        }
 
                     }else{
                         Product::where('id', $cart_item->product_id)->decrement('stock', $cart_item->quantity);
                     }
                 }
 
-                
+
                 $user = User::find(Auth::user()->id);
 
                 //clear cart
