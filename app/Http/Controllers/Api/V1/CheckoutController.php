@@ -53,8 +53,6 @@ class CheckoutController extends Controller
         return $this->process_checkout($request);
     }
 
-
-
     // Verify payment (for Route::post('payment/verify'))
     public function verifyPayment(Request $request)
     {
@@ -129,12 +127,22 @@ class CheckoutController extends Controller
             }
 
             $credentials = $gateway->credentials;
-            // Get cart items for user/guest
             $userId = $payload['user_id'] ?? Auth::id();
-            $cartItems = Cart::with('product')
-                ->where('user_id', $userId)
-                ->orWhere('user_id', $payload['guest_user_id'] ?? null)
-                ->get();
+            // Prefer cart_items from payload if present and valid
+            $cartItems = null;
+            if (!empty($payload['cart_items']) && is_array($payload['cart_items'])) {
+                // Convert payload cart_items to collection and attach product info
+                $cartItems = collect($payload['cart_items'])->map(function ($item) {
+                    $product = Product::find($item['product_id']);
+                    $item['product'] = $product;
+                    return (object) $item;
+                });
+            } else {
+                $cartItems = Cart::with('product')
+                    ->where('user_id', $userId)
+                    ->orWhere('user_id', $payload['guest_user_id'] ?? null)
+                    ->get();
+            }
 
             // Use CouponValidationService for coupon logic
             $couponValidationService = app(\App\Services\CouponValidationService::class);
@@ -180,7 +188,6 @@ class CheckoutController extends Controller
             return $response;
         }
     }
-
     public function razorpay_callback(Request $request)
     {
         $gatewayService = new PaymentGatewayService();
