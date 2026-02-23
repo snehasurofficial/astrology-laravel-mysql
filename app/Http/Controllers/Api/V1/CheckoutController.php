@@ -53,6 +53,8 @@ class CheckoutController extends Controller
         return $this->process_checkout($request);
     }
 
+
+    
     // Verify payment (for Route::post('payment/verify'))
     public function verifyPayment(Request $request)
     {
