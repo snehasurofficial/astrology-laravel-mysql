@@ -60,6 +60,14 @@ return [
         'currency' => env('PAYPAL_CURRENCY', 'USD'),
     ],
 
+
+    'razorpay' => [
+        // These values will be loaded dynamically from DB, fallback to env for local/dev
+        'key' => env('RAZORPAY_KEY'),
+        'secret' => env('RAZORPAY_SECRET'),
+        'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
+    ],
+
     'vimeo' => [
         'client_id' => env('VIMEO_CLIENT_ID'),
         'client_secret' => env('VIMEO_CLIENT_SECRET'),
@@ -84,7 +92,7 @@ return [
     'cookie_same_site' => env('SESSION_SAME_SITE', 'none'),
     'cookie_ttl' => (int) env('SHARED_AUTH_COOKIE_TTL', 60 * 24 * 30),
 ],
-    
+
     'authkey' => [
         'base_url' => env('AUTHKEY_BASE_URL', 'https://console.authkey.io/restapi/requestjson.php'),
         'token' => env('AUTHKEY_TOKEN'), // e.g. e56fee041ac05725

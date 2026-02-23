@@ -1,0 +1,138 @@
+openapi: 3.0.3
+info:
+  title: Checkout API
+  version: 1.0.0
+  description: Checkout, order, and payment endpoints for ecommerce
+servers:
+  - url: /api/v1/checkout
+paths:
+  /details:
+    post:
+      summary: Fetch checkout details
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: integer
+                  nullable: true
+                guest_user_id:
+                  type: string
+                  nullable: true
+                cart_items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      product_id:
+                        type: integer
+                      quantity:
+                        type: integer
+                coupon_code:
+                  type: string
+                  nullable: true
+                shipping_address_id:
+                  type: integer
+                  nullable: true
+              required: [cart_items]
+      responses:
+        '200':
+          description: Success
+  /place-order:
+    post:
+      summary: Place an order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: integer
+                  nullable: true
+                guest_user_id:
+                  type: string
+                  nullable: true
+                address_id:
+                  type: integer
+                payment_method:
+                  type: string
+                  enum: [razorpay, cod]
+                coupon_code:
+                  type: string
+                  nullable: true
+                order_notes:
+                  type: string
+                  nullable: true
+                cart_items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      product_id:
+                        type: integer
+                      quantity:
+                        type: integer
+              required: [address_id, payment_method, cart_items]
+      responses:
+        '200':
+          description: Success
+  /payment/create-razorpay-order:
+    post:
+      summary: Create Razorpay order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                order_id:
+                  type: integer
+                amount:
+                  type: number
+                currency:
+                  type: string
+              required: [order_id, amount, currency]
+      responses:
+        '200':
+          description: Success
+  /payment/verify:
+    post:
+      summary: Verify Razorpay payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                razorpay_payment_id:
+                  type: string
+                razorpay_order_id:
+                  type: string
+                razorpay_signature:
+                  type: string
+                order_id:
+                  type: integer
+              required: [razorpay_payment_id, razorpay_order_id, razorpay_signature, order_id]
+      responses:
+        '200':
+          description: Success
+  /webhook/razorpay:
+    post:
+      summary: Razorpay webhook endpoint
+      description: Endpoint for Razorpay to send payment event webhooks. No manual calls needed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Webhook processed
