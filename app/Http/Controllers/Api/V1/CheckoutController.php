@@ -54,7 +54,7 @@ class CheckoutController extends Controller
     }
 
 
-    
+
     // Verify payment (for Route::post('payment/verify'))
     public function verifyPayment(Request $request)
     {
@@ -148,6 +148,15 @@ class CheckoutController extends Controller
             $discount = $result['discount_amount'] ?? 0;
             $finalAmount = $result['new_total'] ?? $cartTotal;
             $amount = $finalAmount * 100;
+
+            // Razorpay minimum order amount is typically 100 INR (10000 paise)
+            $minimumAmountPaise = 100 * 100;
+            if ($amount < $minimumAmountPaise) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Order amount less than minimum amount allowed (₹100). Please add more items to your cart.'
+                ], 422);
+            }
 
             $api = new Api($credentials['key_id'], $credentials['key_secret']);
             $order = $api->order->create([
