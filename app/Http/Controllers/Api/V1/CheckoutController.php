@@ -119,7 +119,6 @@ class CheckoutController extends Controller
         if ($payload['payment_method'] === 'razorpay') {
                         // Debug logging for cart/amount issues
                         \Log::info('CheckoutController: process_checkout payload', ['payload' => $payload]);
-                        \Log::info('CheckoutController: cartItems used for calculation', ['cartItems' => $cartItems]);
                         \Log::info('CheckoutController: coupon validation result', [
                             'cart_subtotal' => $result['cart_subtotal'] ?? null,
                             'discount_amount' => $result['discount_amount'] ?? null,
