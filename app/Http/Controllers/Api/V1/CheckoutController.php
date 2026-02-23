@@ -155,13 +155,21 @@ class CheckoutController extends Controller
 
             // Use CouponValidationService for coupon logic
             $couponValidationService = app(\App\Services\CouponValidationService::class);
+            // If cart_items is from payload, recalculate subtotal from numeric values
+            $cartTotal = null;
+            if (!empty($payload['cart_items']) && is_array($payload['cart_items'])) {
+                $cartTotal = collect($payload['cart_items'])->sum(function ($item) {
+                    return (float)($item['amount'] ?? 0);
+                });
+            }
             $result = $couponValidationService->validateAndCalculate(
                 $payload['coupon_code'] ?? '',
                 $cartItems,
                 User::find($userId)
             );
 
-            $cartTotal = $result['cart_subtotal'] ?? 0;
+            // Prefer recalculated cartTotal if available
+            $cartTotal = $cartTotal ?? ($result['cart_subtotal'] ?? 0);
             $discount = $result['discount_amount'] ?? 0;
             $finalAmount = $result['new_total'] ?? $cartTotal;
             $amount = $finalAmount * 100;
