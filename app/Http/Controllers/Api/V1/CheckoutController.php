@@ -78,6 +78,7 @@ class CheckoutController extends Controller
     // Verify payment (for Route::post('payment/verify'))
     public function verifyPayment(Request $request)
     {
+        \Log::info('verifyPayment called with payload', $request->all());
         return $this->razorpay_callback($request);
     }
     public function index(Request $request){
