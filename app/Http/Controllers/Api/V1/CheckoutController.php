@@ -222,6 +222,29 @@ class CheckoutController extends Controller
                 'payment_details' => $payment
             ]);
 
+            // Capture payment if authorized
+            if ($payment->status == 'authorized') {
+                try {
+                    $payment = $payment->capture(['amount' => $payment->amount]);
+                    \Log::info('Razorpay Payment Captured', [
+                        'razorpay_payment_id' => $request->razorpay_payment_id,
+                        'payment_status' => $payment->status,
+                        'payment_details' => $payment
+                    ]);
+                } catch (\Exception $captureException) {
+                    \Log::error('Razorpay Payment Capture Failed', [
+                        'razorpay_payment_id' => $request->razorpay_payment_id,
+                        'error' => $captureException->getMessage()
+                    ]);
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Payment capture failed.',
+                        'razorpay_payment_id' => $request->razorpay_payment_id,
+                        'error' => $captureException->getMessage()
+                    ]);
+                }
+            }
+
             if ($payment->status == 'captured') {
                 $response = $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
                 return $response;
