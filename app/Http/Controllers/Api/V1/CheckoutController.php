@@ -331,7 +331,7 @@ class CheckoutController extends Controller
         $address->save();
     }
 
-    protected function place_order(string $payment_method = null,$razorpay_payment_id = null,$guest_user_id,$coupone_code = null){
+    protected function place_order(string $payment_method = null,$razorpay_payment_id = null,$guest_user_id,$coupon_code = null){
     // Log the full incoming request payload for debugging
     $request = request();
     \Log::info('Order request payload', $request->all());
@@ -357,42 +357,37 @@ class CheckoutController extends Controller
                 $coupone_discount = 0.00;
                 $finalAmount = $cart_sub_total;
 
-                // Accept both coupon_code and coupone_code from request
+                // Standardize to coupon_code only
                 $request = request();
-                $coupon_code_from_request = $request->input('coupon_code') ?? $request->input('coupone_code') ?? $coupone_code;
+                $coupon_code = $request->input('coupon_code') ?? $coupon_code;
                 \Log::info('Order incoming coupon_code debug', [
-                    'coupon_code' => $coupon_code_from_request,
+                    'coupon_code' => $coupon_code,
                     'payload_coupon_code' => $request->input('coupon_code'),
-                    'payload_coupone_code' => $request->input('coupone_code'),
-                    'method_param_coupone_code' => $coupone_code
+                    'coupon_discount' => $request->input('coupon_discount')
                 ]);
 
                 // Use coupon_discount, price_gst, discounted_price from request if present
-                $coupone_discount = $request->input('coupon_discount') ?? $coupone_discount;
+                $coupon_discount = $request->input('coupon_discount') ?? 0.00;
                 $price_gst = $request->input('price_gst') ?? 0.00;
                 $discounted_price = $request->input('discounted_price') ?? ($cart_sub_total - $finalAmount);
 
-                if ($coupon_code_from_request) {
+                if ($coupon_code) {
                     // Only recalculate if coupon_discount is not present
-                    if ($coupone_discount === null || $coupone_discount === 0) {
+                    if ($coupon_discount === null || $coupon_discount === 0) {
                         try {
                             $couponService = app(\App\Services\CouponService::class);
-                            $coupone_discount = $couponService->calculateDiscount($coupon_code_from_request, $cart_items, $cart_sub_total);
-                            $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                            $coupon_discount = $couponService->calculateDiscount($coupon_code, $cart_items, $cart_sub_total);
+                            $finalAmount = max(0, $cart_sub_total - $coupon_discount);
                             $discounted_price = $cart_sub_total - $finalAmount;
-                            $coupone_code = $coupon_code_from_request;
-                            // Apply coupon usage after order is created, passing $order->id
-                            // $couponService->applyCoupon($coupone_code, $user_id, $order->id);
                         } catch (\Exception $e) {
                             // Optionally handle coupon errors (expired, invalid, etc.)
-                            $coupone_discount = 0;
+                            $coupon_discount = 0;
                             $finalAmount = $cart_sub_total;
                             $discounted_price = 0;
                         }
                     } else {
-                        $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                        $finalAmount = max(0, $cart_sub_total - $coupon_discount);
                         $discounted_price = $cart_sub_total - $finalAmount;
-                        $coupone_code = $coupon_code_from_request;
                     }
                 }
 
@@ -408,8 +403,8 @@ class CheckoutController extends Controller
                     'order_number' => generateOrderNumber(),
                     'user_id' => $user_id,
                     'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
-                    'coupone_code' => $coupone_code,
-                    'coupone_discount' => $coupone_discount,
+                    'coupon_code' => $coupon_code,
+                    'coupon_discount' => $coupon_discount,
                     'price_subtotal' => $cart_sub_total,
                     'price_gst' => 0.00,
                     'price_shipping' => 0.00,
@@ -425,8 +420,8 @@ class CheckoutController extends Controller
                     'order_number' => generateOrderNumber(),
                     'user_id' => $user_id,
                     'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
-                    'coupone_code' => $coupone_code,
-                    'coupone_discount' => $coupone_discount,
+                    'coupon_code' => $coupon_code,
+                    'coupon_discount' => $coupon_discount,
                     'price_subtotal' => $cart_sub_total,
                     'price_gst' => $price_gst,
                     'price_shipping' => 0.00,
@@ -440,12 +435,11 @@ class CheckoutController extends Controller
                 $order->save();
 
                 update_order_number($order->id, $order->order_number);
-
                 // Apply coupon usage after order creation
-                if ($coupone_code && $coupone_discount > 0) {
+                if ($coupon_code && $coupon_discount > 0) {
                     try {
                         $couponService = app(\App\Services\CouponService::class);
-                        $couponService->applyCoupon($coupone_code, $user_id, $order->id);
+                        $couponService->applyCoupon($coupon_code, $user_id, $order->id);
                     } catch (\Exception $e) {
                         \Log::error('Coupon usage save failed', ['error' => $e->getMessage()]);
                     }
@@ -469,24 +463,23 @@ class CheckoutController extends Controller
                             $vamount = $firstOption->price + $vamount;
                             if($firstOption->variation_type == 'image'){
                                 $variation_name .= ' (' . $firstOption->variation_name . ')';
-                            }else{
-                                $variation_name .= ' (' . $firstOption->variation_name . ' '. $firstOption->value  . ')';
-                            }
-                        }
-                        $order_item->price = $vamount;
-                        $order_item->subtotal = $vamount * $cart_item->quantity;
-                        $order_item->product_name = $cart_item->product->name. $variation_name;
-
-                    }
-                    // elseif($cart_item->product->product_type == 'gems'){
-                    //     $selectedCarat = $cart_item->carat;
-                    //     $totalPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
-                    //     $totalCarat = $cart_item->product->carat;
-                    //     if (!$totalPrice || !$totalCarat) {
-                    //         \Log::warning('OrderItems: Missing price or carat for gems', [
-                    //             'product_id' => $cart_item->product_id,
-                    //             'totalPrice' => $totalPrice,
-                    //             'totalCarat' => $totalCarat
+                            // Debug log before saving order
+                            \Log::info('Order save debug', [
+                                'order_number' => generateOrderNumber(),
+                                'user_id' => $user_id,
+                                'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
+                                'coupon_code' => $coupon_code,
+                                'coupon_discount' => $coupon_discount,
+                                'price_subtotal' => $cart_sub_total,
+                                'price_gst' => $price_gst,
+                                'price_shipping' => 0.00,
+                                'total_amount' => $finalAmount,
+                                'discounted_price' => $discounted_price,
+                                'payment_method' => $pay_method,
+                                'payment_status' => $payment_status,
+                                'transaction_id' => $razorpay_payment_id,
+                                'payment_date' => $razorpay_payment_id != null ? now() : null
+                            ]);
                     //         ]);
                     //     }
                     //     $perCaratPrice = $totalCarat ? ($totalPrice / $totalCarat) : 0;
