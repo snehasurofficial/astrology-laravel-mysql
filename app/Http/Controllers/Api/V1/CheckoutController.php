@@ -480,16 +480,15 @@ class CheckoutController extends Controller
                                 'transaction_id' => $razorpay_payment_id,
                                 'payment_date' => $razorpay_payment_id != null ? now() : null
                             ]);
-                    //         ]);
-                    //     }
-                    //     $perCaratPrice = $totalCarat ? ($totalPrice / $totalCarat) : 0;
-                    //     $amount = $perCaratPrice * $selectedCarat;
-                    //     $order_item->price = $amount;
-                    //     $order_item->subtotal = $amount * $cart_item->quantity;
-                    //     $order_item->carat = $cart_item->carat;
-
-                    // }
-                    else{
+                        // ]);
+                        // }
+                        // $perCaratPrice = $totalCarat ? ($totalPrice / $totalCarat) : 0;
+                        // $amount = $perCaratPrice * $selectedCarat;
+                        // $order_item->price = $amount;
+                        // $order_item->subtotal = $amount * $cart_item->quantity;
+                        // $order_item->carat = $cart_item->carat;
+                        // }
+                    } else {
                         $productPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
                         if (!$productPrice) {
                             \Log::warning('OrderItems: Missing price for product', [
