@@ -352,11 +352,22 @@ class CheckoutController extends Controller
                 $coupone_discount = 0.00;
                 $finalAmount = $cart_sub_total;
 
-                if ($coupone_code) {
+                // Accept both coupon_code and coupone_code from request
+                $request = request();
+                $coupon_code_from_request = $request->input('coupon_code') ?? $request->input('coupone_code') ?? $coupone_code;
+                \Log::info('Order incoming coupon_code debug', [
+                    'coupon_code' => $coupon_code_from_request,
+                    'payload_coupon_code' => $request->input('coupon_code'),
+                    'payload_coupone_code' => $request->input('coupone_code'),
+                    'method_param_coupone_code' => $coupone_code
+                ]);
+
+                if ($coupon_code_from_request) {
                     try {
                         $couponService = app(\App\Services\CouponService::class);
-                        $coupone_discount = $couponService->calculateDiscount($coupone_code, $cart_items, $cart_sub_total);
+                        $coupone_discount = $couponService->calculateDiscount($coupon_code_from_request, $cart_items, $cart_sub_total);
                         $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                        $coupone_code = $coupon_code_from_request;
                         // Apply coupon usage after order is created, passing $order->id
                         // $couponService->applyCoupon($coupone_code, $user_id, $order->id);
                     } catch (\Exception $e) {

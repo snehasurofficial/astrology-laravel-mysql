@@ -22,6 +22,7 @@ class Order extends Model
         'payment_method',
         'transaction_id',
         'payment_date',
+        'order_notes'
     ];
 
     public function user()
