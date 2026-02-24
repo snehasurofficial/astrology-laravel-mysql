@@ -353,27 +353,16 @@ class CheckoutController extends Controller
                 $finalAmount = $cart_sub_total;
 
                 if ($coupone_code) {
-                    $coupon = Coupon::where('coupon_code', $coupone_code)
-                        ->where('status', 1)
-                        ->whereDate('valid_from', '<=', now())
-                        ->whereDate('valid_to', '>=', now())
-                        ->first();
-                    if ($coupon) {
-                        if ($coupon->usage_limit > 0) {
-                            $alreadyUsed = CouponUsage::where('user_id', $user_id)
-                                ->where('coupon_id', $coupon->id)
-                                ->exists();
-                            if (!$alreadyUsed) {
-                                $coupone_discount = ($cart_sub_total * $coupon->discount) / 100;
-                                $finalAmount = max(0, $cart_sub_total - $coupone_discount);
-                                $coupon->usage_limit = $coupon->usage_limit - 1;
-                                $coupon->update();
-                                $CouponUsage = new CouponUsage();
-                                $CouponUsage->user_id = $user_id;
-                                $CouponUsage->coupon_id = $coupon->id;
-                                $CouponUsage->save();
-                            }
-                        }
+                    try {
+                        $couponService = app(\App\Services\CouponService::class);
+                        $coupone_discount = $couponService->calculateDiscount($coupone_code, $cart_items, $cart_sub_total);
+                        $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                        // Apply coupon usage after order is created, passing $order->id
+                        // $couponService->applyCoupon($coupone_code, $user_id, $order->id);
+                    } catch (\Exception $e) {
+                        // Optionally handle coupon errors (expired, invalid, etc.)
+                        $coupone_discount = 0;
+                        $finalAmount = $cart_sub_total;
                     }
                 }
 
