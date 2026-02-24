@@ -367,18 +367,32 @@ class CheckoutController extends Controller
                     'method_param_coupone_code' => $coupone_code
                 ]);
 
+                // Use coupon_discount, price_gst, discounted_price from request if present
+                $coupone_discount = $request->input('coupon_discount') ?? $coupone_discount;
+                $price_gst = $request->input('price_gst') ?? 0.00;
+                $discounted_price = $request->input('discounted_price') ?? ($cart_sub_total - $finalAmount);
+
                 if ($coupon_code_from_request) {
-                    try {
-                        $couponService = app(\App\Services\CouponService::class);
-                        $coupone_discount = $couponService->calculateDiscount($coupon_code_from_request, $cart_items, $cart_sub_total);
+                    // Only recalculate if coupon_discount is not present
+                    if ($coupone_discount === null || $coupone_discount === 0) {
+                        try {
+                            $couponService = app(\App\Services\CouponService::class);
+                            $coupone_discount = $couponService->calculateDiscount($coupon_code_from_request, $cart_items, $cart_sub_total);
+                            $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                            $discounted_price = $cart_sub_total - $finalAmount;
+                            $coupone_code = $coupon_code_from_request;
+                            // Apply coupon usage after order is created, passing $order->id
+                            // $couponService->applyCoupon($coupone_code, $user_id, $order->id);
+                        } catch (\Exception $e) {
+                            // Optionally handle coupon errors (expired, invalid, etc.)
+                            $coupone_discount = 0;
+                            $finalAmount = $cart_sub_total;
+                            $discounted_price = 0;
+                        }
+                    } else {
                         $finalAmount = max(0, $cart_sub_total - $coupone_discount);
+                        $discounted_price = $cart_sub_total - $finalAmount;
                         $coupone_code = $coupon_code_from_request;
-                        // Apply coupon usage after order is created, passing $order->id
-                        // $couponService->applyCoupon($coupone_code, $user_id, $order->id);
-                    } catch (\Exception $e) {
-                        // Optionally handle coupon errors (expired, invalid, etc.)
-                        $coupone_discount = 0;
-                        $finalAmount = $cart_sub_total;
                     }
                 }
 
@@ -414,10 +428,10 @@ class CheckoutController extends Controller
                     'coupone_code' => $coupone_code,
                     'coupone_discount' => $coupone_discount,
                     'price_subtotal' => $cart_sub_total,
-                    'price_gst' => 0.00,
+                    'price_gst' => $price_gst,
                     'price_shipping' => 0.00,
                     'total_amount' => $finalAmount,
-                    'discounted_price' => $cart_sub_total-$finalAmount,
+                    'discounted_price' => $discounted_price,
                     'payment_method' => $pay_method,
                     'payment_status' => $payment_status,
                     'transaction_id' => $razorpay_payment_id,
