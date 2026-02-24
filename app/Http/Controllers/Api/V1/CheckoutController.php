@@ -215,16 +215,32 @@ class CheckoutController extends Controller
             $api = new Api($credentials['key_id'], $credentials['key_secret']);
             $payment = $api->payment->fetch($request->razorpay_payment_id);
 
+            // Log payment status and payment ID for debugging
+            \Log::info('Razorpay Callback Debug', [
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'payment_status' => $payment->status,
+                'payment_details' => $payment
+            ]);
+
             if ($payment->status == 'captured') {
                 $response = $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
                 return $response;
             } else {
-                return response()->json(['status' => false, 'message' => 'Payment failed.']);
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Payment failed.',
+                    'razorpay_payment_id' => $request->razorpay_payment_id,
+                    'payment_status' => $payment->status,
+                    'payment_details' => $payment
+                ]);
             }
         } catch (\Exception $e) {
-            return response()->json(['status' => false,  'message' => $e->getMessage(),
-        'file' => $e->getFile(),
-        'line' => $e->getLine(),]);
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
         }
     }
 
