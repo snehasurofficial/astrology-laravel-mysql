@@ -372,27 +372,54 @@ class CheckoutController extends Controller
 
                 $pay_method =  $payment_method == 'direct_bonus_wallet' ? 'Wallet' : $payment_method;
 
-                $order = new Order();
-                $order->order_number = generateOrderNumber();
-                $order->user_id = $user_id;
-                $order->address_book_id = AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id');
-                $order->coupone_code = $coupone_code;
-                $order->coupone_discount = $coupone_discount;
-                $order->price_subtotal = $cart_sub_total;
-                $order->price_gst = 0.00;
-                $order->price_shipping = 0.00;
-                $order->total_amount = $finalAmount;
-                $order->discounted_price = $cart_sub_total-$order->total_amount;
-                $order->payment_method = $pay_method;
-                $order->payment_status = $payment_status;
-                $order->transaction_id = $razorpay_payment_id;
 
-                if($razorpay_payment_id != null){
-                    $order->payment_date = now();
-                }
+                // Debug log before saving order
+                \Log::info('Order save debug', [
+                    'order_number' => generateOrderNumber(),
+                    'user_id' => $user_id,
+                    'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
+                    'coupone_code' => $coupone_code,
+                    'coupone_discount' => $coupone_discount,
+                    'price_subtotal' => $cart_sub_total,
+                    'price_gst' => 0.00,
+                    'price_shipping' => 0.00,
+                    'total_amount' => $finalAmount,
+                    'discounted_price' => $cart_sub_total-$finalAmount,
+                    'payment_method' => $pay_method,
+                    'payment_status' => $payment_status,
+                    'transaction_id' => $razorpay_payment_id,
+                    'payment_date' => $razorpay_payment_id != null ? now() : null
+                ]);
+
+                $order = new Order([
+                    'order_number' => generateOrderNumber(),
+                    'user_id' => $user_id,
+                    'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
+                    'coupone_code' => $coupone_code,
+                    'coupone_discount' => $coupone_discount,
+                    'price_subtotal' => $cart_sub_total,
+                    'price_gst' => 0.00,
+                    'price_shipping' => 0.00,
+                    'total_amount' => $finalAmount,
+                    'discounted_price' => $cart_sub_total-$finalAmount,
+                    'payment_method' => $pay_method,
+                    'payment_status' => $payment_status,
+                    'transaction_id' => $razorpay_payment_id,
+                    'payment_date' => $razorpay_payment_id != null ? now() : null,
+                ]);
                 $order->save();
 
                 update_order_number($order->id, $order->order_number);
+
+                // Apply coupon usage after order creation
+                if ($coupone_code && $coupone_discount > 0) {
+                    try {
+                        $couponService = app(\App\Services\CouponService::class);
+                        $couponService->applyCoupon($coupone_code, $user_id, $order->id);
+                    } catch (\Exception $e) {
+                        \Log::error('Coupon usage save failed', ['error' => $e->getMessage()]);
+                    }
+                }
 
                 foreach($cart_items as $cart_item){
                     $order_item = new OrderItems();
