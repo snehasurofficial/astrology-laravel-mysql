@@ -345,10 +345,10 @@ class CheckoutController extends Controller
                 ], 401);
             };
 
-            $cart_items = Cart::where('user_id', $user_id)->orWhere('user_id',$guest_user_id)->get();
+            $cart_items = Cart::where('user_id', $user_id)->orWhere('user_id',$user_id)->get();
             if($cart_items){
 
-                $cart_sub_total = calculate_cart_total($guest_user_id);
+                $cart_sub_total = calculate_cart_total($user_id);
                 $coupone_discount = 0.00;
                 $finalAmount = $cart_sub_total;
 
@@ -472,6 +472,7 @@ class CheckoutController extends Controller
                 })->get();
 
                 Cart::whereIn('id', $cartItems->pluck('id'))->delete();
+                
                 app(NotificationService::class)->send(
                     userId: $user_id,
                     title: 'New Order Received',
