@@ -33,6 +33,28 @@ use Illuminate\Support\Facades\Log;
 
 class CheckoutController extends Controller
 {
+        // Robust user ID resolver for checkout/order flows
+    private function resolveUserId(Request $request)
+    {
+        // Prefer authenticated user via Sanctum/API token
+        if (auth('sanctum')->check()) {
+            return auth('sanctum')->id();
+        }
+
+        // Fallback to the default guard (e.g. web) if present
+        if (Auth::check()) {
+            return Auth::id();
+        }
+
+        // Resolve guest/cart user id from multiple possible locations
+        $guestId = $request->input('guest_user_id')
+            ?? $request->input('cart_user_id')
+            ?? $request->header('X-Guest-User-Id')
+            ?? $request->header('X-Cart-User-Id')
+            ?? $request->cookie('guest_user_id');
+
+        return ($guestId !== null && $guestId !== '') ? $guestId : null;
+    }
     // Fetch checkout details (for Route::post('details'))
     public function fetchCheckoutDetails(Request $request)
     {
@@ -197,7 +219,7 @@ class CheckoutController extends Controller
                 'order_id' => $order->id,
                 'amount' => $amount,
                 'key' => $credentials['key_id'],
-                'user' => Auth::user(),
+                'user' =>  $userId ? User::find($userId) : null,
                 'discount' => $discount,
                 'coupon' => $result['coupon'] ?? null,
             ]);
@@ -312,8 +334,18 @@ class CheckoutController extends Controller
         DB::beginTransaction();
 
         try {
+            // Use resolveUserId for robust user identification
+            $request = request();
+            $user_id = $this->resolveUserId($request);
 
-            $cart_items = Cart::where('user_id', Auth::id())->orWhere('user_id',$guest_user_id)->get();
+            if (!$user_id) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'User or guest user id not found'
+                ], 401);
+            };
+
+            $cart_items = Cart::where('user_id', $user_id)->orWhere('user_id',$guest_user_id)->get();
             if($cart_items){
 
                 $cart_sub_total = calculate_cart_total($guest_user_id);
@@ -321,30 +353,23 @@ class CheckoutController extends Controller
                 $finalAmount = $cart_sub_total;
 
                 if ($coupone_code) {
-
                     $coupon = Coupon::where('coupon_code', $coupone_code)
                         ->where('status', 1)
                         ->whereDate('valid_from', '<=', now())
                         ->whereDate('valid_to', '>=', now())
                         ->first();
-
                     if ($coupon) {
                         if ($coupon->usage_limit > 0) {
-
-                            $alreadyUsed = CouponUsage::where('user_id', Auth::id())
+                            $alreadyUsed = CouponUsage::where('user_id', $user_id)
                                 ->where('coupon_id', $coupon->id)
                                 ->exists();
-
                             if (!$alreadyUsed) {
-
                                 $coupone_discount = ($cart_sub_total * $coupon->discount) / 100;
                                 $finalAmount = max(0, $cart_sub_total - $coupone_discount);
-
                                 $coupon->usage_limit = $coupon->usage_limit - 1;
                                 $coupon->update();
-
                                 $CouponUsage = new CouponUsage();
-                                $CouponUsage->user_id = Auth::id();
+                                $CouponUsage->user_id = $user_id;
                                 $CouponUsage->coupon_id = $coupon->id;
                                 $CouponUsage->save();
                             }
@@ -360,8 +385,8 @@ class CheckoutController extends Controller
 
                 $order = new Order();
                 $order->order_number = generateOrderNumber();
-                $order->user_id = Auth::id();
-                $order->address_book_id = AddressBook::where('user_id', Auth::id())->where('is_default', 1)->value('id');
+                $order->user_id = $user_id;
+                $order->address_book_id = AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id');
                 $order->coupone_code = $coupone_code;
                 $order->coupone_discount = $coupone_discount;
                 $order->price_subtotal = $cart_sub_total;
@@ -438,17 +463,17 @@ class CheckoutController extends Controller
                 }
 
 
-                $user = User::find(Auth::user()->id);
+                $user = User::find($user_id);
 
                 //clear cart
-                $cartItems = Cart::where(function ($query) use ($guest_user_id) {
-                    $query->where('user_id', Auth::id())
+                $cartItems = Cart::where(function ($query) use ($guest_user_id, $user_id) {
+                    $query->where('user_id', $user_id)
                     ->orWhere('user_id', $guest_user_id);
                 })->get();
 
                 Cart::whereIn('id', $cartItems->pluck('id'))->delete();
                 app(NotificationService::class)->send(
-                    userId: Auth::id(),
+                    userId: $user_id,
                     title: 'New Order Received',
                     message: "A new order (#{$order->order_number}) has been placed and is awaiting confirmation.",
                     type: 'order',
@@ -470,7 +495,7 @@ class CheckoutController extends Controller
             DB::rollBack();
 
             Log::error('Order placement failed', [
-                'user_id' => Auth::id(),
+                'user_id' => $user_id,
                 'error'   => $e->getMessage(),
                 'file'    => $e->getFile(),
                 'line'    => $e->getLine(),
