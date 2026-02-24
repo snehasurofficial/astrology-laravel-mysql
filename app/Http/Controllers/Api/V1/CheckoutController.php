@@ -463,31 +463,9 @@ class CheckoutController extends Controller
                             $vamount = $firstOption->price + $vamount;
                             if($firstOption->variation_type == 'image'){
                                 $variation_name .= ' (' . $firstOption->variation_name . ')';
-                            // Debug log before saving order
-                            \Log::info('Order save debug', [
-                                'order_number' => generateOrderNumber(),
-                                'user_id' => $user_id,
-                                'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
-                                'coupon_code' => $coupon_code,
-                                'coupon_discount' => $coupon_discount,
-                                'price_subtotal' => $cart_sub_total,
-                                'price_gst' => $price_gst,
-                                'price_shipping' => 0.00,
-                                'total_amount' => $finalAmount,
-                                'discounted_price' => $discounted_price,
-                                'payment_method' => $pay_method,
-                                'payment_status' => $payment_status,
-                                'transaction_id' => $razorpay_payment_id,
-                                'payment_date' => $razorpay_payment_id != null ? now() : null
-                            ]);
-                        // ]);
-                        // }
-                        // $perCaratPrice = $totalCarat ? ($totalPrice / $totalCarat) : 0;
-                        // $amount = $perCaratPrice * $selectedCarat;
-                        // $order_item->price = $amount;
-                        // $order_item->subtotal = $amount * $cart_item->quantity;
-                        // $order_item->carat = $cart_item->carat;
-                        // }
+                            }
+                        }
+                        // ...existing code...
                     } else {
                         $productPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
                         if (!$productPrice) {
@@ -542,8 +520,8 @@ class CheckoutController extends Controller
                     'order_number' => $order->order_number
                 ]);
             }
-
-        } catch (Throwable $e) {
+        }
+        catch (Throwable $e) {
 
             DB::rollBack();
 
