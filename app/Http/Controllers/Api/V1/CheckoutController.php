@@ -230,6 +230,7 @@ class CheckoutController extends Controller
     }
     public function razorpay_callback(Request $request)
     {
+         \Log::info('Razorpay Callback Received', $request->all());
         $gatewayService = new PaymentGatewayService();
         $gateway = $gatewayService->getActiveGateway('razorpay');
         $credentials = $gateway->credentials;
