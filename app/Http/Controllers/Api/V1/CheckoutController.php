@@ -414,6 +414,7 @@ class CheckoutController extends Controller
 
                     $order_item->quantity = $cart_item->quantity;
 
+
                     if($cart_item->product->product_type == 'attribute'){
                         $vamount = 0.0;
                         $variation_name = '';
@@ -431,21 +432,32 @@ class CheckoutController extends Controller
                         $order_item->product_name = $cart_item->product->name. $variation_name;
 
                     }elseif($cart_item->product->product_type == 'gems'){
-
                         $selectedCarat = $cart_item->carat;
-                        $totalPrice = $cart_item->product->total_price;
+                        $totalPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
                         $totalCarat = $cart_item->product->carat;
-
-                        $perCaratPrice = $totalPrice / $totalCarat;
+                        if (!$totalPrice || !$totalCarat) {
+                            \Log::warning('OrderItems: Missing price or carat for gems', [
+                                'product_id' => $cart_item->product_id,
+                                'totalPrice' => $totalPrice,
+                                'totalCarat' => $totalCarat
+                            ]);
+                        }
+                        $perCaratPrice = $totalCarat ? ($totalPrice / $totalCarat) : 0;
                         $amount = $perCaratPrice * $selectedCarat;
-
                         $order_item->price = $amount;
                         $order_item->subtotal = $amount * $cart_item->quantity;
                         $order_item->carat = $cart_item->carat;
 
                     }else{
-                        $order_item->price = $cart_item->product->total_price;
-                        $order_item->subtotal = $cart_item->product->total_price * $cart_item->quantity;
+                        $productPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
+                        if (!$productPrice) {
+                            \Log::warning('OrderItems: Missing price for product', [
+                                'product_id' => $cart_item->product_id,
+                                'product' => $cart_item->product
+                            ]);
+                        }
+                        $order_item->price = $productPrice;
+                        $order_item->subtotal = $productPrice * $cart_item->quantity;
                     }
 
 
