@@ -330,6 +330,9 @@ class CheckoutController extends Controller
     }
 
     protected function place_order(string $payment_method = null,$razorpay_payment_id = null,$guest_user_id,$coupone_code = null){
+    // Log the full incoming request payload for debugging
+    $request = request();
+    \Log::info('Order request payload', $request->all());
 
         DB::beginTransaction();
 
