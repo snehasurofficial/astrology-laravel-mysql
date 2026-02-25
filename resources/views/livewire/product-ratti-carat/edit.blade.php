@@ -51,7 +51,7 @@
                                         class="form-control"
                                         wire:model="caratFromRatti"
                                         placeholder="Carat Value"
-                                        step="0.01" readonly>
+                                        step="0.01">
                                 </div>
 
                                 <!-- Carat to Ratti -->
@@ -79,7 +79,7 @@
                                         class="form-control"
                                         wire:model="rattiFromCarat"
                                         placeholder="Ratti Value"
-                                        step="0.01" readonly>
+                                        step="0.01">
                                 </div>
 
 

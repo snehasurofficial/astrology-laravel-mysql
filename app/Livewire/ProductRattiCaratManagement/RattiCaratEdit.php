@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class RattiCaratEdit extends Component
+    // Track which field was last updated to avoid infinite loops
+    private $lastUpdated = null;
 
 {
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
@@ -75,22 +77,61 @@ class RattiCaratEdit extends Component
 
     public function updatedRatti($value)
     {
-        $this->updateConversions();
+        if ($this->lastUpdated !== 'ratti') {
+            $this->lastUpdated = 'ratti';
+            $this->updateConversions('ratti');
+            $this->lastUpdated = null;
+        }
     }
 
     public function updatedCarat($value)
     {
-        $this->updateConversions();
+        if ($this->lastUpdated !== 'carat') {
+            $this->lastUpdated = 'carat';
+            $this->updateConversions('carat');
+            $this->lastUpdated = null;
+        }
+    }
+
+    public function updatedCaratFromRatti($value)
+    {
+        if ($this->lastUpdated !== 'caratFromRatti') {
+            $this->lastUpdated = 'caratFromRatti';
+            // When caratFromRatti is changed, update ratti and carat accordingly
+            $ratti = floatval($this->ratti);
+            $caratFromRatti = floatval($this->caratFromRatti);
+            if ($ratti > 0) {
+                $this->carat = $caratFromRatti / $ratti * $ratti;
+            }
+            $this->updateConversions('caratFromRatti');
+            $this->lastUpdated = null;
+        }
+    }
+
+    public function updatedRattiFromCarat($value)
+    {
+        if ($this->lastUpdated !== 'rattiFromCarat') {
+            $this->lastUpdated = 'rattiFromCarat';
+            // When rattiFromCarat is changed, update carat and ratti accordingly
+            $carat = floatval($this->carat);
+            $rattiFromCarat = floatval($this->rattiFromCarat);
+            if ($carat > 0) {
+                $this->ratti = $rattiFromCarat / $carat * $carat;
+            }
+            $this->updateConversions('rattiFromCarat');
+            $this->lastUpdated = null;
+        }
     }
 
     private function updateConversions()
     {
-        // Ratti to Carat: carat = ratti * (carat/ratti_base)
         $ratti = floatval($this->ratti);
         $carat = floatval($this->carat);
-        $this->caratFromRatti = ($ratti > 0 && $carat > 0) ? round($ratti * ($carat / $ratti), 3) : null;
-        // Carat to Ratti: ratti = carat * (ratti/ratti_base)
-        $this->rattiFromCarat = ($carat > 0 && $ratti > 0) ? round($carat * ($ratti / $carat), 3) : null;
+        // If called from a specific field, update the others accordingly
+        // Ratti to Carat
+        $this->caratFromRatti = ($ratti > 0) ? round($ratti * ($carat / $ratti), 3) : null;
+        // Carat to Ratti
+        $this->rattiFromCarat = ($carat > 0) ? round($carat * ($ratti / $carat), 3) : null;
     }
 
     public function render()
