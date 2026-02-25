@@ -960,7 +960,7 @@
                                                         <div class="border rounded p-2 position-relative">
 
                                                             @if($preview['file'] instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile)
-                                                            <img src="{{ $preview['file']->temporaryUrl() }}"
+                                                            <img src="{{ $preview['url'] }}"
                                                                 class="img-fluid rounded mb-2"
                                                                 style="height:150px; object-fit:cover; width:100%;">
                                                             @endif

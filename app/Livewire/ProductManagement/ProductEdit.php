@@ -264,26 +264,46 @@ class ProductEdit extends Component
 
     public function updatedImages()
     {
-        foreach ($this->images as $image) {
+        $mainIndex = $this->mainIndex;
+        $this->previews = [];
+        foreach ($this->images as $index => $file) {
+            $realPath = storage_path('app/public/livewire-tmp/' . $file->getFilename());
+            if (file_exists($realPath)) {
+                $mime = mime_content_type($realPath);
+                $base64 = base64_encode(file_get_contents($realPath));
+                $url = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($realPath));
+            } else {
+                $url = $file->temporaryUrl();
+            }
             $this->previews[] = [
-                'file' => $image,
-                'is_main' => false,
+                'file' => $file,
+                'url'  => $url,
+                'is_main' => ($index === $mainIndex) ? 1 : 0,
             ];
         }
-
-        // set first image as main automatically
-        // if ($this->mainIndex === null && count($this->previews)) {
-        //     $this->setMain(0);
-        // }
+        // Enforce only one main image
+        $mainCount = 0;
+        foreach ($this->previews as $key => $preview) {
+            if ($preview['is_main'] == 1) {
+                $mainCount++;
+                if ($mainCount > 1) {
+                    $this->previews[$key]['is_main'] = 0;
+                }
+            }
+        }
+        // If no main image, set first as main
+        if ($mainCount == 0 && count($this->previews)) {
+            $this->previews[0]['is_main'] = 1;
+            $this->mainIndex = 0;
+        }
     }
 
     public function setMain($index)
     {
         foreach ($this->previews as $key => $preview) {
-            $this->previews[$key]['is_main'] = false;
+            $this->previews[$key]['is_main'] = 0;
         }
-
-        $this->previews[$index]['is_main'] = true;
+        $this->previews[$index]['is_main'] = 1;
         $this->mainIndex = $index;
     }
 
@@ -416,55 +436,55 @@ class ProductEdit extends Component
             array_values($this->variations[$vIndex]['options']);
     }
 
-public function updatedRatti($value)
-{
-    if (!$value || $value <= 0) {
-        $this->carat = 0;
-        $this->price = 0;
-        $this->calculatePrice();
-        return;
-    }
-    // Only use the helper for price, and use the same conversion logic as updatedCarat
-    $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
-    $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
-    // For carat conversion, use the first valid RattiCarat conversion rate
-    $rate = null;
-    if (!empty($this->selected_category)) {
-        foreach ($this->selected_category as $catId) {
-            if ($catId) {
-                $rate = RattiCarat::where('category_id', $catId)->first();
-                if ($rate && $rate->carat) break;
+    public function updatedRatti($value)
+    {
+        if (!$value || $value <= 0) {
+            $this->carat = 0;
+            $this->price = 0;
+            $this->calculatePrice();
+            return;
+        }
+        // Only use the helper for price, and use the same conversion logic as updatedCarat
+        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+        $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
+        // For carat conversion, use the first valid RattiCarat conversion rate
+        $rate = null;
+        if (!empty($this->selected_category)) {
+            foreach ($this->selected_category as $catId) {
+                if ($catId) {
+                    $rate = RattiCarat::where('category_id', $catId)->first();
+                    if ($rate && $rate->carat) break;
+                }
             }
         }
+        $this->carat = ($rate && $rate->carat) ? round($value * $rate->carat, 3) : 0;
+        $this->calculatePrice();
     }
-    $this->carat = ($rate && $rate->carat) ? round($value * $rate->carat, 3) : 0;
-    $this->calculatePrice();
-}
 
-public function updatedCarat($value)
-{
-    if (!$value || $value <= 0) {
-        $this->ratti = 0;
-        $this->price = 0;
-        $this->calculatePrice();
-        return;
-    }
-    // Only use the helper for price, and use the same conversion logic as before
-    $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
-    $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
-    // For ratti conversion, use the first valid RattiCarat conversion rate
-    $rate = null;
-    if (!empty($this->selected_category)) {
-        foreach ($this->selected_category as $catId) {
-            if ($catId) {
-                $rate = RattiCarat::where('category_id', $catId)->first();
-                if ($rate && $rate->carat) break;
+    public function updatedCarat($value)
+    {
+        if (!$value || $value <= 0) {
+            $this->ratti = 0;
+            $this->price = 0;
+            $this->calculatePrice();
+            return;
+        }
+        // Only use the helper for price, and use the same conversion logic as before
+        $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+        $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
+        // For ratti conversion, use the first valid RattiCarat conversion rate
+        $rate = null;
+        if (!empty($this->selected_category)) {
+            foreach ($this->selected_category as $catId) {
+                if ($catId) {
+                    $rate = RattiCarat::where('category_id', $catId)->first();
+                    if ($rate && $rate->carat) break;
+                }
             }
         }
+        $this->ratti = ($rate && $rate->carat) ? round($value / $rate->carat, 3) : 0;
+        $this->calculatePrice();
     }
-    $this->ratti = ($rate && $rate->carat) ? round($value / $rate->carat, 3) : 0;
-    $this->calculatePrice();
-}
 
     /**
      * Category tree selection helpers (same behaviour as create page)

@@ -101,8 +101,10 @@
                                         this.isDropping = false;
                                         const files = e.dataTransfer.files;
                                         if (files && files.length) {
-                                            this.$refs.fileInput.files = files;
-                                            this.$refs.fileInput.dispatchEvent(new Event('change'));
+                                            let component = this.$root.closest('[wire\\:id]');
+                                            if (component) {
+                                                Livewire.find(component.getAttribute('wire:id')).upload('featured_image', files, () => {}, () => {});
+                                            }
                                         }
                                     }
                                 }"
