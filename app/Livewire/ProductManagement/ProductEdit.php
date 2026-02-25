@@ -464,9 +464,9 @@ class ProductEdit extends Component
                 return;
             }
             $this->ratti = round($value / $rate->carat, 3);
-            $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
-            if ($rattiPrice) {
-                $this->price = round($this->ratti * $rattiPrice, 2);
+            $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
+            if ($caratPrice) {
+                $this->price = round($value * $caratPrice, 2);
             } else {
                 $this->price = 0;
             }

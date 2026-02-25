@@ -506,7 +506,7 @@
 
                                             <!-- Variations -->
                                             @foreach($variations as $vIndex => $variation)
-                                                <div wire:key="variation-{{ $variation['id'] ?? 'new-'.$vIndex }}" class="card mb-4">
+                                                <div wire:key="variation-{{ $variation['id'] ?? 'new-' . $vIndex }}" class="card mb-4">
 
                                                 <div class="d-flex align-items-center gap-2 mb-2">
 
@@ -532,7 +532,7 @@
 
                                                     <tbody>
                                                         @foreach($variation['options'] as $oIndex => $option)
-                                                            <tr wire:key="option-{{ $option['id'] ?? 'new-'.$vIndex.'-'.$oIndex }}">
+                                                            <tr wire:key="option-{{ $option['id'] ?? 'new-' . $vIndex . '-' . $oIndex }}">
                                                                 <td>{{ ucfirst($option['type']) }}</td>
                                                                 <td>
                                                                     @if($option['type'] == 'color')
@@ -635,110 +635,111 @@
                                         @endif
 
                                         @if($product_type == 'gems')
-    <div class="row g-3">
-        @php
-            $rattiPrice = null;
-            $caratPrice = null;
-            if ($product_grade_id && !empty($selected_category)) {
-                $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
-                $caratPrice = getFirstCaratPriceFromCategories($selected_category, (int) $product_grade_id);
-            }
-        @endphp
-        <div class="mb-2">
-            @if($product_grade_id && !empty($selected_category))
-                @if($rattiPrice || $caratPrice)
-                    @if($rattiPrice)
-                        <span class="badge bg-primary me-2">1 Ratti Price: ₹ {{ number_format($rattiPrice, 2) }}</span>
-                    @endif
-                    @if($caratPrice)
-                        <span class="badge bg-success">1 Carat Price: ₹ {{ number_format($caratPrice, 2) }}</span>
-                    @endif
-                @else
-                    <span class="badge bg-warning text-dark">No price found for selected category/grade</span>
-                @endif
-            @else
-                <span class="text-muted small">Select category and grade to see price</span>
-            @endif
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-semibold">
-                Enter Ratti <span class="text-danger">*</span>
-            </label>
-            <input type="number" class="form-control" wire:model="ratti" placeholder="Enter Ratti" step="0.01" min="0">
-            @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-semibold">
-                Enter Carat <span class="text-danger">*</span>
-            </label>
-            <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01" min="0">
-            @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-semibold">
-                Discount Rate %<span class="text-danger">*</span>
-            </label>
-            <input type="number" min="0" wire:model.lazy="discount_rate" class="form-control" placeholder="e.g. 5">
-            @error('discount_rate') <small class="text-danger">{{ $message }}</small> @enderror
-        </div>
-        <div class="col-md-3">
-            <label class="form-label fw-semibold">
-                GST (Goods & Services Tax) <span class="text-danger">*</span>
-            </label>
-            <input type="number" min="0" wire:model.lazy="gst_rate" class="form-control" placeholder="e.g. 18">
-            @error('gst_rate') <small class="text-danger">{{ $message }}</small> @enderror
-        </div>
-        <div class="col-12">
-            <div class="alert alert-info mt-2">
-                <strong>Tip:</strong> You can enter either <b>Ratti</b> or <b>Carat</b>. The other field will auto-update based on the conversion (1 Ratti = 0.91 Carat).
-            </div>
-        </div>
-        <div class="card border-0 shadow-sm mt-3">
-            <div class="card-body p-4">
-                <h6 class="fw-semibold mb-3">Gem Price Breakdown</h6>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>Base Price
-                        @if($ratti && $rattiPrice)
-                            (Ratti × Ratti Rate)
-                        @elseif($carat && $caratPrice)
-                            (Carat × Carat Rate)
-                        @endif
-                    </span>
-                    <span>
-                        @if($ratti && $rattiPrice)
-                            ₹ {{ number_format($ratti * $rattiPrice, 2) }}
-                        @elseif($carat && $caratPrice)
-                            ₹ {{ number_format($carat * $caratPrice, 2) }}
-                        @else
-                            ₹ 0.00
-                        @endif
-                    </span>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>CGST ({{ $gst_rate / 2 }}%)</span>
-                    <span>₹ {{ number_format($cgst ?? 0, 2) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>SGST ({{ $gst_rate / 2 }}%)</span>
-                    <span>₹ {{ number_format($sgst ?? 0, 2) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2">
-                    <span>Total GST ({{ $gst_rate }}%)</span>
-                    <span>₹ {{ number_format($gst_amount ?? 0, 2) }}</span>
-                </div>
-                <div class="d-flex justify-content-between mb-2 text-danger">
-                    <span>Discount Amount</span>
-                    <strong>₹ {{ number_format($discount_price ?? 0, 2) }}</strong>
-                </div>
-                <hr>
-                <div class="d-flex justify-content-between fw-semibold">
-                    <span>Net Payable</span>
-                    <span>₹ {{ number_format($total_price ?? 0, 2) }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
-@endif
+                                            <div class="row g-3">
+                                                @php
+                                                    $rattiPrice = null;
+                                                    $caratPrice = null;
+                                                    if ($product_grade_id && !empty($selected_category)) {
+                                                        $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
+                                                        $caratPrice = getFirstCaratPriceFromCategories($selected_category, (int) $product_grade_id);
+                                                    }
+                                                @endphp
+                                                <div class="mb-2">
+                                                    @if($product_grade_id && !empty($selected_category))
+                                                        @if($rattiPrice || $caratPrice)
+                                                            @if($rattiPrice)
+                                                                <span class="badge bg-primary me-2">1 Ratti Price: ₹ {{ number_format($rattiPrice, 2) }}</span>
+                                                            @endif
+                                                            @if($caratPrice)
+                                                                <span class="badge bg-success">1 Carat Price: ₹ {{ number_format($caratPrice, 2) }}</span>
+                                                            @endif
+                                                        @else
+                                                            <span class="badge bg-warning text-dark">No price found for selected category/grade</span>
+                                                        @endif
+                                                    @else
+                                                        <span class="text-muted small">Select category and grade to see price</span>
+                                                    @endif
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold">
+                                                        Enter Ratti <span class="text-danger">*</span>
+                                                    </label>
+                                                    <input type="number" class="form-control" wire:model="ratti" placeholder="Enter Ratti" step="0.01" min="0">
+                                                    @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold">
+                                                        Enter Carat <span class="text-danger">*</span>
+                                                    </label>
+                                                    <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01" min="0">
+                                                    @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold">
+                                                        Discount Rate %<span class="text-danger">*</span>
+                                                    </label>
+                                                    <input type="number" min="0" wire:model.lazy="discount_rate" class="form-control" placeholder="e.g. 5">
+                                                    @error('discount_rate') <small class="text-danger">{{ $message }}</small> @enderror
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold">
+                                                        GST (Goods & Services Tax) <span class="text-danger">*</span>
+                                                    </label>
+                                                    <input type="number" min="0" wire:model.lazy="gst_rate" class="form-control" placeholder="e.g. 18">
+                                                    @error('gst_rate') <small class="text-danger">{{ $message }}</small> @enderror
+                                                </div>
+                                                <div class="col-12">
+                                                    <div class="alert alert-info mt-2">
+                                                        <strong>Tip:</strong> You can enter either <b>Ratti</b> or <b>Carat</b>. The other field will auto-update
+                                                        based on the conversion (1 Ratti = 0.91 Carat).
+                                                    </div>
+                                                </div>
+                                                <div class="card border-0 shadow-sm mt-3">
+                                                    <div class="card-body p-4">
+                                                        <h6 class="fw-semibold mb-3">Gem Price Breakdown</h6>
+                                                        <div class="d-flex justify-content-between mb-2">
+                                                            <span>Base Price
+                                                                @if($ratti && $rattiPrice)
+                                                                    (Ratti × Ratti Rate)
+                                                                @elseif($carat && $caratPrice)
+                                                                    (Carat × Carat Rate)
+                                                                @endif
+                                                            </span>
+                                                            <span>
+                                                                @if($ratti && $rattiPrice)
+                                                                    ₹ {{ number_format($ratti * $rattiPrice, 2) }}
+                                                                @elseif($carat && $caratPrice)
+                                                                    ₹ {{ number_format($carat * $caratPrice, 2) }}
+                                                                @else
+                                                                    ₹ 0.00
+                                                                @endif
+                                                            </span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2">
+                                                            <span>CGST ({{ $gst_rate / 2 }}%)</span>
+                                                            <span>₹ {{ number_format($cgst ?? 0, 2) }}</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2">
+                                                            <span>SGST ({{ $gst_rate / 2 }}%)</span>
+                                                            <span>₹ {{ number_format($sgst ?? 0, 2) }}</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2">
+                                                            <span>Total GST ({{ $gst_rate }}%)</span>
+                                                            <span>₹ {{ number_format($gst_amount ?? 0, 2) }}</span>
+                                                        </div>
+                                                        <div class="d-flex justify-content-between mb-2 text-danger">
+                                                            <span>Discount Amount</span>
+                                                            <strong>₹ {{ number_format($discount_price ?? 0, 2) }}</strong>
+                                                        </div>
+                                                        <hr>
+                                                        <div class="d-flex justify-content-between fw-semibold">
+                                                            <span>Net Payable</span>
+                                                            <span>₹ {{ number_format($total_price ?? 0, 2) }}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        @endif
 
                                     </div>
                                 </div>
