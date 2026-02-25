@@ -134,6 +134,7 @@
                                         <th>Category</th>
                                         <th>Grade</th>
                                         <th>1 Ratti Price</th>
+                                        <th>1 Carat Price</th>
                                         <th>Actions</th>
                                     </tr>
                                 </thead>
@@ -184,6 +185,7 @@
                                                 @endif
                                             </td>
                                             <td>&#8377; {{ $row->ratti_price }}</td>
+                                            <td>&#8377; {{ $row->carat_price }}</td>
                                             <td>
                                                 <div class="hstack gap-2 justify-content-end">
                                                     @can('Edit Category')
