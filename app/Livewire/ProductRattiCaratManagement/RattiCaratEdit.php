@@ -85,10 +85,12 @@ class RattiCaratEdit extends Component
 
     private function updateConversions()
     {
-        // Ratti to Carat
-        $this->caratFromRatti = ($this->ratti && $this->carat) ? round(($this->carat / $this->ratti) * $this->ratti, 3) : null;
-        // Carat to Ratti
-        $this->rattiFromCarat = ($this->carat && $this->ratti) ? round(($this->ratti / $this->carat) * $this->carat, 3) : null;
+        // Ratti to Carat: carat = ratti * (carat/ratti_base)
+        $ratti = floatval($this->ratti);
+        $carat = floatval($this->carat);
+        $this->caratFromRatti = ($ratti > 0 && $carat > 0) ? round($ratti * ($carat / $ratti), 3) : null;
+        // Carat to Ratti: ratti = carat * (ratti/ratti_base)
+        $this->rattiFromCarat = ($carat > 0 && $ratti > 0) ? round($carat * ($ratti / $carat), 3) : null;
     }
 
     public function render()

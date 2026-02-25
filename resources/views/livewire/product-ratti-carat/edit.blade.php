@@ -34,7 +34,8 @@
                                     <input type="number"
                                         class="form-control"
                                         wire:model="ratti"
-                                        placeholder="Enter Ratti">
+                                        placeholder="Enter Ratti"
+                                        step="0.01">
                                     @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
@@ -61,7 +62,8 @@
                                     <input type="number"
                                         class="form-control"
                                         wire:model="carat"
-                                        placeholder="Enter Carat">
+                                        placeholder="Enter Carat"
+                                        step="0.01">
                                     @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
