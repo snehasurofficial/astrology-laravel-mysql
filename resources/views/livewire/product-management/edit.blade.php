@@ -669,7 +669,7 @@
                                                 <label class="form-label fw-semibold">
                                                     Carat <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" class="form-control" wire:model="carat" placeholder="Auto-calculated" readonly>
+                                                <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01">
                                                 @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
                                             <div class="col-md-3">

@@ -24,6 +24,8 @@ use Illuminate\Validation\ValidationException;
 class ProductEdit extends Component
 {
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
+
+    private $lastUpdated = null;
     public $currentStep = 1;
     public $totalSteps = 6;
 
@@ -417,28 +419,60 @@ class ProductEdit extends Component
 
     public function updatedRatti($value)
     {
-        if (!$value || $value <= 0) {
-            $this->carat = 0;
-            $this->price = 0;
-            return;
+        if ($this->lastUpdated !== 'ratti') {
+            $this->lastUpdated = 'ratti';
+            if (!$value || $value <= 0) {
+                $this->carat = 0;
+                $this->price = 0;
+                $this->lastUpdated = null;
+                return;
+            }
+            $rate = \App\Models\RattiCarat::first();
+            if (!$rate) {
+                $this->carat = 0;
+                $this->price = 0;
+                $this->lastUpdated = null;
+                return;
+            }
+            $this->carat = round($value * $rate->carat, 3);
+            $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
+            if ($rattiPrice) {
+                $this->price = round($value * $rattiPrice, 2);
+            } else {
+                $this->price = 0;
+            }
+            $this->calculatePrice();
+            $this->lastUpdated = null;
         }
-        $rate = \App\Models\RattiCarat::first();
-        if (!$rate) {
-            $this->carat = 0;
-            $this->price = 0;
-            return;
-        }
-        $this->carat = round($value * $rate->carat, 3);
+    }
 
-        // Use helper to get price per ratti for selected categories and grade
-        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
-        if ($rattiPrice) {
-            $this->price = round($value * $rattiPrice, 2);
-        } else {
-            $this->price = 0;
+    public function updatedCarat($value)
+    {
+        if ($this->lastUpdated !== 'carat') {
+            $this->lastUpdated = 'carat';
+            if (!$value || $value <= 0) {
+                $this->ratti = 0;
+                $this->price = 0;
+                $this->lastUpdated = null;
+                return;
+            }
+            $rate = \App\Models\RattiCarat::first();
+            if (!$rate || !$rate->carat) {
+                $this->ratti = 0;
+                $this->price = 0;
+                $this->lastUpdated = null;
+                return;
+            }
+            $this->ratti = round($value / $rate->carat, 3);
+            $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
+            if ($rattiPrice) {
+                $this->price = round($this->ratti * $rattiPrice, 2);
+            } else {
+                $this->price = 0;
+            }
+            $this->calculatePrice();
+            $this->lastUpdated = null;
         }
-
-        $this->calculatePrice();
     }
 
     /**

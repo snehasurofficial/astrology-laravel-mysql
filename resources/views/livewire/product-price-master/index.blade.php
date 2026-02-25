@@ -80,13 +80,11 @@
                             <div class="col-md-4 mb-3">
                                 <label class="fw-bold mb-1">Category</label>
                                 <div class="input-group">
-                                    <span class="input-group-text bg-light"><i
-                                            class="fa fa-sitemap text-primary"></i></span>
+                                    <span class="input-group-text bg-light"><i class="fa fa-sitemap text-primary"></i></span>
                                     <select class="form-select" wire:model.defer="category_id">
                                         <option value="">Select Category</option>
                                         @foreach($this->categories as $cat)
-                                            <option value="{{ $cat['id'] }}">{!! $cat['indent'] !!}{{ $cat['name'] }}
-                                            </option>
+                                            <option value="{{ $cat['id'] }}">{!! $cat['indent'] !!}{{ $cat['name'] }}</option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -102,11 +100,15 @@
                                 </select>
                                 @error('product_grade_id') <span class="text-danger">{{ $message }}</span> @enderror
                             </div>
-                            <div class="col-md-4 mb-3">
+                            <div class="col-md-2 mb-3">
                                 <label>1 Ratti Price</label>
-                                <input type="number" step="0.01" class="form-control" wire:model.defer="ratti_price"
-                                    placeholder="Enter price">
+                                <input type="number" step="0.01" class="form-control" wire:model="ratti_price" placeholder="Enter Ratti Price">
                                 @error('ratti_price') <span class="text-danger">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="col-md-2 mb-3">
+                                <label>1 Carat Price</label>
+                                <input type="number" step="0.01" class="form-control" wire:model="carat_price" placeholder="Enter Carat Price">
+                                @error('carat_price') <span class="text-danger">{{ $message }}</span> @enderror
                             </div>
                         </div>
                         <div class="d-flex gap-2">
