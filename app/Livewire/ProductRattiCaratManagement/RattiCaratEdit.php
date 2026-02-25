@@ -20,6 +20,7 @@ class RattiCaratEdit extends Component
     /** Profile */
     public $ratti = 1;
     public $carat;
+    public $caratToRatti;
     public $category_id;
     public $amount;
     public $created_by;
@@ -41,6 +42,9 @@ class RattiCaratEdit extends Component
             'category_id' => $this->rattiCarat->category_id,
             'amount' => $this->rattiCarat->amount
         ]);
+
+        // Calculate caratToRatti (how many ratti in 1 carat)
+        $this->caratToRatti = ($this->carat && $this->ratti) ? round($this->ratti / $this->carat, 3) : null;
     }
 
     /** Step Validation */

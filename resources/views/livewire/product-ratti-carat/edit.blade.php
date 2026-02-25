@@ -57,6 +57,11 @@
                                     @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
+                                <!-- Carat to Ratti Conversion Note -->
+                                <div class="col-md-12 text-center mt-2">
+                                    <small class="text-muted">1 Carat = {{ $caratToRatti }} Ratti</small>
+                                </div>
+
                                 <!-- Category -->
                                 {{-- <div class="col-md-4">
                                     <label class="form-label fw-semibold">
