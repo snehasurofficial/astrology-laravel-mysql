@@ -70,26 +70,25 @@ class RattiCaratEdit extends Component
         $this->rattiCarat->update();
 
         $this->toast('Success', 'Ratti Carat Updated successfully!', 'success');
-
         $this->updateConversions();
+    }
 
-        public function updatedRatti($value)
-        {
-            $this->updateConversions();
-        }
+    public function updatedRatti($value)
+    {
+        $this->updateConversions();
+    }
 
-        public function updatedCarat($value)
-        {
-            $this->updateConversions();
-        }
+    public function updatedCarat($value)
+    {
+        $this->updateConversions();
+    }
 
-        private function updateConversions()
-        {
-            // Ratti to Carat
-            $this->caratFromRatti = ($this->ratti && $this->carat) ? round(($this->carat / $this->ratti) * $this->ratti, 3) : null;
-            // Carat to Ratti
-            $this->rattiFromCarat = ($this->carat && $this->ratti) ? round(($this->ratti / $this->carat) * $this->carat, 3) : null;
-        }
+    private function updateConversions()
+    {
+        // Ratti to Carat
+        $this->caratFromRatti = ($this->ratti && $this->carat) ? round(($this->carat / $this->ratti) * $this->ratti, 3) : null;
+        // Carat to Ratti
+        $this->rattiFromCarat = ($this->carat && $this->ratti) ? round(($this->ratti / $this->carat) * $this->carat, 3) : null;
     }
 
     public function render()
