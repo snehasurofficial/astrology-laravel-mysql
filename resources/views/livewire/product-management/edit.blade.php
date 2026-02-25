@@ -657,19 +657,14 @@
                                                 <label class="form-label fw-semibold">
                                                     Enter Ratti <span class="text-danger">*</span>
                                                 </label>
-                                                <select class="form-select" wire:model.live="ratti">
-                                                    <option value="">Select Ratti</option>
-                                                    @for($r=3; $r<=15; $r+=0.5)
-                                                        <option value="{{ $r }}">{{ $r }}</option>
-                                                    @endfor
-                                                </select>
+                                                <input type="number" class="form-control" wire:model="ratti" placeholder="Enter Ratti" step="0.01" min="0">
                                                 @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
                                             <div class="col-md-3">
                                                 <label class="form-label fw-semibold">
                                                     Carat <span class="text-danger">*</span>
                                                 </label>
-                                                <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01">
+                                                <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01" min="0">
                                                 @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                             </div>
                                             <div class="col-md-3">
