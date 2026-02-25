@@ -205,29 +205,56 @@ class ProductCreate extends Component
         }
     }
 
+    public $manual_price_mode = false;
+
+
     public function updatedRatti($value)
     {
         if (!$value || $value <= 0) {
             $this->carat = 0;
             $this->price = 0;
+            $this->calculatePrice();
             return;
         }
-        $rate = \App\Models\RattiCarat::first();
-        if (!$rate) {
-            $this->carat = 0;
+        // Only use the helper for price, and use the same conversion logic as updatedCarat
+        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+        $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
+        // For carat conversion, use the first valid RattiCarat conversion rate
+        $rate = null;
+        if (!empty($this->selected_category)) {
+            foreach ($this->selected_category as $catId) {
+                if ($catId) {
+                    $rate = RattiCarat::where('category_id', $catId)->first();
+                    if ($rate && $rate->carat) break;
+                }
+            }
+        }
+        $this->carat = ($rate && $rate->carat) ? round($value * $rate->carat, 3) : 0;
+        $this->calculatePrice();
+    }
+
+    public function updatedCarat($value)
+    {
+        if (!$value || $value <= 0) {
+            $this->ratti = 0;
             $this->price = 0;
+            $this->calculatePrice();
             return;
         }
-        $this->carat = round($value * $rate->carat, 3);
-
-        // Use helper to get price per ratti for selected categories and grade
-        $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
-        if ($rattiPrice) {
-            $this->price = round($value * $rattiPrice, 2);
-        } else {
-            $this->price = 0;
+        // Only use the helper for price, and use the same conversion logic as before
+        $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+        $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
+        // For ratti conversion, use the first valid RattiCarat conversion rate
+        $rate = null;
+        if (!empty($this->selected_category)) {
+            foreach ($this->selected_category as $catId) {
+                if ($catId) {
+                    $rate = RattiCarat::where('category_id', $catId)->first();
+                    if ($rate && $rate->carat) break;
+                }
+            }
         }
-
+        $this->ratti = ($rate && $rate->carat) ? round($value / $rate->carat, 3) : 0;
         $this->calculatePrice();
     }
 
@@ -317,7 +344,7 @@ class ProductCreate extends Component
         return match ($this->currentStep) {
             1 => [
                 'name' => 'required',
-                'brand_id' => 'required',
+                'brand_id' => 'nullable',
                 'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'required|array|min:1',
                 'selected_category.*' => 'exists:categories,id',
@@ -334,8 +361,8 @@ class ProductCreate extends Component
                 'total_price'   => 'nullable',
             ],
             3 => [
-                'available_variables.*.title' => 'required|string|max:100',
-                'available_variables.*.description' => 'required|string|max:255',
+                'available_variables.*.title' => 'nullable|string|max:100',
+                'available_variables.*.description' => 'nullable|string|max:255',
             ],
             4 => [
                 'video_links.*' => 'nullable|string|max:100'

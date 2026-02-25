@@ -170,7 +170,7 @@
                                                 <!-- Brand -->
                                                 <div class="mb-3">
                                                     <label class="form-label">
-                                                        Brand <span class="text-danger">*</span>
+                                                        {{-- Brand <span class="text-danger">*</span> --}}
                                                     </label>
                                                     <select class="form-select" wire:model="brand_id">
                                                         <option value="">Select Brand</option>
@@ -406,7 +406,7 @@
                                                     <label class="form-label">
                                                         Price <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" wire:model.lazy="price" class="form-control">
+                                                    <input type="number" wire:model.live="price" class="form-control">
                                                     @error('price')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -418,7 +418,7 @@
                                                     <label class="form-label">
                                                         Discount Rate %<span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number"  wire:model.lazy="discount_rate" class="form-control">
+                                                    <input type="number"  wire:model.live="discount_rate" class="form-control">
                                                     @error('discount_rate')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -430,7 +430,7 @@
                                                     <label class="form-label">
                                                         GST (Goods & Services Tax) <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" wire:model.lazy="gst_rate" class="form-control">
+                                                    <input type="number" wire:model.live="gst_rate" class="form-control">
                                                     @error('gst_rate')
                                                         <small class="text-danger">{{ $message }}</small>
                                                     @enderror
@@ -635,15 +635,15 @@
                                         @endif
 
                                         @if($product_type == 'gems')
+                                            @php
+                                                $rattiPrice = null;
+                                                $caratPrice = null;
+                                                if ($product_grade_id && !empty($selected_category)) {
+                                                    $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
+                                                    $caratPrice = getFirstCaratPriceFromCategories($selected_category, (int) $product_grade_id);
+                                                }
+                                            @endphp
                                             <div class="row g-3">
-                                                @php
-                                                    $rattiPrice = null;
-                                                    $caratPrice = null;
-                                                    if ($product_grade_id && !empty($selected_category)) {
-                                                        $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
-                                                        $caratPrice = getFirstCaratPriceFromCategories($selected_category, (int) $product_grade_id);
-                                                    }
-                                                @endphp
                                                 <div class="mb-2">
                                                     @if($product_grade_id && !empty($selected_category))
                                                         @if($rattiPrice || $caratPrice)
@@ -655,6 +655,11 @@
                                                             @endif
                                                         @else
                                                             <span class="badge bg-warning text-dark">No price found for selected category/grade</span>
+                                                            <div class="mt-2">
+                                                                <label class="form-label fw-semibold">Enter Price Manually <span class="text-danger">*</span></label>
+                                                                <input type="number" class="form-control w-auto d-inline-block" wire:model.live="price" placeholder="Enter Price" min="0" step="0.01">
+                                                                @error('price') <p class="text-danger small">{{ $message }}</p> @enderror
+                                                            </div>
                                                         @endif
                                                     @else
                                                         <span class="text-muted small">Select category and grade to see price</span>
@@ -664,34 +669,34 @@
                                                     <label class="form-label fw-semibold">
                                                         Enter Ratti <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" class="form-control" wire:model="ratti" placeholder="Enter Ratti" step="0.01" min="0">
+                                                    <input type="number" class="form-control" wire:model.live="ratti" placeholder="Enter Ratti" step="0.01" min="0">
                                                     @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
                                                 </div>
                                                 <div class="col-md-3">
                                                     <label class="form-label fw-semibold">
                                                         Enter Carat <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" class="form-control" wire:model="carat" placeholder="Enter Carat" step="0.01" min="0">
+                                                    <input type="number" class="form-control" wire:model.live="carat" placeholder="Enter Carat" step="0.01" min="0">
                                                     @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                                 </div>
                                                 <div class="col-md-3">
                                                     <label class="form-label fw-semibold">
                                                         Discount Rate %<span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" min="0" wire:model.lazy="discount_rate" class="form-control" placeholder="e.g. 5">
+                                                    <input type="number" min="0" wire:model.live="discount_rate" class="form-control" placeholder="e.g. 5">
                                                     @error('discount_rate') <small class="text-danger">{{ $message }}</small> @enderror
                                                 </div>
                                                 <div class="col-md-3">
                                                     <label class="form-label fw-semibold">
                                                         GST (Goods & Services Tax) <span class="text-danger">*</span>
                                                     </label>
-                                                    <input type="number" min="0" wire:model.lazy="gst_rate" class="form-control" placeholder="e.g. 18">
+                                                    <input type="number" min="0" wire:model.live="gst_rate" class="form-control" placeholder="e.g. 18">
                                                     @error('gst_rate') <small class="text-danger">{{ $message }}</small> @enderror
                                                 </div>
                                                 <div class="col-12">
                                                     <div class="alert alert-info mt-2">
                                                         <strong>Tip:</strong> You can enter either <b>Ratti</b> or <b>Carat</b>. The other field will auto-update
-                                                        based on the conversion (1 Ratti = 0.91 Carat).
+                                                        based on the conversion (from RattiCarat table).
                                                     </div>
                                                 </div>
                                                 <div class="card border-0 shadow-sm mt-3">
@@ -699,20 +704,20 @@
                                                         <h6 class="fw-semibold mb-3">Gem Price Breakdown</h6>
                                                         <div class="d-flex justify-content-between mb-2">
                                                             <span>Base Price
-                                                                @if($ratti && $rattiPrice)
-                                                                    (Ratti × Ratti Rate)
-                                                                @elseif($carat && $caratPrice)
-                                                                    (Carat × Carat Rate)
+                                                                @if($rattiPrice || $caratPrice)
+                                                                    @if($price > 0)
+                                                                        (Auto-calculated)
+                                                                    @elseif($ratti && $rattiPrice)
+                                                                        (Ratti × Ratti Rate)
+                                                                    @elseif($carat && $caratPrice)
+                                                                        (Carat × Carat Rate)
+                                                                    @endif
+                                                                @else
+                                                                    (Manual Entry)
                                                                 @endif
                                                             </span>
                                                             <span>
-                                                                @if($ratti && $rattiPrice)
-                                                                    ₹ {{ number_format($ratti * $rattiPrice, 2) }}
-                                                                @elseif($carat && $caratPrice)
-                                                                    ₹ {{ number_format($carat * $caratPrice, 2) }}
-                                                                @else
-                                                                    ₹ 0.00
-                                                                @endif
+                                                                ₹ {{ number_format($price ?? 0, 2) }}
                                                             </span>
                                                         </div>
                                                         <div class="d-flex justify-content-between mb-2">
@@ -1029,8 +1034,3 @@
 {{-- Include once per page/component --}}
 {!! $this->tinyMceHelpers() !!}
 
-@push('scripts')
-<script>
-
-</script>
-@endpush

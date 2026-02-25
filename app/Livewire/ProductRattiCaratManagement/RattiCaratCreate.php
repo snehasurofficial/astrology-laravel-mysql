@@ -53,14 +53,14 @@ class RattiCaratCreate extends Component
         $rattiCarat->created_by = Auth::user()->id;
         $rattiCarat->updated_by = null;
         $rattiCarat->save();
-        
+
         $this->toast('Success', 'Ratti Carat created successfully!', 'success');
         $this->reset();
     }
 
     public function render()
     {
-       
+
         return view('livewire.product-ratti-carat.create');
     }
 }

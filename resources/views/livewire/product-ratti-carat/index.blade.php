@@ -80,7 +80,7 @@
                                         </th>
                                         <th >Ratti</th>
                                         <th>Carat</th>
-                                        <th>Price</th>
+                                        {{-- <th>Price</th> --}}
                                         <th>Created By</th>
                                         <th>Updated By</th>
                                         <th>Created At</th>
@@ -94,7 +94,7 @@
                                         <td>{{ $row->id }}</td>
                                         <td>{{ $row->ratti }}</td>
                                         <td>{{ $row->carat }}</td>
-                                        <td>{{$row->amount}}</td>
+                                        {{-- <td>{{$row->amount}}</td> --}}
                                         <td>
                                             {{$row->created_by_name?->first_name}}
                                             {{$row->created_by_name?->last_name}}

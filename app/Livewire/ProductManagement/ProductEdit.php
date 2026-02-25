@@ -225,13 +225,12 @@ class ProductEdit extends Component
 
         // GST
         $this->gst_amount = ($priceAfterDiscount * $gstRate) / 100;
-
-        // CGST & SGST
-        $this->cgst = $this->gst_amount / 2;
-        $this->sgst = $this->gst_amount / 2;
+        $this->cgst = ($priceAfterDiscount * ($gstRate / 2)) / 100;
+        $this->sgst = ($priceAfterDiscount * ($gstRate / 2)) / 100;
 
         // Total
         $this->total_price = round($priceAfterDiscount + $this->gst_amount, 2);
+        //dd($this->gst_amount);
     }
 
     public function addVariable()
@@ -417,63 +416,55 @@ class ProductEdit extends Component
             array_values($this->variations[$vIndex]['options']);
     }
 
-    public function updatedRatti($value)
-    {
-        if ($this->lastUpdated !== 'ratti') {
-            $this->lastUpdated = 'ratti';
-            if (!$value || $value <= 0) {
-                $this->carat = 0;
-                $this->price = 0;
-                $this->lastUpdated = null;
-                return;
+public function updatedRatti($value)
+{
+    if (!$value || $value <= 0) {
+        $this->carat = 0;
+        $this->price = 0;
+        $this->calculatePrice();
+        return;
+    }
+    // Only use the helper for price, and use the same conversion logic as updatedCarat
+    $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+    $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
+    // For carat conversion, use the first valid RattiCarat conversion rate
+    $rate = null;
+    if (!empty($this->selected_category)) {
+        foreach ($this->selected_category as $catId) {
+            if ($catId) {
+                $rate = RattiCarat::where('category_id', $catId)->first();
+                if ($rate && $rate->carat) break;
             }
-            $rate = \App\Models\RattiCarat::first();
-            if (!$rate) {
-                $this->carat = 0;
-                $this->price = 0;
-                $this->lastUpdated = null;
-                return;
-            }
-            $this->carat = round($value * $rate->carat, 3);
-            $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
-            if ($rattiPrice) {
-                $this->price = round($value * $rattiPrice, 2);
-            } else {
-                $this->price = 0;
-            }
-            $this->calculatePrice();
-            $this->lastUpdated = null;
         }
     }
+    $this->carat = ($rate && $rate->carat) ? round($value * $rate->carat, 3) : 0;
+    $this->calculatePrice();
+}
 
-    public function updatedCarat($value)
-    {
-        if ($this->lastUpdated !== 'carat') {
-            $this->lastUpdated = 'carat';
-            if (!$value || $value <= 0) {
-                $this->ratti = 0;
-                $this->price = 0;
-                $this->lastUpdated = null;
-                return;
+public function updatedCarat($value)
+{
+    if (!$value || $value <= 0) {
+        $this->ratti = 0;
+        $this->price = 0;
+        $this->calculatePrice();
+        return;
+    }
+    // Only use the helper for price, and use the same conversion logic as before
+    $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
+    $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
+    // For ratti conversion, use the first valid RattiCarat conversion rate
+    $rate = null;
+    if (!empty($this->selected_category)) {
+        foreach ($this->selected_category as $catId) {
+            if ($catId) {
+                $rate = RattiCarat::where('category_id', $catId)->first();
+                if ($rate && $rate->carat) break;
             }
-            $rate = \App\Models\RattiCarat::first();
-            if (!$rate || !$rate->carat) {
-                $this->ratti = 0;
-                $this->price = 0;
-                $this->lastUpdated = null;
-                return;
-            }
-            $this->ratti = round($value / $rate->carat, 3);
-            $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int)$this->product_grade_id);
-            if ($caratPrice) {
-                $this->price = round($value * $caratPrice, 2);
-            } else {
-                $this->price = 0;
-            }
-            $this->calculatePrice();
-            $this->lastUpdated = null;
         }
     }
+    $this->ratti = ($rate && $rate->carat) ? round($value / $rate->carat, 3) : 0;
+    $this->calculatePrice();
+}
 
     /**
      * Category tree selection helpers (same behaviour as create page)
@@ -559,7 +550,7 @@ class ProductEdit extends Component
         return match ($this->currentStep) {
             1 => [
                 'name' => 'required',
-                'brand_id' => 'required',
+                'brand_id' => 'nullable',
                 'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'nullable|array',
                 'selected_category.*' => 'exists:categories,id',
@@ -576,14 +567,20 @@ class ProductEdit extends Component
                 'total_price'   => 'nullable',
             ],
             3 => [
-                'available_variables.*.title' => 'required|string|max:100',
-                'available_variables.*.description' => 'required|string|max:255',
+                'available_variables' => 'nullable|array',
+                'available_variables.*.title' => 'nullable|string|max:100',
+                'available_variables.*.description' => 'nullable|string|max:255',
+                'available_variables.*' => function($attribute, $value, $fail) {
+                    if (empty(trim($value['title'] ?? '')) && empty(trim($value['description'] ?? ''))) {
+                        $fail('Each variable must have at least a title or description.');
+                    }
+                },
             ],
             4 => [
                 'video_links.*' => 'nullable|string|max:100'
             ],
             5 => [
-                'sku' => 'required',
+                'sku' => 'required|unique:products,sku,' . $this->product->id,
                 'stock' => 'required',
             ],
             6 => [
@@ -615,17 +612,28 @@ class ProductEdit extends Component
 
     public function saveStep()
     {
-        $this->persist();
-        // Delete removed options
-        if (!empty($this->deletedOptions)) {
-            ProductVariationOption::whereIn('id', $this->deletedOptions)->delete();
-        }
+        try {
+            $this->persist();
+            // Delete removed options
+            if (!empty($this->deletedOptions)) {
+                ProductVariationOption::whereIn('id', $this->deletedOptions)->delete();
+            }
 
-        // Delete removed variations
-        if (!empty($this->deletedVariations)) {
-            ProductVariation::whereIn('id', $this->deletedVariations)->delete();
+            // Delete removed variations
+            if (!empty($this->deletedVariations)) {
+                ProductVariation::whereIn('id', $this->deletedVariations)->delete();
+            }
+            $this->toast('Success', 'Changes saved successfully.', 'success');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Let Livewire handle validation errors as usual
+            throw $e;
+        } catch (\Illuminate\Database\QueryException $e) {
+            if ($e->getCode() == 23000 && str_contains($e->getMessage(), 'products_sku_unique')) {
+                $this->addError('sku', 'This SKU is already in use. Please enter a unique SKU.');
+            } else {
+                throw $e;
+            }
         }
-        $this->toast('Success', 'Changes saved successfully.', 'success');
     }
 
     public function saveAndNext()
