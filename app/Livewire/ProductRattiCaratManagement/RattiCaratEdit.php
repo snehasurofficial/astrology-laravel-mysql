@@ -13,10 +13,9 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class RattiCaratEdit extends Component
+{
     // Track which field was last updated to avoid infinite loops
     private $lastUpdated = null;
-
-{
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
 
 
