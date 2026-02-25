@@ -17,36 +17,26 @@ class Index extends Component
     public $product_grade_id;
     public $ratti_price;
     public $carat_price;
+        // Removed carat_price as it is no longer needed
     public $editId = null;
     public $categories = [];
     public $grades = [];
     public $search = '';
     public $perPage = 10;
     private $lastUpdated = null;
+        // No conversion logic needed
 
     protected $rules = [
         'category_id' => 'required|exists:categories,id',
         'product_grade_id' => 'required|exists:product_grades,id',
-        'ratti_price' => 'nullable|numeric|min:0',
-        'carat_price' => 'nullable|numeric|min:0',
+        'ratti_price' => 'required|numeric|min:0',
+        'carat_price' => 'required|numeric|min:0',
     ];
-    public function updatedRattiPrice($value)
-    {
-        if ($this->lastUpdated !== 'ratti_price') {
+        public function updatedRattiPrice($value)
+        {
+            // No longer updating carat_price
             $this->lastUpdated = 'ratti_price';
-            $this->carat_price = $value > 0 ? round($value * 0.2, 2) : null; // 1 ratti = 0.2 carat
-            $this->lastUpdated = null;
         }
-    }
-
-    public function updatedCaratPrice($value)
-    {
-        if ($this->lastUpdated !== 'carat_price') {
-            $this->lastUpdated = 'carat_price';
-            $this->ratti_price = $value > 0 ? round($value / 0.2, 2) : null; // 1 carat = 5 ratti
-            $this->lastUpdated = null;
-        }
-    }
 
     public function mount()
     {
@@ -103,28 +93,22 @@ class Index extends Component
     public function save()
     {
         $this->validate();
-        // Only one price is required
-        if (!$this->ratti_price && !$this->carat_price) {
-            $this->addError('ratti_price', 'Enter either Ratti or Carat price.');
-            $this->addError('carat_price', 'Enter either Ratti or Carat price.');
-            return;
-        }
-        // Always store ratti_price in DB
-        $rattiPrice = $this->ratti_price ?: ($this->carat_price ? round($this->carat_price / 0.2, 2) : null);
         try {
             if ($this->editId) {
                 $ppm = ProductPriceMaster::findOrFail($this->editId);
                 $ppm->update([
                     'category_id' => $this->category_id,
                     'product_grade_id' => $this->product_grade_id,
-                    'ratti_price' => $rattiPrice,
+                    'ratti_price' => $this->ratti_price,
+                    'carat_price' => $this->carat_price,
                 ]);
                 $this->toast('Updated successfully!');
             } else {
                 ProductPriceMaster::create([
                     'category_id' => $this->category_id,
                     'product_grade_id' => $this->product_grade_id,
-                    'ratti_price' => $rattiPrice,
+                    'ratti_price' => $this->ratti_price,
+                    'carat_price' => $this->carat_price,
                 ]);
                 $this->toast('Created successfully!');
             }
@@ -145,7 +129,7 @@ class Index extends Component
         $this->category_id = $ppm->category_id;
         $this->product_grade_id = $ppm->product_grade_id;
         $this->ratti_price = $ppm->ratti_price;
-        $this->carat_price = $ppm->ratti_price > 0 ? round($ppm->ratti_price * 0.2, 2) : null;
+        $this->carat_price = $ppm->carat_price;
     }
 
     public function confirmDelete($id)
