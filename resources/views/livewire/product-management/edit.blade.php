@@ -638,14 +638,21 @@
     <div class="row g-3">
         @php
             $rattiPrice = null;
+            $caratPrice = null;
             if ($product_grade_id && !empty($selected_category)) {
                 $rattiPrice = getFirstRattiPriceFromCategories($selected_category, (int) $product_grade_id);
+                $caratPrice = getFirstCaratPriceFromCategories($selected_category, (int) $product_grade_id);
             }
         @endphp
         <div class="mb-2">
             @if($product_grade_id && !empty($selected_category))
-                @if($rattiPrice)
-                    <span class="badge bg-primary">1 Ratti Price: ₹ {{ number_format($rattiPrice, 2) }}</span>
+                @if($rattiPrice || $caratPrice)
+                    @if($rattiPrice)
+                        <span class="badge bg-primary me-2">1 Ratti Price: ₹ {{ number_format($rattiPrice, 2) }}</span>
+                    @endif
+                    @if($caratPrice)
+                        <span class="badge bg-success">1 Carat Price: ₹ {{ number_format($caratPrice, 2) }}</span>
+                    @endif
                 @else
                     <span class="badge bg-warning text-dark">No price found for selected category/grade</span>
                 @endif
@@ -690,8 +697,22 @@
             <div class="card-body p-4">
                 <h6 class="fw-semibold mb-3">Gem Price Breakdown</h6>
                 <div class="d-flex justify-content-between mb-2">
-                    <span>Base Price (Ratti × Rate)</span>
-                    <span>₹ {{ number_format($price ?? 0, 2) }}</span>
+                    <span>Base Price
+                        @if($ratti && $rattiPrice)
+                            (Ratti × Ratti Rate)
+                        @elseif($carat && $caratPrice)
+                            (Carat × Carat Rate)
+                        @endif
+                    </span>
+                    <span>
+                        @if($ratti && $rattiPrice)
+                            ₹ {{ number_format($ratti * $rattiPrice, 2) }}
+                        @elseif($carat && $caratPrice)
+                            ₹ {{ number_format($carat * $caratPrice, 2) }}
+                        @else
+                            ₹ 0.00
+                        @endif
+                    </span>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
                     <span>CGST ({{ $gst_rate / 2 }}%)</span>

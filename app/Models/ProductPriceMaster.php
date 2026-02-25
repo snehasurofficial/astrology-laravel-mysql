@@ -13,6 +13,7 @@ class ProductPriceMaster extends Model
         'category_id',
         'product_grade_id',
         'ratti_price',
+        'carat_price',
     ];
 
     public function category()

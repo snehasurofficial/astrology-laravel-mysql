@@ -1,3 +1,19 @@
+if (!function_exists('getFirstCaratPriceFromCategories')) {
+    /**
+     * Get the first matching 1 Carat price for an array of category IDs and a product grade.
+     *
+     * @param array $categoryIds
+     * @param int $productGradeId
+     * @return float|null
+     */
+    function getFirstCaratPriceFromCategories(array $categoryIds, int $productGradeId): ?float
+    {
+        $record = ProductPriceMaster::whereIn('category_id', $categoryIds)
+            ->where('product_grade_id', $productGradeId)
+            ->first();
+        return $record ? (float) $record->carat_price : null;
+    }
+}
 <?php
 
 use Illuminate\Support\Str;
