@@ -26,7 +26,7 @@
 
                             <div class="row g-3 align-items-end">
 
-                                <!-- Ratti -->
+                                <!-- Ratti to Carat -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">
                                         Ratti <span class="text-danger">*</span>
@@ -34,33 +34,52 @@
                                     <input type="number"
                                         class="form-control"
                                         wire:model="ratti"
-                                        placeholder="Enter Ratti"
-                                        readonly>
+                                        placeholder="Enter Ratti">
                                     @error('ratti') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
-                                <!-- Equal sign -->
                                 <div class="col-md-1 text-center fw-bold fs-4">
                                     =
                                 </div>
 
-                                <!-- Carat -->
                                 <div class="col-md-4">
                                     <label class="form-label fw-semibold">
                                         Carat <span class="text-danger">*</span>
                                     </label>
                                     <input type="number"
                                         class="form-control"
+                                        wire:model="caratFromRatti"
+                                        placeholder="Carat Value"
+                                        step="0.01" readonly>
+                                </div>
+
+                                <!-- Carat to Ratti -->
+                                <div class="col-md-4 mt-4">
+                                    <label class="form-label fw-semibold">
+                                        Carat <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number"
+                                        class="form-control"
                                         wire:model="carat"
-                                        placeholder="Enter Carat"
-                                        step="0.01">
+                                        placeholder="Enter Carat">
                                     @error('carat') <p class="text-danger small">{{ $message }}</p> @enderror
                                 </div>
 
-                                <!-- Carat to Ratti Conversion Note -->
-                                <div class="col-md-12 text-center mt-2">
-                                    <small class="text-muted">1 Carat = {{ $caratToRatti }} Ratti</small>
+                                <div class="col-md-1 text-center fw-bold fs-4 mt-4">
+                                    =
                                 </div>
+
+                                <div class="col-md-4 mt-4">
+                                    <label class="form-label fw-semibold">
+                                        Ratti <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="number"
+                                        class="form-control"
+                                        wire:model="rattiFromCarat"
+                                        placeholder="Ratti Value"
+                                        step="0.01" readonly>
+                                </div>
+
 
                                 <!-- Category -->
                                 {{-- <div class="col-md-4">

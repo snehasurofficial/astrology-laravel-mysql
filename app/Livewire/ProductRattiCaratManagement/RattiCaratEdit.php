@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
 class RattiCaratEdit extends Component
+
 {
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
 
@@ -20,7 +21,6 @@ class RattiCaratEdit extends Component
     /** Profile */
     public $ratti = 1;
     public $carat;
-    public $caratToRatti;
     public $category_id;
     public $amount;
     public $created_by;
@@ -28,7 +28,8 @@ class RattiCaratEdit extends Component
     public $categories = [];
     public $rattiCarat;
     public $rattiCaratId;
-
+    public $caratFromRatti;
+    public $rattiFromCarat;
     public function mount($id)
     {
         $this->categories = Category::all();
@@ -43,8 +44,7 @@ class RattiCaratEdit extends Component
             'amount' => $this->rattiCarat->amount
         ]);
 
-        // Calculate caratToRatti (how many ratti in 1 carat)
-        $this->caratToRatti = ($this->carat && $this->ratti) ? round($this->ratti / $this->carat, 3) : null;
+        $this->updateConversions();
     }
 
     /** Step Validation */
@@ -70,6 +70,26 @@ class RattiCaratEdit extends Component
         $this->rattiCarat->update();
 
         $this->toast('Success', 'Ratti Carat Updated successfully!', 'success');
+
+        $this->updateConversions();
+
+        public function updatedRatti($value)
+        {
+            $this->updateConversions();
+        }
+
+        public function updatedCarat($value)
+        {
+            $this->updateConversions();
+        }
+
+        private function updateConversions()
+        {
+            // Ratti to Carat
+            $this->caratFromRatti = ($this->ratti && $this->carat) ? round(($this->carat / $this->ratti) * $this->ratti, 3) : null;
+            // Carat to Ratti
+            $this->rattiFromCarat = ($this->carat && $this->ratti) ? round(($this->ratti / $this->carat) * $this->carat, 3) : null;
+        }
     }
 
     public function render()
