@@ -1,3 +1,14 @@
+
+<?php
+
+use Illuminate\Support\Str;
+use Carbon\Carbon;
+use App\Models\Product;
+use App\Models\AddressBook;
+use App\Models\Service;
+use App\Models\Settings;
+use App\Models\ProductPriceMaster;
+
 if (!function_exists('getFirstCaratPriceFromCategories')) {
     /**
      * Get the first matching 1 Carat price for an array of category IDs and a product grade.
@@ -14,18 +25,6 @@ if (!function_exists('getFirstCaratPriceFromCategories')) {
         return $record ? (float) $record->carat_price : null;
     }
 }
-<?php
-
-use Illuminate\Support\Str;
-use Carbon\Carbon;
-use App\Models\Product;
-use App\Models\AddressBook;
-use App\Models\Service;
-
-use App\Models\Settings;
-
-
-use App\Models\ProductPriceMaster;
 
 if (!function_exists('createSlug')) {
     function createSlug($name, $model)
