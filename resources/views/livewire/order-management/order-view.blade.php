@@ -12,8 +12,8 @@
             </ul>
         </div>
     </div>
-
-    <div class="row">
+<div class="main-content">
+        <div class="row">
 
         <!-- =======================
             LEFT SIDE
@@ -223,4 +223,6 @@
         </div>
 
     </div>
+
+</div>
 </div>

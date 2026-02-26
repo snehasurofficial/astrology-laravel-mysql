@@ -12,12 +12,12 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('orders', function (Blueprint $table) {
-             $table->id();
+            $table->id();
             $table->string('order_number')->nullable();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
             $table->unsignedBigInteger('address_book_id');
-            $table->string('coupone_code')->nullable();
-            $table->decimal('coupone_discount', 10, 2);
+            $table->string('coupon_code')->nullable();
+            $table->decimal('coupon_discount', 10, 2)->default(0.00);
             $table->decimal('price_subtotal', 10, 2)->default(0.00);
             $table->decimal('price_gst', 10, 2)->default(0.00);
             $table->decimal('price_shipping', 10, 2)->default(0.00);

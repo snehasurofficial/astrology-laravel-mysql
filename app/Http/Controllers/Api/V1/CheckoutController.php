@@ -159,7 +159,14 @@ class CheckoutController extends Controller
                 ]);
             }
 
-            $credentials = $gateway->credentials;
+            try {
+                $credentials = $gateway->credentials;
+            } catch (\Illuminate\Contracts\Encryption\DecryptException $e) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'The payment gateway credentials are invalid or corrupted. Please re-enter and save them again.'
+                ], 500);
+            }
             $userId = $payload['user_id'] ?? Auth::id();
             // Prefer cart_items from payload if present and valid
             $cartItems = null;
@@ -177,6 +184,35 @@ class CheckoutController extends Controller
                     ->get();
             }
 
+            // Calculate subtotal, product-level discount, and GST for each item
+            $cartSubtotal = 0;
+            $discount = 0;
+            $gstAmount = 0;
+            if ($cartItems) {
+                foreach ($cartItems as $item) {
+                    $product = isset($item->product) ? $item->product : null;
+                    $qty = $item->quantity ?? 1;
+                    if ($product && isset($product->price)) {
+                        $itemSubtotal = $product->price * $qty;
+                        $itemDiscount = 0;
+                        if (isset($product->discount_rate) && $product->discount_rate > 0) {
+                            $itemDiscount = ($itemSubtotal * $product->discount_rate) / 100;
+                        }
+                        $itemDiscountedSubtotal = $itemSubtotal - $itemDiscount;
+                        $itemGst = 0;
+                        if (isset($product->gst_rate) && $product->gst_rate > 0) {
+                            $itemGst = ($itemDiscountedSubtotal * $product->gst_rate) / 100;
+                        }
+                        $cartSubtotal += $itemSubtotal;
+                        $discount += $itemDiscount;
+                        $gstAmount += $itemGst;
+                    }
+                }
+            }
+            $discountedSubtotal = max(0, $cartSubtotal - $discount);
+            $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+            $amount = (int) round($finalAmount * 100); // Razorpay requires integer paise amount
+
             // Use CouponValidationService for coupon logic
             $couponValidationService = app(\App\Services\CouponValidationService::class);
             // If cart_items is from payload, recalculate subtotal from numeric values
@@ -193,10 +229,14 @@ class CheckoutController extends Controller
             );
 
             // Prefer recalculated cartTotal if available
-            $cartTotal = $cartTotal ?? ($result['cart_subtotal'] ?? 0);
+            $cartTotal = $cartTotal ?? ($result['cart_subtotal'] ?? $cartSubtotal);
             $discount = $result['discount_amount'] ?? 0;
-            $finalAmount = $result['new_total'] ?? $cartTotal;
-            $amount = $finalAmount * 100;
+            // Calculate GST on discounted subtotal
+            $discountedSubtotal = max(0, $cartTotal - $discount);
+            // GST is now calculated per item above, so no legacy GST logic needed
+           // $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+            $finalAmount = max(0, $discountedSubtotal);
+            $amount = (int) round($finalAmount * 100); // Razorpay requires integer paise amount
 
             // Razorpay minimum order amount is typically 100 INR (10000 paise)
             $minimumAmountPaise = 100 * 100;
@@ -221,7 +261,11 @@ class CheckoutController extends Controller
                 'amount' => $amount,
                 'key' => $credentials['key_id'],
                 'user' =>  $userId ? User::find($userId) : null,
-                'discount' => $discount,
+                'subtotal' => round($cartTotal, 2),
+                'discount' => round($discount, 2),
+                'discounted_subtotal' => round($discountedSubtotal, 2),
+                'gst_amount' => round($gstAmount, 2),
+                'final_amount' => round($finalAmount, 2),
                 'coupon' => $result['coupon'] ?? null,
             ]);
         } elseif ($payload['payment_method'] === 'cod') {
@@ -354,7 +398,7 @@ class CheckoutController extends Controller
             if($cart_items){
 
                 $cart_sub_total = calculate_cart_total($user_id);
-                $coupone_discount = 0.00;
+                $coupon_discount = 0.00;
                 $finalAmount = $cart_sub_total;
 
                 // Standardize to coupon_code only
@@ -502,7 +546,7 @@ class CheckoutController extends Controller
                 })->get();
 
                 Cart::whereIn('id', $cartItems->pluck('id'))->delete();
-                
+
                 app(NotificationService::class)->send(
                     userId: $user_id,
                     title: 'New Order Received',
