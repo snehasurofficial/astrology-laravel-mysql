@@ -907,6 +907,9 @@
                                                 </div>
                                                 <div x-on:click="$refs.input.click()" style="position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;"></div>
                                             </div>
+
+                                            @error('images') <small class="text-danger">{{ $message }}</small> @enderror
+                                            @error('images.*') <small class="text-danger">{{ $message }}</small> @enderror
                                             @error('previews.*') <small class="text-danger">{{ $message }}</small> @enderror
 
                                             <div wire:loading wire:target="images" class="mt-2 text-primary">
