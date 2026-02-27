@@ -31,6 +31,14 @@ use Throwable;
 use Illuminate\Support\Facades\Log;
 
 
+if (!function_exists('safeCollect')) {
+    function safeCollect($value) {
+        if (is_iterable($value)) return collect($value);
+        if (is_object($value)) return collect([$value]);
+        return collect();
+    }
+}
+
 class CheckoutController extends Controller
 {
         // Robust user ID resolver for checkout/order flows
@@ -68,44 +76,112 @@ class CheckoutController extends Controller
     }
 
     // Create Razorpay order (for Route::post('payment/create-razorpay-order'))
+
+
     public function createRazorpayOrder(Request $request)
     {
-        // Only Razorpay logic from process_checkout
-        $request->merge(['payment_method' => 'razorpay']);
-        return $this->process_checkout($request);
+        $amount = $request->input('amount');
+        $notes = $request->input('notes', []);
+        $gatewayService = new \App\Services\PaymentGatewayService();
+        $credentials = $gatewayService->getCredentials('razorpay');
+        if (!$credentials) {
+            return response()->json(['status' => false, 'message' => 'Razorpay credentials not found.'], 500);
+        }
+        $service = new \App\Services\RazorpayService($credentials);
+        $order = $service->createOrder($amount, 'INR', $notes);
+        return response()->json(['status' => true, 'order' => $order]);
     }
 
     // Verify payment (for Route::post('payment/verify'))
+
     public function verifyPayment(Request $request)
     {
-        \Log::info('verifyPayment called with payload', $request->all());
-        return $this->razorpay_callback($request);
+        Log::info('verifyPayment called', ['request' => $request->all()]);
+        $gatewayService = new \App\Services\PaymentGatewayService();
+        $credentials = $gatewayService->getCredentials('razorpay');
+        if (!$credentials) {
+            Log::error('Razorpay credentials not found');
+            return response()->json(['status' => false, 'message' => 'Razorpay credentials not found.'], 500);
+        }
+        $service = new \App\Services\RazorpayService($credentials);
+        $result = $service->handleCallback($request->razorpay_payment_id);
+        Log::info('Razorpay handleCallback result', ['result' => $result]);
+        if ($result['status']) {
+            // Place order after successful payment
+            Log::info('Payment verified, creating order', [
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'request_payload' => $request->all()
+            ]);
+            // Call place_order directly for Razorpay
+            return $this->place_order(
+                'razorpay',
+                $request->razorpay_payment_id,
+                $request->guest_user_id,
+                $request->coupon_code
+            );
+        } else {
+            Log::error('Payment verification failed', [
+                'error' => $result['error'],
+                'payment' => $result['payment'],
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'request_payload' => $request->all()
+            ]);
+            // Return more detailed error info for debugging
+            return response()->json([
+                'status' => false,
+                'message' => 'Payment verification failed',
+                'error' => $result['error'],
+                'payment' => $result['payment'],
+                'razorpay_payment_id' => $request->razorpay_payment_id,
+                'request_payload' => $request->all()
+            ], 400);
+        }
     }
-    public function index(Request $request){
+    // Helper to safely collect any value (handles void, null, array, object)
+    private function safeCollect($value)
+    {
+        if (is_iterable($value)) return collect($value);
+        if (is_object($value)) return collect([$value]);
+        return collect();
+    }
 
+    public function index(Request $request)
+    {
         $userId = Auth::check() ? Auth::id() : $request->guest_user_id;
-        $cart_items = Cart::with('product')
-                ->where('user_id', $userId)
-                ->orWhere('user_id',$request->guest_user_id)
-                ->get()
-                ->map(function ($item) {
-                    $item->product->image_url = $item->product->getMedia('product_image')
-                        ->firstWhere('custom_properties.is_main', true)?->getUrl();
+        $safeCollect = function($value) {
+            if (is_iterable($value)) return collect($value);
+            if (is_object($value)) return collect([$value]);
+            return collect();
+        };
 
-                    $variations = $item->productVariationOption()
-                    ->map(function ($v) {
-                        if($v->variation_type == 'image'){
+        $cart_items = Cart::with('product')
+            ->where('user_id', $userId)
+            ->orWhere('user_id', $request->guest_user_id)
+            ->get()
+            ->map(function ($item) use ($safeCollect) {
+                $item->product->image_url = $item->product->getMedia('product_image')
+                    ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                $variationsRaw = (is_object($item) && !($item instanceof \stdClass) && method_exists($item, 'productVariationOption'))
+                    ? $item->productVariationOption()
+                    : null;
+                if ($variationsRaw && (is_iterable($variationsRaw) || is_object($variationsRaw))) {
+                    $variations = $safeCollect($variationsRaw)->map(function ($v) {
+                        if ($v && isset($v->variation_type) && $v->variation_type == 'image') {
                             $v->value = $v->getMedia('variation_options_image')->first()?->getUrl();
                         }
                         return $v;
                     });
-
-                    // If variation exists, add the variation name and price
                     $item->variation_name = $variations->pluck('variation_name')->join(', ');
                     $item->variation_price = $variations->sum('price');
                     $item->variations = $variations;
-                    return $item;
-                });
+                } else {
+                    $item->variation_name = '';
+                    $item->variation_price = 0;
+                    $item->variations = collect();
+                }
+                return $item;
+            });
         if($cart_items->isNotEmpty()){
             $countrys = Country::where('is_visible',1)->get();
             $address = AddressBook::with(['shippingCountry','shippingState','shippingCity'])->where('user_id',Auth::id())->get();
@@ -128,8 +204,11 @@ class CheckoutController extends Controller
             'user_id', 'guest_user_id', 'address_id', 'payment_method', 'coupon_code', 'order_notes', 'cart_items'
         ]);
 
+        Log::info('process_checkout: received payload', $payload);
+
         // Validate required fields
         if (!isset($payload['address_id']) || !isset($payload['payment_method']) || !isset($payload['cart_items'])) {
+            Log::warning('process_checkout: missing required fields', $payload);
             return response()->json([
                 'status' => false,
                 'message' => 'Missing required fields.'
@@ -141,9 +220,9 @@ class CheckoutController extends Controller
 
         if ($payload['payment_method'] === 'razorpay') {
                         // Debug logging for cart/amount issues
-                        \Log::info('CheckoutController: process_checkout payload', ['payload' => $payload]);
+                        Log::info('CheckoutController: process_checkout payload', ['payload' => $payload]);
                         // Move debug log after $finalAmount is defined
-                        \Log::info('CheckoutController: coupon validation result', [
+                        Log::info('CheckoutController: coupon validation result', [
                             'cart_subtotal' => $result['cart_subtotal'] ?? null,
                             'discount_amount' => $result['discount_amount'] ?? null,
                             'new_total' => $result['new_total'] ?? null,
@@ -168,6 +247,7 @@ class CheckoutController extends Controller
                 ], 500);
             }
             $userId = $payload['user_id'] ?? Auth::id();
+            Log::info('process_checkout: resolved userId', ['userId' => $userId]);
             // Prefer cart_items from payload if present and valid
             $cartItems = null;
             if (!empty($payload['cart_items']) && is_array($payload['cart_items'])) {
@@ -183,6 +263,7 @@ class CheckoutController extends Controller
                     ->orWhere('user_id', $payload['guest_user_id'] ?? null)
                     ->get();
             }
+            Log::info('process_checkout: cartItems count', ['count' => $cartItems ? $cartItems->count() : 0]);
 
             // Calculate subtotal, product-level discount, and GST for each item
             $cartSubtotal = 0;
@@ -209,6 +290,11 @@ class CheckoutController extends Controller
                     }
                 }
             }
+            Log::info('process_checkout: calculated cartSubtotal, discount, gstAmount', [
+                'cartSubtotal' => $cartSubtotal,
+                'discount' => $discount,
+                'gstAmount' => $gstAmount
+            ]);
             $discountedSubtotal = max(0, $cartSubtotal - $discount);
             $finalAmount = max(0, $discountedSubtotal + $gstAmount);
             $amount = (int) round($finalAmount * 100); // Razorpay requires integer paise amount
@@ -254,6 +340,12 @@ class CheckoutController extends Controller
                 'currency' => 'INR',
             ]);
 
+            Log::info('process_checkout: finished, returning response', [
+                'userId' => $userId,
+                'cartItemsCount' => $cartItems ? $cartItems->count() : 0,
+                'cartSubtotal' => $cartSubtotal,
+                'finalAmount' => $finalAmount
+            ]);
             return response()->json([
                 'status' => true,
                 'razorpay' => true,
@@ -273,67 +365,7 @@ class CheckoutController extends Controller
             return $response;
         }
     }
-    public function razorpay_callback(Request $request)
-    {
-         \Log::info('Razorpay Callback Received', $request->all());
-        $gatewayService = new PaymentGatewayService();
-        $gateway = $gatewayService->getActiveGateway('razorpay');
-        $credentials = $gateway->credentials;
-        try {
-            $api = new Api($credentials['key_id'], $credentials['key_secret']);
-            $payment = $api->payment->fetch($request->razorpay_payment_id);
-
-            // Log payment status and payment ID for debugging
-            \Log::info('Razorpay Callback Debug', [
-                'razorpay_payment_id' => $request->razorpay_payment_id,
-                'payment_status' => $payment->status,
-                'payment_details' => $payment
-            ]);
-
-            // Capture payment if authorized
-            if ($payment->status == 'authorized') {
-                try {
-                    $payment = $payment->capture(['amount' => $payment->amount]);
-                    \Log::info('Razorpay Payment Captured', [
-                        'razorpay_payment_id' => $request->razorpay_payment_id,
-                        'payment_status' => $payment->status,
-                        'payment_details' => $payment
-                    ]);
-                } catch (\Exception $captureException) {
-                    \Log::error('Razorpay Payment Capture Failed', [
-                        'razorpay_payment_id' => $request->razorpay_payment_id,
-                        'error' => $captureException->getMessage()
-                    ]);
-                    return response()->json([
-                        'status' => false,
-                        'message' => 'Payment capture failed.',
-                        'razorpay_payment_id' => $request->razorpay_payment_id,
-                        'error' => $captureException->getMessage()
-                    ]);
-                }
-            }
-
-            if ($payment->status == 'captured') {
-                $response = $this->place_order('Razorpay',$request->razorpay_payment_id, $request->guest_user_id, $request->coupon_code);
-                return $response;
-            } else {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Payment failed.',
-                    'razorpay_payment_id' => $request->razorpay_payment_id,
-                    'payment_status' => $payment->status,
-                    'payment_details' => $payment
-                ]);
-            }
-        } catch (\Exception $e) {
-            return response()->json([
-                'status' => false,
-                'message' => $e->getMessage(),
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-            ]);
-        }
-    }
+    // razorpay_callback is now handled by RazorpayService::handleCallback
 
     protected function clear_default_address($user_id){
         AddressBook::where('user_id',$user_id)->update(['is_default' => 0]);
@@ -378,10 +410,11 @@ class CheckoutController extends Controller
     protected function place_order(string $payment_method = null,$razorpay_payment_id = null,$guest_user_id,$coupon_code = null){
     // Log the full incoming request payload for debugging
     $request = request();
-    \Log::info('Order request payload', $request->all());
+    Log::info('Order request payload', $request->all());
 
         DB::beginTransaction();
 
+        Log::info('place_order: starting order placement');
         try {
             // Use resolveUserId for robust user identification
             $request = request();
@@ -395,6 +428,7 @@ class CheckoutController extends Controller
             };
 
             $cart_items = Cart::where('user_id', $user_id)->orWhere('user_id',$user_id)->get();
+            Log::info('place_order: cart_items fetched', ['count' => $cart_items ? $cart_items->count() : 0]);
             if($cart_items){
 
                 $cart_sub_total = calculate_cart_total($user_id);
@@ -404,7 +438,7 @@ class CheckoutController extends Controller
                 // Standardize to coupon_code only
                 $request = request();
                 $coupon_code = $request->input('coupon_code') ?? $coupon_code;
-                \Log::info('Order incoming coupon_code debug', [
+                Log::info('Order incoming coupon_code debug', [
                     'coupon_code' => $coupon_code,
                     'payload_coupon_code' => $request->input('coupon_code'),
                     'coupon_discount' => $request->input('coupon_discount')
@@ -443,7 +477,7 @@ class CheckoutController extends Controller
 
 
                 // Debug log before saving order
-                \Log::info('Order save debug', [
+                Log::info('Order save debug', [
                     'order_number' => generateOrderNumber(),
                     'user_id' => $user_id,
                     'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
@@ -476,7 +510,9 @@ class CheckoutController extends Controller
                     'transaction_id' => $razorpay_payment_id,
                     'payment_date' => $razorpay_payment_id != null ? now() : null,
                 ]);
+                Log::info('place_order: before order save', ['order_data' => $order->toArray()]);
                 $order->save();
+                Log::info('place_order: order saved', ['order_id' => $order->id]);
 
                 update_order_number($order->id, $order->order_number);
                 // Apply coupon usage after order creation
@@ -485,7 +521,7 @@ class CheckoutController extends Controller
                         $couponService = app(\App\Services\CouponService::class);
                         $couponService->applyCoupon($coupon_code, $user_id, $order->id);
                     } catch (\Exception $e) {
-                        \Log::error('Coupon usage save failed', ['error' => $e->getMessage()]);
+                        Log::error('Coupon usage save failed', ['error' => $e->getMessage()]);
                     }
                 }
 
@@ -513,7 +549,7 @@ class CheckoutController extends Controller
                     } else {
                         $productPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
                         if (!$productPrice) {
-                            \Log::warning('OrderItems: Missing price for product', [
+                            Log::warning('OrderItems: Missing price for product', [
                                 'product_id' => $cart_item->product_id,
                                 'product' => $cart_item->product
                             ]);
@@ -546,6 +582,7 @@ class CheckoutController extends Controller
                 })->get();
 
                 Cart::whereIn('id', $cartItems->pluck('id'))->delete();
+                Log::info('place_order: cart cleared', ['cart_ids' => $cartItems->pluck('id')]);
 
                 app(NotificationService::class)->send(
                     userId: $user_id,
@@ -557,7 +594,7 @@ class CheckoutController extends Controller
                 );
 
                 DB::commit();
-
+                Log::info('place_order: DB commit complete', ['order_id' => $order->id]);
                 return response()->json([
                     'status' => true,
                     'message' => 'Order placed successfully',
