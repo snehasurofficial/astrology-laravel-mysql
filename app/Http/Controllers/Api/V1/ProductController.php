@@ -65,12 +65,30 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
+
         $userId = Auth::user()->id ?? null;
-        $product = Product::with(['categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media',
+        $productQuery = Product::with([
+            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media',
             'wishlists' => function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        }])->where('slug',$slug)->first();
-         $product->is_wishlisted = $product->wishlists->isNotEmpty();
+                $q->where('user_id', $userId);
+            }
+        ]);
+
+        if (is_numeric($slug)) {
+            $product = $productQuery->where('id', $slug)->first();
+        } else {
+            $product = $productQuery->where('slug', $slug)->first();
+        }
+
+        if (!$product) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Product not found.',
+                'data' => null
+            ], 404);
+        }
+
+        $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
         $categoryIds = $product->categories->pluck('id');
         
