@@ -65,12 +65,30 @@ class ProductController extends Controller
 
     public function product_details(string $slug)
     {
+
         $userId = Auth::user()->id ?? null;
-        $product = Product::with(['categories','media','reviews','reviews.media','reviews.user','variations','variations.options','variations.options.media',
+        $productQuery = Product::with([
+            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media',
             'wishlists' => function ($q) use ($userId) {
-            $q->where('user_id', $userId);
-        }])->where('slug',$slug)->first();
-         $product->is_wishlisted = $product->wishlists->isNotEmpty();
+                $q->where('user_id', $userId);
+            }
+        ]);
+
+        if (is_numeric($slug)) {
+            $product = $productQuery->where('id', $slug)->first();
+        } else {
+            $product = $productQuery->where('slug', $slug)->first();
+        }
+
+        if (!$product) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Product not found.',
+                'data' => null
+            ], 404);
+        }
+
+        $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
         $categoryIds = $product->categories->pluck('id');
         
@@ -128,6 +146,67 @@ class ProductController extends Controller
             'reviews'=>$reviews, 
             'ratingDistribution'=>$ratingDistribution, 
             'averageRating'=>$averageRating
+        ]);
+    }
+
+        /**
+     * Get similar or related products by product ID or slug
+     * Endpoint: GET /api/v1/products/{product}/related
+     */
+    public function relatedProducts($product)
+    {
+        $userId = Auth::user()->id ?? null;
+        $productQuery = Product::with(['categories', 'brand']);
+        $productObj = is_numeric($product)
+            ? $productQuery->where('id', $product)->first()
+            : $productQuery->where('slug', $product)->first();
+
+        if (!$productObj) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Product not found.',
+                'data' => null
+            ], 404);
+        }
+
+        $categoryIds = $productObj->categories->pluck('id');
+        $brandId = $productObj->brand_id;
+
+        $relatedProducts = Product::with(['media', 'variations', 'categories', 'variations.options',
+            'wishlists' => function ($q) use ($userId) {
+                $q->where('user_id', $userId);
+            }
+        ])
+        ->where('id', '!=', $productObj->id)
+        ->where(function ($query) use ($categoryIds, $brandId) {
+            $query->whereHas('categories', function ($q) use ($categoryIds) {
+                $q->whereIn('category_id', $categoryIds);
+            })
+            ->orWhere('brand_id', $brandId);
+        })
+        ->where('is_visible', 1)
+        ->inRandomOrder()
+        ->take(8)
+        ->get()
+        ->transform(function ($p) {
+            $mediaCollection = $p->getMedia('product_image');
+            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+            $p->image_url = $media?->getUrl();
+            $p->final_price = $p->price;
+            $p->variation_name = '';
+            if ($p->variations->count()) {
+                $minVariation = $p->variations->sortBy('price')->first();
+                $p->final_price = $minVariation->price;
+                $p->variation_name = $minVariation->variation_name;
+            }
+            $p->is_wishlisted = $p->wishlists->isNotEmpty();
+            return $p;
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Related products fetched successfully.',
+            'data' => $relatedProducts
         ]);
     }
 

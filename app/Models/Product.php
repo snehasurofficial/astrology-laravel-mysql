@@ -106,4 +106,9 @@ class Product extends Model implements HasMedia
     {
         return $this->belongsTo(ProductGrade::class);
     }
+
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class, 'product_tag', 'product_id', 'tag_id');
+    }
 }

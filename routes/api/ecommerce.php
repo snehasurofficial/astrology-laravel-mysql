@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\ProductSearchController;
 
 Route::prefix('v1')->group(function () {
 	// Products
@@ -35,10 +36,16 @@ Route::prefix('v1')->group(function () {
         Route::get('featured-products',[ProductController::class,'featuredProducts']);
         Route::get('best-selling-products',[ProductController::class,'bestSellingProducts']);
         Route::get('product/details/{slug?}',[ProductController::class,'product_details']);
+        Route::get('products/{product}/related', [ProductController::class, 'relatedProducts']);
         Route::get('brands',[ProductController::class,'all_brands']);
         Route::get('brands-wise-products/{slug?}',[ProductController::class,'products_by_brands']);
         Route::get('categories',[ProductController::class,'all_categories']);
         Route::get('categories-wise-products/{slug?}',[ProductController::class,'products_by_category']);
+
+        // Product search endpoint
+        Route::get('product/search', [ProductSearchController::class, 'search']);
+
+
 
         Route::get('carts',[CartController::class, 'index']);
         Route::post('cart/add-to-cart', [CartController::class, 'add_to_cart']);
