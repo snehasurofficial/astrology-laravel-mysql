@@ -34,9 +34,20 @@ class OrderController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $order = Order::where('user_id', $request->user()->id)
-            ->with(['items.product', 'user'])
-            ->findOrFail($id);
+        $orderQuery = Order::where('user_id', $request->user()->id)
+            ->with([
+                'items.product',
+                'user',
+                'addressBook.shippingState',
+                'addressBook.shippingCity'
+            ]);
+
+        // Support lookup by id or order_number
+        if (is_numeric($id)) {
+            $order = $orderQuery->findOrFail($id);
+        } else {
+            $order = $orderQuery->where('order_number', $id)->firstOrFail();
+        }
 
         return response()->json([
             'success' => true,
@@ -151,6 +162,22 @@ class OrderController extends Controller
                 return $item;
             });
 
+        // Get status dates from status_history relation if available, else fallback to order timestamps
+        $statusDates = [
+            'pending' => $order->created_at,
+            'processing' => null,
+            'shipped' => null,
+            'delivered' => null,
+        ];
+        if ($order->relationLoaded('status_history') && $order->status_history) {
+            foreach ($order->status_history as $history) {
+                $status = strtolower($history->status);
+                if (array_key_exists($status, $statusDates)) {
+                    $statusDates[$status] = $history->created_at;
+                }
+            }
+        }
+
         return response()->json([
             'status' => true,
             'data' => [
@@ -160,21 +187,25 @@ class OrderController extends Controller
                         'status' => 'pending',
                         'active' => in_array($order->order_status, ['pending', 'processing', 'shipped', 'delivered']),
                         'completed' => in_array($order->order_status, ['processing', 'shipped', 'delivered']),
+                        'date' => $statusDates['pending'],
                     ],
                     [
                         'status' => 'processing',
                         'active' => in_array($order->order_status, ['processing', 'shipped', 'delivered']),
                         'completed' => in_array($order->order_status, ['shipped', 'delivered']),
+                        'date' => $statusDates['processing'],
                     ],
                     [
                         'status' => 'shipped',
                         'active' => in_array($order->order_status, ['shipped', 'delivered']),
                         'completed' => $order->order_status === 'delivered',
+                        'date' => $statusDates['shipped'],
                     ],
                     [
                         'status' => 'delivered',
                         'active' => $order->order_status === 'delivered',
                         'completed' => $order->order_status === 'delivered',
+                        'date' => $statusDates['delivered'],
                     ],
                 ]
             ]
