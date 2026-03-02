@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Services;
-
+use Illuminate\Support\Facades\Log;
 use Razorpay\Api\Api;
 
 
@@ -64,15 +64,30 @@ class RazorpayService
     {
         try {
             $payment = $this->api->payment->fetch($paymentId);
+            Log::info('Razorpay payment fetched', ['payment' => (array)$payment]);
             if ($payment->status === 'authorized') {
                 $payment = $payment->capture(['amount' => $payment->amount]);
+                Log::info('Razorpay payment captured', ['payment' => (array)$payment]);
             }
             if ($payment->status === 'captured') {
                 return [ 'status' => true, 'payment' => (array)$payment, 'error' => null ];
             } else {
+                Log::warning('Razorpay payment not captured', ['payment' => (array)$payment]);
                 return [ 'status' => false, 'payment' => (array)$payment, 'error' => 'Payment not captured.' ];
             }
         } catch (\Exception $e) {
+            $errorData = [
+                'message' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ];
+            // If Razorpay API error response is available, log it
+            if (method_exists($e, 'getCode')) {
+                $errorData['code'] = $e->getCode();
+            }
+            if (property_exists($e, 'response') && $e->response) {
+                $errorData['response'] = $e->response;
+            }
+            Log::error('Razorpay callback error', $errorData);
             return [ 'status' => false, 'payment' => [], 'error' => $e->getMessage() ];
         }
     }

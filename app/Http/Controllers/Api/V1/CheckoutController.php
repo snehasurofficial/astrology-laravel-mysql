@@ -80,6 +80,7 @@ class CheckoutController extends Controller
 
     public function createRazorpayOrder(Request $request)
     {
+        Log::info('createRazorpayOrder called', ['request' => $request->all()]);
         $amount = $request->input('amount');
         $notes = $request->input('notes', []);
         $gatewayService = new \App\Services\PaymentGatewayService();
@@ -96,6 +97,7 @@ class CheckoutController extends Controller
 
     public function verifyPayment(Request $request)
     {
+        //dd($request->all());
         Log::info('verifyPayment called', ['request' => $request->all()]);
         $gatewayService = new \App\Services\PaymentGatewayService();
         $credentials = $gatewayService->getCredentials('razorpay');
@@ -105,7 +107,7 @@ class CheckoutController extends Controller
         }
         $service = new \App\Services\RazorpayService($credentials);
         $result = $service->handleCallback($request->razorpay_payment_id);
-        Log::info('Razorpay handleCallback result', ['result' => $result]);
+            Log::info('Razorpay handleCallback result', ['result' => $result]);
         if ($result['status']) {
             // Place order after successful payment
             Log::info('Payment verified, creating order', [
