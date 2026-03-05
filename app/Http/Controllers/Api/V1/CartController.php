@@ -78,12 +78,11 @@ class CartController extends Controller
         $service = new \App\Services\RazorpayService($credentials);
         $result = $service->handleCallback($request->razorpay_payment_id);
         if ($result['status']) {
-            // Inject the verified payment ID into the request and call buyNow
-            $buyNowRequest = $request->merge([
+            // Always use buyNow for BuyNow orders after payment verification
+            $request->merge([
                 'razorpay_payment_id' => $request->razorpay_payment_id,
                 'payment_method' => 'online',
             ]);
-            // Call buyNow and return its response
             return $this->buyNow($request);
         } else {
             return response()->json(['status' => false, 'error' => $result['error'], 'payment' => $result['payment']]);
@@ -937,7 +936,8 @@ class CartController extends Controller
                 ]);
             }
 
-            // Calculate amount
+
+            // Calculate all amounts using backend logic (match cart logic)
             $amount = 0;
             if ($product->product_type == 'attribute') {
                 foreach ($variationIds as $v) {
@@ -954,57 +954,63 @@ class CartController extends Controller
                 $amount = $product->total_price;
             }
 
-            // Use DB transaction for atomicity
-            DB::beginTransaction();
-            // Prepare additional order fields
+            // Debug: Log product and amount before calculations
+            Log::info('BuyNow: loaded product', ['product' => $product]);
+
+            $cartSubtotal = $amount * $request->quantity;
+            Log::info('BuyNow: calculated amount and subtotal', [
+                'amount' => $amount,
+                'cartSubtotal' => $cartSubtotal,
+                'quantity' => $request->quantity
+            ]);
+            $discount = 0;
+            $gstAmount = 0;
+            // Discount and GST logic (if any)
+            if (isset($product->discount_rate) && $product->discount_rate > 0) {
+                $discount = ($cartSubtotal * $product->discount_rate) / 100;
+            }
+            $discountedSubtotal = max(0, $cartSubtotal - $discount);
+            if (isset($product->gst_rate) && $product->gst_rate > 0) {
+                $gstAmount = ($discountedSubtotal * $product->gst_rate) / 100;
+            }
+            $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+
+            // Coupon validation and discount calculation
             $coupon_code = $request->coupon_code ?? null;
-            $cart_sub_total = $request->cart_sub_total ?? $amount * $request->quantity;
-            $price_gst = $request->price_gst ?? 0.00;
-            $price_shipping = $request->price_shipping ?? 0.00;
+            $coupon_discount = 0.00;
+            if ($coupon_code && class_exists('App\\Services\\CouponValidationService')) {
+                $couponValidationService = app(\App\Services\CouponValidationService::class);
+                $userModel = null;
+                if (auth('sanctum')->check() || Auth::check()) {
+                    $userModel = \App\Models\User::find($userId);
+                }
+                $result = $couponValidationService->validateAndCalculate(
+                    $coupon_code,
+                    collect([(object)[
+                        'product_id' => $product->id,
+                        'amount' => $cartSubtotal,
+                        'quantity' => $request->quantity,
+                        'product' => $product
+                    ]]),
+                    $userModel
+                );
+                if (!$result['valid']) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status' => false,
+                        'message' => $result['reason'] ?? 'Coupon is not valid for this order.'
+                    ], 422);
+                }
+                $coupon_discount = $result['discount_amount'] ?? 0.00;
+                $discountedSubtotal = max(0, $cartSubtotal - $coupon_discount);
+                $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+            }
+
             $pay_method = $request->payment_method;
             $payment_status = $pay_method === 'cod' ? 'pending' : 'paid';
             $razorpay_payment_id = $request->razorpay_payment_id ?? null;
             $payment_date = $razorpay_payment_id != null ? now() : null;
             $address_book_id = \App\Models\AddressBook::where('user_id', $userId)->where('is_default', 1)->value('id');
-
-            // Coupon validation and discount calculation
-            $coupon_discount = 0.00;
-            $discounted_price = $cart_sub_total;
-            if ($coupon_code) {
-                // Use CouponValidationService if available
-                if (class_exists('App\\Services\\CouponValidationService')) {
-                    $couponValidationService = app(\App\Services\CouponValidationService::class);
-                    $userModel = null;
-                    if (auth('sanctum')->check() || Auth::check()) {
-                        $userModel = \App\Models\User::find($userId);
-                    }
-                    $result = $couponValidationService->validateAndCalculate(
-                        $coupon_code,
-                        collect([(object)[
-                            'product_id' => $product->id,
-                            'amount' => $cart_sub_total,
-                            'quantity' => $request->quantity,
-                            'product' => $product
-                        ]]),
-                        $userModel
-                    );
-                    if (!$result['valid']) {
-                        DB::rollBack();
-                        return response()->json([
-                            'status' => false,
-                            'message' => $result['reason'] ?? 'Coupon is not valid for this order.'
-                        ], 422);
-                    }
-                    $coupon_discount = $result['discount_amount'] ?? 0.00;
-                    $discounted_price = $cart_sub_total - $coupon_discount;
-                } else {
-                    // Fallback: just accept coupon_discount from request if provided
-                    $coupon_discount = $request->coupon_discount ?? 0.00;
-                    $discounted_price = $cart_sub_total - $coupon_discount;
-                }
-            }
-
-            $finalAmount = $request->final_amount ?? ($discounted_price + $price_gst + $price_shipping);
 
             // Use helper for order number if available, else fallback
             $order_number = $this->generateOrderNumber();
@@ -1014,11 +1020,11 @@ class CartController extends Controller
                 'address_book_id' => $address_book_id,
                 'coupon_code' => $coupon_code,
                 'coupon_discount' => $coupon_discount,
-                'price_subtotal' => $cart_sub_total,
-                'price_gst' => $price_gst,
-                'price_shipping' => $price_shipping,
+                'price_subtotal' => $cartSubtotal,
+                'price_gst' => $gstAmount,
+                'price_shipping' => 0.00,
                 'total_amount' => $finalAmount,
-                'discounted_price' => $discounted_price,
+                'discounted_price' => $discountedSubtotal,
                 'payment_method' => $pay_method,
                 'payment_status' => $payment_status,
                 'transaction_id' => $razorpay_payment_id,

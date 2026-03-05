@@ -303,26 +303,19 @@ class CheckoutController extends Controller
 
             // Use CouponValidationService for coupon logic
             $couponValidationService = app(\App\Services\CouponValidationService::class);
-            // If cart_items is from payload, recalculate subtotal from numeric values
-            $cartTotal = null;
-            if (!empty($payload['cart_items']) && is_array($payload['cart_items'])) {
-                $cartTotal = collect($payload['cart_items'])->sum(function ($item) {
-                    return (float)($item['amount'] ?? 0);
-                });
-            }
+            // Always use backend-calculated subtotal for minimum order validation
             $result = $couponValidationService->validateAndCalculate(
                 $payload['coupon_code'] ?? '',
                 $cartItems,
                 User::find($userId)
             );
 
-            // Prefer recalculated cartTotal if available
-            $cartTotal = $cartTotal ?? ($result['cart_subtotal'] ?? $cartSubtotal);
+            $cartTotal = $result['cart_subtotal'] ?? $cartSubtotal;
             $discount = $result['discount_amount'] ?? 0;
             // Calculate GST on discounted subtotal
             $discountedSubtotal = max(0, $cartTotal - $discount);
             // GST is now calculated per item above, so no legacy GST logic needed
-           // $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+            // $finalAmount = max(0, $discountedSubtotal + $gstAmount);
             $finalAmount = max(0, $discountedSubtotal);
             $amount = (int) round($finalAmount * 100); // Razorpay requires integer paise amount
 
@@ -429,54 +422,55 @@ class CheckoutController extends Controller
                 ], 401);
             };
 
-            $cart_items = Cart::where('user_id', $user_id)->orWhere('user_id',$user_id)->get();
+            // Always eager-load product for correct price calculation
+            $cart_items = Cart::with('product')->where('user_id', $user_id)->orWhere('user_id',$user_id)->get();
+            // NOTE: If you add similar logic to BuyNow, ensure product is always loaded for price/discount/gst calculations
             Log::info('place_order: cart_items fetched', ['count' => $cart_items ? $cart_items->count() : 0]);
             if($cart_items){
-
-                $cart_sub_total = calculate_cart_total($user_id);
-                $coupon_discount = 0.00;
-                $finalAmount = $cart_sub_total;
-
-                // Standardize to coupon_code only
-                $request = request();
-                $coupon_code = $request->input('coupon_code') ?? $coupon_code;
-                Log::info('Order incoming coupon_code debug', [
-                    'coupon_code' => $coupon_code,
-                    'payload_coupon_code' => $request->input('coupon_code'),
-                    'coupon_discount' => $request->input('coupon_discount')
-                ]);
-
-                // Use coupon_discount, price_gst, discounted_price from request if present
-                $coupon_discount = $request->input('coupon_discount') ?? 0.00;
-                $price_gst = $request->input('price_gst') ?? 0.00;
-                $discounted_price = $request->input('discounted_price') ?? ($cart_sub_total - $finalAmount);
-
-                if ($coupon_code) {
-                    // Only recalculate if coupon_discount is not present
-                    if ($coupon_discount === null || $coupon_discount === 0) {
-                        try {
-                            $couponService = app(\App\Services\CouponService::class);
-                            $coupon_discount = $couponService->calculateDiscount($coupon_code, $cart_items, $cart_sub_total);
-                            $finalAmount = max(0, $cart_sub_total - $coupon_discount);
-                            $discounted_price = $cart_sub_total - $finalAmount;
-                        } catch (\Exception $e) {
-                            // Optionally handle coupon errors (expired, invalid, etc.)
-                            $coupon_discount = 0;
-                            $finalAmount = $cart_sub_total;
-                            $discounted_price = 0;
+                // Recalculate all amounts using backend logic (match process_checkout)
+                $cartSubtotal = 0;
+                $discount = 0;
+                $gstAmount = 0;
+                foreach ($cart_items as $item) {
+                    $product = $item->product;
+                    $qty = $item->quantity ?? 1;
+                    if ($product && isset($product->price)) {
+                        $itemSubtotal = $product->price * $qty;
+                        $itemDiscount = 0;
+                        if (isset($product->discount_rate) && $product->discount_rate > 0) {
+                            $itemDiscount = ($itemSubtotal * $product->discount_rate) / 100;
                         }
-                    } else {
-                        $finalAmount = max(0, $cart_sub_total - $coupon_discount);
-                        $discounted_price = $cart_sub_total - $finalAmount;
+                        $itemDiscountedSubtotal = $itemSubtotal - $itemDiscount;
+                        $itemGst = 0;
+                        if (isset($product->gst_rate) && $product->gst_rate > 0) {
+                            $itemGst = ($itemDiscountedSubtotal * $product->gst_rate) / 100;
+                        }
+                        $cartSubtotal += $itemSubtotal;
+                        $discount += $itemDiscount;
+                        $gstAmount += $itemGst;
+                    }
+                }
+                $discountedSubtotal = max(0, $cartSubtotal - $discount);
+                $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+
+                // Coupon logic (reuse CouponValidationService if needed)
+                $coupon_discount = 0.00;
+                $coupon_code = request()->input('coupon_code') ?? $coupon_code;
+                if ($coupon_code) {
+                    try {
+                        $couponService = app(\App\Services\CouponService::class);
+                        $coupon_discount = $couponService->calculateDiscount($coupon_code, $cart_items, $cartSubtotal);
+                        $discountedSubtotal = max(0, $cartSubtotal - $coupon_discount);
+                        $finalAmount = max(0, $discountedSubtotal + $gstAmount);
+                    } catch (\Exception $e) {
+                        $coupon_discount = 0;
                     }
                 }
 
                 $payment_status = ($payment_method == 'Razorpay' || $payment_method == 'direct_bonus_wallet')
-                ? 'success'
-                : 'pending';
-
+                    ? 'success'
+                    : 'pending';
                 $pay_method =  $payment_method == 'direct_bonus_wallet' ? 'Wallet' : $payment_method;
-
 
                 // Debug log before saving order
                 Log::info('Order save debug', [
@@ -485,11 +479,11 @@ class CheckoutController extends Controller
                     'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
                     'coupon_code' => $coupon_code,
                     'coupon_discount' => $coupon_discount,
-                    'price_subtotal' => $cart_sub_total,
-                    'price_gst' => 0.00,
+                    'price_subtotal' => $cartSubtotal,
+                    'price_gst' => $gstAmount,
                     'price_shipping' => 0.00,
                     'total_amount' => $finalAmount,
-                    'discounted_price' => $cart_sub_total-$finalAmount,
+                    'discounted_price' => $discountedSubtotal,
                     'payment_method' => $pay_method,
                     'payment_status' => $payment_status,
                     'transaction_id' => $razorpay_payment_id,
@@ -502,11 +496,11 @@ class CheckoutController extends Controller
                     'address_book_id' => AddressBook::where('user_id', $user_id)->where('is_default', 1)->value('id'),
                     'coupon_code' => $coupon_code,
                     'coupon_discount' => $coupon_discount,
-                    'price_subtotal' => $cart_sub_total,
-                    'price_gst' => $price_gst,
+                    'price_subtotal' => $cartSubtotal,
+                    'price_gst' => $gstAmount,
                     'price_shipping' => 0.00,
                     'total_amount' => $finalAmount,
-                    'discounted_price' => $discounted_price,
+                    'discounted_price' => $discountedSubtotal,
                     'payment_method' => $pay_method,
                     'payment_status' => $payment_status,
                     'transaction_id' => $razorpay_payment_id,

@@ -32,7 +32,13 @@ class AuthController extends Controller
             'last_name' => 'required|string|max:255',
             // 'user_name' => 'nullable|string|max:255',
             // 'status' => 'nullable|string|max:50',
-            'mobile_no' => 'required|string|max:20',
+            'mobile_no' => [
+                'required',
+                'string',
+                'max:20',
+                'unique:users',
+                'regex:/^([6-9][0-9]{9})$/'
+            ],
             'email' => 'required|email|unique:users',
             // 'alt_ph' => 'nullable|string|max:20',
             // 'education' => 'nullable|string|max:255',
