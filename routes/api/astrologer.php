@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\V1\BookingController;
 Route::prefix('v1')->group(function () {
 	// Astrologers
 	Route::get('/astrologers', [BookingController::class, 'astrologers']);
-	Route::get('/astrologers/{id}', [BookingController::class, 'astrologerDetails']);
+	Route::get('/astrologers/{idOrSlug}', [BookingController::class, 'astrologerDetails']);
 	Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
 	// Get available slots
 	Route::get('/available-slots', [BookingController::class, 'availableSlots']);
@@ -27,5 +27,10 @@ Route::prefix('v1')->group(function () {
 		Route::get('/bookings/{id}', [BookingController::class, 'show']);
 		Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
         Route::get('astrologer/{id}/bookings', [BookingController::class, 'bookingsByAstrologer']);
+		// Razorpay: Create booking after successful payment
+		Route::post('/razorpay/booking', [\App\Http\Controllers\Api\V1\RazorpayBookingController::class, 'createBookingAfterPayment']);
+		// Razorpay: Create order and verify payment
+		Route::post('/razorpay/order', [\App\Http\Controllers\Api\V1\RazorpayBookingController::class, 'createRazorpayOrder']);
+		Route::post('/razorpay/verify', [\App\Http\Controllers\Api\V1\RazorpayBookingController::class, 'verifyRazorpayPayment']);
 	});
 });

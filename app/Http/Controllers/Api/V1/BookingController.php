@@ -202,7 +202,7 @@ class BookingController extends Controller
 
         $paymentSplit = $this->calculateWalletPayment($totalAmount);
 
-        $userId = $request->user_id;
+        $userId = $request->user_id ?? ($request->user() ? $request->user()->id : null);
 
         if ($paymentSplit['wallet_amount'] > 0) {
             $this->processWalletPayment(
@@ -433,6 +433,42 @@ public function updateBookingById(Request $request, $id)
             'data' => $booking
         ]);
     }
+
+    /**
+     * Get details for a specific astrologer
+     */
+    public function astrologerDetails($idOrSlug)
+    {
+        $astrologer = is_numeric($idOrSlug)
+            ? Astrologer::with(['skills:id,name', 'languages:id,name'])->find($idOrSlug)
+            : Astrologer::with(['skills:id,name', 'languages:id,name'])->where('slug', $idOrSlug)->first();
+
+        if (!$astrologer) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Astrologer not found'
+            ], 404);
+        }
+
+        $data = [
+            'id' => $astrologer->id,
+            'name' => $astrologer->name,
+            'rate' => $astrologer->rate,
+            'duration' => $astrologer->duration,
+            'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
+            'experience' => $astrologer->experience,
+            'rating' => $astrologer->rating,
+            'reviews_count' => $astrologer->reviews_count,
+            'skills' => $astrologer->skills->pluck('name'),
+            'languages' => $astrologer->languages->pluck('name'),
+        ];
+
+        return response()->json([
+            'status' => true,
+            'data' => $data
+        ]);
+    }
+
 }
 
 

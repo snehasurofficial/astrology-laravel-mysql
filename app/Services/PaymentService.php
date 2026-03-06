@@ -55,6 +55,29 @@ class PaymentService
     }
 
     /**
+     * Create Razorpay order for Booking
+     */
+    public function createRazorpayBookingOrder(array $data)
+    {
+        $booking = \App\Models\Booking::findOrFail($data['order_id']);
+        $api = new Api($this->razorpayKey, $this->razorpaySecret);
+        $razorpayOrder = $api->order->create([
+            'receipt' => 'booking_' . $booking->id,
+            'amount' => $data['amount'] * 100, // Razorpay expects paise
+            'currency' => $data['currency'],
+            'payment_capture' => 1,
+        ]);
+        // Optionally store razorpay_order_id in booking or related table
+        $booking->razorpay_order_id = $razorpayOrder['id'];
+        $booking->save();
+        return [
+            'razorpay_order_id' => $razorpayOrder['id'],
+            'amount' => $razorpayOrder['amount'],
+            'currency' => $razorpayOrder['currency'],
+        ];
+    }
+
+    /**
      * Verify Razorpay payment signature
      */
     public function verifyRazorpayPayment(array $data)
@@ -86,6 +109,35 @@ class PaymentService
             $order->payment_status = 'failed';
             $order->order_status = 'failed';
             $order->save();
+            throw new Exception('Payment verification failed.');
+        }
+    }
+
+    /**
+     * Verify Razorpay payment signature for Booking
+     */
+    public function verifyRazorpayBookingPayment(array $data)
+    {
+        $booking = \App\Models\Booking::findOrFail($data['order_id']);
+        $api = new Api($this->razorpayKey, $this->razorpaySecret);
+        $attributes = [
+            'razorpay_order_id' => $data['razorpay_order_id'],
+            'razorpay_payment_id' => $data['razorpay_payment_id'],
+            'razorpay_signature' => $data['razorpay_signature'],
+        ];
+        try {
+            $api->utility->verifyPaymentSignature($attributes);
+            // Update booking status
+            DB::transaction(function () use ($booking, $data) {
+                $booking->status = 'confirmed';
+                $booking->razorpay_payment_id = $data['razorpay_payment_id'];
+                $booking->save();
+            });
+            return ['booking_id' => $booking->id, 'status' => 'paid'];
+        } catch (Exception $e) {
+            Log::error('Razorpay booking signature verification failed', ['error' => $e->getMessage()]);
+            $booking->status = 'failed';
+            $booking->save();
             throw new Exception('Payment verification failed.');
         }
     }

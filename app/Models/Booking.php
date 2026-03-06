@@ -26,6 +26,8 @@ class Booking extends Model
         'rate',
         'meeting_id',
         'meeting_started_at',
+        'razorpay_payment_id',
+        'razorpay_order_id',
     ];
 
     protected $casts = [
