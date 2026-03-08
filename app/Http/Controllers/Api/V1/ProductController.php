@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductGrade;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -269,6 +270,7 @@ class ProductController extends Controller
     public function products_by_brands(Request $request,string $slug){
         $brand = Brand::where('slug',$slug)->first();
         if($brand){
+            $userId = Auth::user()->id ?? null;
             $query = Product::query();
     
             if ($request->has('sort_by')) {   
@@ -293,7 +295,6 @@ class ProductController extends Controller
             $query->where('brand_id',$brand->id);
             
             $products = $query->paginate($perPage)->withQueryString();
-    
             return response()->json(['status'=>true, 'message'=>'Brand Wise Products fetched successfully.','data'=>$products]);
         }else{
             return response()->json(['status'=>false, 'message'=>'Brand not found.','data'=>'']);
@@ -378,6 +379,38 @@ class ProductController extends Controller
         //     return $category;
         // });
         return response()->json(['status'=>true, 'message'=>'Categorys fetched successfully.','data'=>$categorys]);
+    }
+
+    public function all_product_grades(Request $request)
+    {
+        $query = ProductGrade::query();
+
+        if ($request->has('sort_by')) {
+            switch ($request->sort_by) {
+                case 'name_desc':
+                    $query->orderBy('name', 'desc');
+                    break;
+                case 'date_desc':
+                    $query->orderBy('created_at', 'desc');
+                    break;
+                default:
+                    $query->orderBy('name', 'asc');
+            }
+        } else {
+            $query->orderBy('name', 'asc');
+        }
+
+        if ($request->filled('q')) {
+            $query->where('name', 'like', '%' . trim($request->input('q')) . '%');
+        }
+
+        $grades = $query->get();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Product grades fetched successfully.',
+            'data' => $grades,
+        ]);
     }
 
 
@@ -672,4 +705,5 @@ class ProductController extends Controller
             'data' => $products
         ]);
     }
+
 }

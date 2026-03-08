@@ -227,7 +227,7 @@ class BookingController extends Controller
             'slot_id' => null, // Store the original slot_id
             'birth_date' => $request->birth_date,
             'birth_time' => $request->birth_time,
-            'place' => $request->birth_place,
+            'place' => $request->place,
             'notes' => $request->notes,
             'payment_method' => $this->getPaymentMethodWithWallet(
                 $request->payment_method,

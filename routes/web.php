@@ -322,6 +322,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/astrologers/{astrologer}/edit', EditAstrologer::class)->name('astrologers.edit');
 
     // Admin routes for booking and slot management
+        // Placeholder route for astrologer appointment start
+        Route::get('/astrologer/appointment/start', function () {
+            return 'Astrologer appointment start placeholder.';
+        })->name('astrologer.appointment.start');
     Route::get('/bookings', ListBookings::class)->name('bookings.list');
     Route::get('/bookings/create', \App\Livewire\BookingManagement\CreateBooking::class)->name('bookings.create');
     Route::get('/bookings/{id}', ViewBooking::class)->name('bookings.view');

@@ -737,23 +737,35 @@ class CartController extends Controller
             ], 401);
         };
 
+        $safeCollect = function($value) {
+            if (is_iterable($value)) return collect($value);
+            if (is_object($value)) return collect([$value]);
+            return collect();
+        };
+
         $carts = Cart::query()
             ->where('user_id', $userId)
             ->where('astrologer_id', $request->astrologer_id)
             ->where('booking_id', $request->booking_id)
-            ->with(['product', 'productVariationOption', 'product.media']) // Eager load variations and media
+            ->with(['product', 'product.media'])
             ->get()
-            ->map(function ($cartItem) {
+            ->map(function ($cartItem) use ($safeCollect) {
                 $cartItem->product->image_url = $cartItem->product->getMedia('product_image')
                     ->firstWhere('custom_properties.is_main', true)?->getUrl();
 
                 if ($cartItem->product_variation_options_id) {
-                    $variation = $cartItem->productVariationOption;
-                    $cartItem->variation_name = $variation ? $variation->variation_name : '';
-                    $cartItem->variation_price = $variation ? $variation->price : 0;
+                    $variations = collect();
+                    if (method_exists($cartItem, 'productVariationOption')) {
+                        $variations = $safeCollect($cartItem->productVariationOption());
+                    }
+
+                    $cartItem->variation_name = $variations->pluck('variation_name')->join(', ');
+                    $cartItem->variation_price = $variations->sum('price');
+                    $cartItem->variations = $variations;
                 } else {
                     $cartItem->variation_name = '';
                     $cartItem->variation_price = 0;
+                    $cartItem->variations = collect();
                 }
                 return $cartItem;
             });
@@ -766,6 +778,7 @@ class CartController extends Controller
             'product_id' => 'required|integer|exists:products,id',
             'quantity' => 'required|integer|min:1',
             'astrologer_id' => 'required',
+            'user_id' => 'required',
             'booking_id' => 'required',
         ]);
 
@@ -773,7 +786,7 @@ class CartController extends Controller
             return response()->json(['status'=>false, 'message'=>'validationvalue!','error' => $validator->errors()], 422);
         }
 
-        $userId = $this->resolveUserId($request);
+        $userId = $request->user_id;
 
         if (!$userId) {
             return response()->json([
