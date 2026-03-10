@@ -41,6 +41,92 @@ if (!function_exists('safeCollect')) {
 
 class CheckoutController extends Controller
 {
+    private function normalizeVariationIds($variationIds): array
+    {
+        if ($variationIds === null || $variationIds === '') {
+            return [];
+        }
+
+        if (! is_array($variationIds)) {
+            return [$variationIds];
+        }
+
+        return array_values(array_filter($variationIds, fn ($value) => $value !== null && $value !== ''));
+    }
+
+    private function calculateCheckoutItemUnitPrice($item): float
+    {
+        $product = $item->product ?? null;
+        $quantity = max(1, (int) ($item->quantity ?? 1));
+        $lineAmount = (float) ($item->amount ?? 0);
+
+        if ($lineAmount > 0) {
+            return round($lineAmount / $quantity, 2);
+        }
+
+        if (! $product) {
+            return 0.0;
+        }
+
+        $variationIds = $this->normalizeVariationIds($item->product_variation_options_id ?? []);
+
+        if (($product->product_type ?? null) === 'attribute' && ! empty($variationIds)) {
+            $variationTotal = 0.0;
+            foreach ($variationIds as $variationId) {
+                $option = ProductVariationOption::find($variationId);
+                if ($option) {
+                    $variationTotal += (float) $option->price;
+                }
+            }
+
+            return $variationTotal;
+        }
+
+        if (($product->product_type ?? null) === 'gems') {
+            $selectedCarat = (float) ($item->carat ?? 0);
+            $totalCarat = (float) ($product->carat ?? 0);
+            $totalPrice = (float) ($product->total_price ?? $product->price ?? 0);
+
+            if ($selectedCarat > 0 && $totalCarat > 0) {
+                return round(($totalPrice / $totalCarat) * $selectedCarat, 2);
+            }
+        }
+
+        return (float) ($product->total_price ?? $product->price ?? 0);
+    }
+
+    private function resolveCheckoutCartItems(Request $request, $userId, $guestUserId = null)
+    {
+        $payloadItems = $request->input('cart_items', []);
+
+        if (is_array($payloadItems) && ! empty($payloadItems)) {
+            return collect($payloadItems)->map(function ($item) {
+                $itemData = is_array($item) ? $item : (array) $item;
+                $productId = $itemData['product_id'] ?? data_get($itemData, 'product.id');
+                $product = $productId ? Product::find($productId) : null;
+
+                return (object) [
+                    'product_id' => $productId,
+                    'product_variation_options_id' => $this->normalizeVariationIds($itemData['product_variation_options_id'] ?? $itemData['variation_id'] ?? []),
+                    'carat' => $itemData['carat'] ?? null,
+                    'quantity' => (int) ($itemData['quantity'] ?? 1),
+                    'amount' => (float) ($itemData['amount'] ?? 0),
+                    'product' => $product,
+                ];
+            })->filter(fn ($item) => $item->product_id && $item->product);
+        }
+
+        return Cart::with('product')
+            ->where(function ($query) use ($userId, $guestUserId) {
+                $query->where('user_id', $userId);
+
+                if ($guestUserId !== null && $guestUserId !== '' && $guestUserId != $userId) {
+                    $query->orWhere('user_id', $guestUserId);
+                }
+            })
+            ->get();
+    }
+
         // Robust user ID resolver for checkout/order flows
     private function resolveUserId(Request $request)
     {
@@ -422,10 +508,17 @@ class CheckoutController extends Controller
                 ], 401);
             };
 
-            // Always eager-load product for correct price calculation
-            $cart_items = Cart::with('product')->where('user_id', $user_id)->orWhere('user_id',$user_id)->get();
-            // NOTE: If you add similar logic to BuyNow, ensure product is always loaded for price/discount/gst calculations
+            $cart_items = $this->resolveCheckoutCartItems($request, $user_id, $guest_user_id);
             Log::info('place_order: cart_items fetched', ['count' => $cart_items ? $cart_items->count() : 0]);
+            if ($cart_items->isEmpty()) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'No items found for this order.'
+                ], 422);
+            }
+
             if($cart_items){
                 // Recalculate all amounts using backend logic (match process_checkout)
                 $cartSubtotal = 0;
@@ -434,8 +527,9 @@ class CheckoutController extends Controller
                 foreach ($cart_items as $item) {
                     $product = $item->product;
                     $qty = $item->quantity ?? 1;
-                    if ($product && isset($product->price)) {
-                        $itemSubtotal = $product->price * $qty;
+                    if ($product) {
+                        $unitPrice = $this->calculateCheckoutItemUnitPrice($item);
+                        $itemSubtotal = $unitPrice * $qty;
                         $itemDiscount = 0;
                         if (isset($product->discount_rate) && $product->discount_rate > 0) {
                             $itemDiscount = ($itemSubtotal * $product->discount_rate) / 100;
@@ -525,33 +619,33 @@ class CheckoutController extends Controller
                     $order_item = new OrderItems();
                     $order_item->order_id = $order->id;
                     $order_item->product_id = $cart_item->product_id;
-                    $order_item->product_variation_options_id = $cart_item->product_variation_options_id;
+                    $order_item->product_variation_options_id = $this->normalizeVariationIds($cart_item->product_variation_options_id ?? []);
                     $order_item->product_name = $cart_item->product->name;
+                    $order_item->carat = $cart_item->carat ?? null;
 
                     $order_item->quantity = $cart_item->quantity;
 
+                    $unitPrice = $this->calculateCheckoutItemUnitPrice($cart_item);
+                    $order_item->price = $unitPrice;
+                    $order_item->subtotal = $unitPrice * $cart_item->quantity;
+
 
                     if($cart_item->product->product_type == 'attribute'){
-                        $vamount = 0.0;
                         $variation_name = '';
-                        foreach($cart_item->product_variation_options_id as $v){
+                        foreach($this->normalizeVariationIds($cart_item->product_variation_options_id ?? []) as $v){
                             $firstOption = ProductVariationOption::where('id',$v)->first();
-                            $vamount = $firstOption->price + $vamount;
-                            if($firstOption->variation_type == 'image'){
+                            if($firstOption && $firstOption->variation_type == 'image'){
                                 $variation_name .= ' (' . $firstOption->variation_name . ')';
                             }
                         }
-                        // ...existing code...
                     } else {
-                        $productPrice = $cart_item->product->total_price ?? $cart_item->product->price ?? 0;
+                        $productPrice = $unitPrice;
                         if (!$productPrice) {
                             Log::warning('OrderItems: Missing price for product', [
                                 'product_id' => $cart_item->product_id,
                                 'product' => $cart_item->product
                             ]);
                         }
-                        $order_item->price = $productPrice;
-                        $order_item->subtotal = $productPrice * $cart_item->quantity;
                     }
 
 
@@ -559,7 +653,7 @@ class CheckoutController extends Controller
 
                     // **Stock Deduction Logic**
                     if($cart_item->product->product_type == 'attribute'){
-                        foreach($cart_item->product_variation_options_id as $v){
+                        foreach($this->normalizeVariationIds($cart_item->product_variation_options_id ?? []) as $v){
                             ProductVariationOption::where('id', $v)->decrement('stock', $cart_item->quantity);
                         }
 

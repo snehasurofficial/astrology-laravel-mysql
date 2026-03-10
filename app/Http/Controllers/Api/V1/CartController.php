@@ -910,23 +910,41 @@ class CartController extends Controller
         }
 
         try {
+            DB::beginTransaction();
+
             $product = Product::findOrFail($request->product_id);
             $variationIds = $request->variation_id ?? [];
             $isAttributeProduct = $product->product_type === 'attribute';
+            $addressBook = \App\Models\AddressBook::where('id', $request->address_id)
+                ->where('user_id', $userId)
+                ->first();
+
+            if (! $addressBook) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Selected address not found for this user.'
+                ], 422);
+            }
 
             // Ensure variationIds is always an array for attribute products
             if ($isAttributeProduct) {
                 if (!$request->has('variation_id')) {
+                    DB::rollBack();
                     return response()->json(['status' => false, 'message' => 'Please select a variation before buying.']);
                 }
                 if (!is_array($variationIds)) {
                     $variationIds = [$variationIds];
                 }
+            } elseif (!is_array($variationIds)) {
+                $variationIds = [$variationIds];
             }
 
             // Validate carat for gems
             if ($product->product_type == 'gems') {
                 if (!$request->has('carat') || !is_numeric($request->carat) || $request->carat <= 0) {
+                    DB::rollBack();
                     return response()->json(['status' => false, 'message' => 'Please provide a valid carat value for gems.']);
                 }
             }
@@ -936,6 +954,7 @@ class CartController extends Controller
                 foreach ($variationIds as $optionId) {
                     $option = ProductVariationOption::find($optionId);
                     if (!$option || $option->stock < $request->quantity) {
+                        DB::rollBack();
                         return response()->json([
                             'status' => false,
                             'message' => 'Stock not available for ' . ($option->variation_name ?? 'selected option')
@@ -943,6 +962,7 @@ class CartController extends Controller
                     }
                 }
             } else if ($product->stock < $request->quantity) {
+                DB::rollBack();
                 return response()->json([
                     'status' => false,
                     'message' => 'Stock not available for ' . $product->name
@@ -1020,17 +1040,16 @@ class CartController extends Controller
             }
 
             $pay_method = $request->payment_method;
-            $payment_status = $pay_method === 'cod' ? 'pending' : 'paid';
+            $payment_status = $pay_method === 'cod' ? 'pending' : 'success';
             $razorpay_payment_id = $request->razorpay_payment_id ?? null;
             $payment_date = $razorpay_payment_id != null ? now() : null;
-            $address_book_id = \App\Models\AddressBook::where('user_id', $userId)->where('is_default', 1)->value('id');
 
             // Use helper for order number if available, else fallback
             $order_number = $this->generateOrderNumber();
             $order = \App\Models\Order::create([
                 'order_number' => $order_number,
                 'user_id' => $userId,
-                'address_book_id' => $address_book_id,
+                'address_book_id' => $addressBook->id,
                 'coupon_code' => $coupon_code,
                 'coupon_discount' => $coupon_discount,
                 'price_subtotal' => $cartSubtotal,
@@ -1043,12 +1062,13 @@ class CartController extends Controller
                 'transaction_id' => $razorpay_payment_id,
                 'payment_date' => $payment_date,
                 'order_status' => 'pending',
-                'shipping_address' => $request->address,
             ]);
 
             $order->items()->create([
                 'product_id' => $product->id,
-                'product_variation_option_id' => $variationIds,
+                'product_variation_options_id' => ! empty($variationIds) ? $variationIds : null,
+                'product_name' => $product->name,
+                'carat' => $product->product_type === 'gems' ? $request->carat : null,
                 'quantity' => $request->quantity,
                 'price' => $amount,
                 'subtotal' => $amount * $request->quantity,
