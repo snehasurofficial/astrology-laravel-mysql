@@ -30,15 +30,6 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 use Illuminate\Support\Facades\Log;
 
-
-if (!function_exists('safeCollect')) {
-    function safeCollect($value) {
-        if (is_iterable($value)) return collect($value);
-        if (is_object($value)) return collect([$value]);
-        return collect();
-    }
-}
-
 class CheckoutController extends Controller
 {
     private function normalizeVariationIds($variationIds): array

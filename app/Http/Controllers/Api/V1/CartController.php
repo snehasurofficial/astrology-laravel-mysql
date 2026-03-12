@@ -19,14 +19,6 @@ use App\Services\CouponValidationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-if (!function_exists('safeCollect')) {
-    function safeCollect($value) {
-        if (is_iterable($value)) return collect($value);
-        if (is_object($value)) return collect([$value]);
-        return collect();
-    }
-}
-
 class CartController extends Controller
 {
     private function resolveUserId(Request $request)

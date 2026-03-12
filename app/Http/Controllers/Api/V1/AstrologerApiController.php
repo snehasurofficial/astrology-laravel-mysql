@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Astrologer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -13,6 +14,184 @@ use Illuminate\Support\Facades\DB;
 
 class AstrologerApiController extends Controller
 {
+    public function filter(Request $request)
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'expertise' => ['nullable'],
+            'expertise.*' => ['string', 'max:255'],
+            'languages' => ['nullable'],
+            'languages.*' => ['string', 'max:255'],
+            'rating' => ['nullable'],
+            'rating.*' => ['string', 'max:255'],
+            'experience' => ['nullable'],
+            'experience.*' => ['string', 'max:255'],
+            'price' => ['nullable'],
+            'price.*' => ['string', 'max:255'],
+            'min_rate' => ['nullable', 'numeric', 'min:0'],
+            'max_rate' => ['nullable', 'numeric', 'min:0'],
+            'min_experience' => ['nullable', 'integer', 'min:0'],
+            'max_experience' => ['nullable', 'integer', 'min:0'],
+            'sort_by' => ['nullable', Rule::in(['rating', 'rate', 'experience', 'name', 'created_at'])],
+            'sort_order' => ['nullable', Rule::in(['asc', 'desc'])],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:50'],
+        ]);
+
+        $search = trim((string) ($validated['search'] ?? ''));
+        $expertise = $this->normalizeFilterValues($request->input('expertise', []));
+        $languages = $this->normalizeFilterValues($request->input('languages', []));
+        $ratingFilters = $this->normalizeFilterValues($request->input('rating', []));
+        $experienceFilters = $this->normalizeFilterValues($request->input('experience', []));
+        $priceFilters = $this->normalizeFilterValues($request->input('price', []));
+        $sortBy = $validated['sort_by'] ?? 'rating';
+        $sortOrder = $validated['sort_order'] ?? 'desc';
+        $perPage = $validated['per_page'] ?? 15;
+
+        $reviewStats = DB::table('reviews')
+            ->select(
+                'reviewable_id',
+                DB::raw('ROUND(AVG(rating), 1) as average_rating'),
+                DB::raw('COUNT(*) as reviews_count')
+            )
+            ->where('reviewable_type', Astrologer::class)
+            ->where('status', 'approved')
+            ->groupBy('reviewable_id');
+
+        $query = Astrologer::query()
+            ->leftJoinSub($reviewStats, 'review_stats', function ($join) {
+                $join->on('review_stats.reviewable_id', '=', 'astrologers.id');
+            })
+            ->select('astrologers.*')
+            ->selectRaw('COALESCE(review_stats.average_rating, 0) as rating')
+            ->selectRaw('COALESCE(review_stats.reviews_count, 0) as reviews_count')
+            ->with(['skills:id,name', 'languages:id,name'])
+            ->where('astrologers.is_active', true);
+
+        if ($search !== '') {
+            $query->where(function (Builder $builder) use ($search) {
+                $builder->where('astrologers.name', 'like', "%{$search}%")
+                    ->orWhereHas('skills', function (Builder $skillQuery) use ($search) {
+                        $skillQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('languages', function (Builder $languageQuery) use ($search) {
+                        $languageQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($expertise !== []) {
+            $query->whereHas('skills', function (Builder $skillQuery) use ($expertise) {
+                $skillQuery->whereIn('name', $expertise);
+            });
+        }
+
+        if ($languages !== []) {
+            $query->whereHas('languages', function (Builder $languageQuery) use ($languages) {
+                $languageQuery->whereIn('name', $languages);
+            });
+        }
+
+        $minimumRating = $this->resolveMinimumRating($ratingFilters);
+        if ($minimumRating !== null) {
+            $query->having('rating', '>=', $minimumRating);
+        }
+
+        $query->when(
+            $experienceFilters !== [] || isset($validated['min_experience']) || isset($validated['max_experience']),
+            function (Builder $builder) use ($experienceFilters, $validated) {
+                $builder->where(function (Builder $experienceQuery) use ($experienceFilters, $validated) {
+                    foreach ($experienceFilters as $experienceFilter) {
+                        match ($experienceFilter) {
+                            '1-3 Years' => $experienceQuery->orWhereBetween('astrologers.experience', [1, 3]),
+                            '5+ Years' => $experienceQuery->orWhere('astrologers.experience', '>=', 5),
+                            default => null,
+                        };
+                    }
+
+                    if (isset($validated['min_experience']) || isset($validated['max_experience'])) {
+                        $minExperience = $validated['min_experience'] ?? 0;
+                        $maxExperience = $validated['max_experience'] ?? PHP_INT_MAX;
+                        $experienceQuery->orWhereBetween('astrologers.experience', [$minExperience, $maxExperience]);
+                    }
+                });
+            }
+        );
+
+        $query->when(
+            $priceFilters !== [] || isset($validated['min_rate']) || isset($validated['max_rate']),
+            function (Builder $builder) use ($priceFilters, $validated) {
+                $builder->where(function (Builder $priceQuery) use ($priceFilters, $validated) {
+                    foreach ($priceFilters as $priceFilter) {
+                        match ($priceFilter) {
+                            'Below 10' => $priceQuery->orWhere('astrologers.rate', '<', 10),
+                            '10-30' => $priceQuery->orWhereBetween('astrologers.rate', [10, 30]),
+                            default => null,
+                        };
+                    }
+
+                    if (isset($validated['min_rate']) || isset($validated['max_rate'])) {
+                        $minRate = $validated['min_rate'] ?? 0;
+                        $maxRate = $validated['max_rate'] ?? 999999;
+                        $priceQuery->orWhereBetween('astrologers.rate', [$minRate, $maxRate]);
+                    }
+                });
+            }
+        );
+
+        match ($sortBy) {
+            'rate', 'experience', 'name', 'created_at' => $query->orderBy('astrologers.' . $sortBy, $sortOrder),
+            default => $query->orderBy('rating', $sortOrder),
+        };
+
+        if ($sortBy !== 'rating') {
+            $query->orderByDesc('rating');
+        }
+
+        $query->orderByDesc('reviews_count')->orderBy('astrologers.name');
+
+        $astrologers = $query->paginate($perPage)->through(function (Astrologer $astrologer) {
+            return [
+                'id' => $astrologer->id,
+                'name' => $astrologer->name,
+                'rate' => $astrologer->rate,
+                'duration' => $astrologer->duration,
+                'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
+                'experience' => $astrologer->experience,
+                'rating' => (float) $astrologer->rating,
+                'reviews_count' => (int) $astrologer->reviews_count,
+                'skills' => $astrologer->skills->pluck('name')->values(),
+                'languages' => $astrologer->languages->pluck('name')->values(),
+                'online_status' => $astrologer->online_status,
+            ];
+        });
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Astrologers fetched successfully.',
+            'data' => $astrologers->items(),
+            'meta' => [
+                'current_page' => $astrologers->currentPage(),
+                'last_page' => $astrologers->lastPage(),
+                'per_page' => $astrologers->perPage(),
+                'total' => $astrologers->total(),
+            ],
+            'applied_filters' => [
+                'search' => $search,
+                'expertise' => $expertise,
+                'languages' => $languages,
+                'rating' => $ratingFilters,
+                'experience' => $experienceFilters,
+                'price' => $priceFilters,
+                'min_rate' => $validated['min_rate'] ?? null,
+                'max_rate' => $validated['max_rate'] ?? null,
+                'min_experience' => $validated['min_experience'] ?? null,
+                'max_experience' => $validated['max_experience'] ?? null,
+                'sort_by' => $sortBy,
+                'sort_order' => $sortOrder,
+            ],
+        ]);
+    }
+
     public function store(Request $request)
     {
         $rules = [
@@ -174,5 +353,51 @@ class AstrologerApiController extends Controller
                 'message' => 'Failed to create astrologer: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    private function normalizeFilterValues(mixed $value): array
+    {
+        if (is_string($value)) {
+            $value = explode(',', $value);
+        }
+
+        if (!is_array($value)) {
+            return [];
+        }
+
+        return collect($value)
+            ->map(fn ($item) => is_string($item) ? trim($item) : $item)
+            ->filter(fn ($item) => filled($item))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function resolveMinimumRating(array $ratings): ?int
+    {
+        if ($ratings === []) {
+            return null;
+        }
+
+        $thresholds = collect($ratings)
+            ->map(function ($rating) {
+                if (is_numeric($rating)) {
+                    return (int) $rating;
+                }
+
+                return match ($rating) {
+                    '5 Star', '5 Stars', '5' => 5,
+                    '4 Star', '4 Star & Above', '4 Stars', '4' => 4,
+                    default => null,
+                };
+            })
+            ->filter(fn ($value) => $value !== null)
+            ->values();
+
+        if ($thresholds->isEmpty()) {
+            return null;
+        }
+
+        return $thresholds->min();
     }
 }

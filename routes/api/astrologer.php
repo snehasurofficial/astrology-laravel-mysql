@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\BookingController;
 Route::prefix('v1')->group(function () {
 	// Astrologers
 	Route::get('/astrologers', [BookingController::class, 'astrologers']);
+	Route::get('/astrologers/filter', [AstrologerApiController::class, 'filter']);
 	Route::get('/astrologers/{idOrSlug}', [BookingController::class, 'astrologerDetails']);
 	Route::get('/astrologers/{id}/session-duration', [BookingController::class, 'sessionDuration']);
 	// Get available slots

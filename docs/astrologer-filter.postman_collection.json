@@ -1,0 +1,311 @@
+{
+  "info": {
+    "_postman_id": "1a2f7d92-0d4b-4f7d-b69d-b4a2f0a2d6c1",
+    "name": "Astrologer Filter API",
+    "description": "Postman collection for testing the astrologer filter and search endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Astrologer Filter",
+      "item": [
+        {
+          "name": "Basic Search",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?search=Rahul",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Rahul"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter By Expertise",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?expertise[]=Vedic&expertise[]=Tarot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "expertise[]",
+                  "value": "Vedic"
+                },
+                {
+                  "key": "expertise[]",
+                  "value": "Tarot"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter By Language",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?languages[]=English&languages[]=Hindi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "languages[]",
+                  "value": "English"
+                },
+                {
+                  "key": "languages[]",
+                  "value": "Hindi"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter By Rating",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?rating[]=5%20Star",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "rating[]",
+                  "value": "5 Star"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter By Experience",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?experience[]=1-3%20Years",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "experience[]",
+                  "value": "1-3 Years"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filter By Price",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?price[]=Below%2010",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "price[]",
+                  "value": "Below 10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Combined Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?search=vedic&expertise[]=Vedic&languages[]=Hindi&rating[]=4%20Star&experience[]=5%2B%20Years&price[]=10-30",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "vedic"
+                },
+                {
+                  "key": "expertise[]",
+                  "value": "Vedic"
+                },
+                {
+                  "key": "languages[]",
+                  "value": "Hindi"
+                },
+                {
+                  "key": "rating[]",
+                  "value": "4 Star"
+                },
+                {
+                  "key": "experience[]",
+                  "value": "5+ Years"
+                },
+                {
+                  "key": "price[]",
+                  "value": "10-30"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pagination And Sorting",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?languages[]=English&sort_by=rate&sort_order=asc&per_page=12&page=2",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "languages[]",
+                  "value": "English"
+                },
+                {
+                  "key": "sort_by",
+                  "value": "rate"
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc"
+                },
+                {
+                  "key": "per_page",
+                  "value": "12"
+                },
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Numeric Range Filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/astrologers/filter?min_rate=5&max_rate=25&min_experience=2&max_experience=8",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "astrologers",
+                "filter"
+              ],
+              "query": [
+                {
+                  "key": "min_rate",
+                  "value": "5"
+                },
+                {
+                  "key": "max_rate",
+                  "value": "25"
+                },
+                {
+                  "key": "min_experience",
+                  "value": "2"
+                },
+                {
+                  "key": "max_experience",
+                  "value": "8"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
