@@ -239,6 +239,19 @@ class BookingController extends Controller
             'rate' => $totalAmount,
         ]);
 
+        // Log booking creation
+        \App\Models\BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => $userId,
+            'action' => 'created',
+            'description' => 'Booking created',
+            'meta' => [
+                'scheduled_at' => $scheduledAt,
+                'slot_id' => $request->slot_id,
+                'rate' => $booking->rate,
+            ],
+        ]);
+
         // Format notification time properly
         $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
 
@@ -390,6 +403,17 @@ public function updateBookingById(Request $request, $id)
 
         $booking->save();
 
+        // Log booking update
+        \App\Models\BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => $request->user() ? $request->user()->id : null,
+            'action' => 'updated',
+            'description' => 'Booking updated',
+            'meta' => [
+                'fields' => $request->only(['meeting_id', 'meeting_started_at', 'status', 'astrologer_id'])
+            ],
+        ]);
+
         // Reload with relationships
         $booking->load(['astrologer', 'astrologer.skills', 'astrologer.languages']);
 
@@ -469,6 +493,118 @@ public function updateBookingById(Request $request, $id)
         ]);
     }
 
+     /**
+     * Reschedule a booking (user or astrologer)
+     */
+    public function rescheduleBooking(\App\Http\Requests\Api\V1\RescheduleBookingRequest $request)
+    {
+        $user = $request->user();
+        $booking = Booking::find($request->booking_id);
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found'
+            ], 404);
+        }
+
+        // Only allow if user is owner or astrologer assigned
+        $isAstrologer = $user && $booking->astrologer && $booking->astrologer->user_id == $user->id;
+        $isOwner = $user && $booking->user_id == $user->id;
+        if (!$isAstrologer && !$isOwner) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Not authorized to reschedule this booking'
+            ], 403);
+        }
+
+        $astrologer = $booking->astrologer;
+        $duration = $booking->duration ?? ($astrologer ? $astrologer->duration : 30);
+
+        // Parse slot_id: 'generated_3_1705833600' or 'availability_3_1705833600'
+        $parts = explode('_', $request->slot_id);
+        if (count($parts) !== 3) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Invalid slot_id format'
+            ], 422);
+        }
+        [$prefix, $availabilityId, $startTimestamp] = $parts;
+        $slotStart = \Carbon\Carbon::createFromTimestamp((int)$startTimestamp);
+        $scheduledAt = \Carbon\Carbon::parse($request->date)
+            ->setTimeFrom($slotStart)
+            ->format('Y-m-d H:i:s');
+        $endTime = \Carbon\Carbon::parse($scheduledAt)
+            ->addMinutes($duration)
+            ->format('Y-m-d H:i:s');
+
+        // Overlap check
+        $overlap = Booking::where('astrologer_id', $booking->astrologer_id)
+            ->whereDate('scheduled_at', $request->date)
+            ->whereIn('status', ['pending','confirmed'])
+            ->where('id', '!=', $booking->id)
+            ->where(function($q) use ($scheduledAt, $endTime) {
+                $q->where('scheduled_at','<',$endTime)
+                  ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
+            })
+            ->exists();
+        if ($overlap) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Selected slot is already booked'
+            ], 422);
+        }
+
+        DB::beginTransaction();
+        try {
+            $booking->scheduled_at = $scheduledAt;
+            $booking->slot_id = null; // Optionally store slot_id
+            $booking->status = 'rescheduled';
+            $booking->type = 'scheduled';
+            // Optionally update rate if astrologer rate changed
+            if ($astrologer && $astrologer->rate) {
+                $booking->rate = ($astrologer->rate / 30) * $duration;
+            }
+            $booking->save();
+
+            // Log the reschedule action using BookingLog model
+            \App\Models\BookingLog::create([
+                'booking_id' => $booking->id,
+                'user_id' => $user ? $user->id : null,
+                'action' => 'rescheduled',
+                'description' => 'Booking rescheduled to ' . $scheduledAt,
+                'meta' => [
+                    'old_scheduled_at' => $booking->getOriginal('scheduled_at'),
+                    'new_scheduled_at' => $scheduledAt,
+                    'slot_id' => $request->slot_id
+                ],
+            ]);
+
+            // Format notification time properly
+            $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
+            app(NotificationService::class)->send(
+                userId: $booking->user_id,
+                title: 'Booking Rescheduled',
+                message: "Your booking with {$astrologer->name} has been rescheduled to {$formattedTime}",
+                type: 'booking',
+                relatedId: $booking->id,
+                relatedType: Booking::class
+            );
+
+            DB::commit();
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Booking rescheduled successfully',
+                'data' => $booking
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
 }
 
 

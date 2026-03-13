@@ -29,7 +29,8 @@ Route::prefix('v1')->group(function () {
         Route::get('user', [V1AuthController::class, 'user']);
         // Add other protected v1 routes here
 
-        // BookingController: update astrologer_note by booking id
+        // Reschedule booking (user or astrologer)
+        Route::post('booking/reschedule', [\App\Http\Controllers\Api\V1\BookingController::class, 'rescheduleBooking']);
 
     });
 });

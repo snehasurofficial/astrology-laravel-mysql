@@ -46,4 +46,9 @@ class Booking extends Model
     {
         return $this->belongsTo(Slot::class);
     }
+
+    public function bookingLogs()
+    {
+        return $this->hasMany(BookingLog::class);
+    }
 }
