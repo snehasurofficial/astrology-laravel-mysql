@@ -28,10 +28,14 @@ class Booking extends Model
         'meeting_started_at',
         'razorpay_payment_id',
         'razorpay_order_id',
+        'astrologer_note',
+        'astrologer_note_status',
+        'final_confirmation_from_astrologer',
     ];
 
     protected $casts = [
         'meeting_started_at' => 'datetime',
+        'final_confirmation_from_astrologer' => 'boolean',
     ];
 
     public function user()

@@ -10,6 +10,7 @@ use App\Traits\WithWalletPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
@@ -332,7 +333,10 @@ class BookingController extends Controller
     public function bookingsByAstrologer($astrologerId)
     {
         // Here, $astrologerId is actually user_id
-        $astrologer = Astrologer::where('user_id', $astrologerId)->first();
+        $astrologer = Astrologer::with(['skills:id,name', 'languages:id,name'])
+            ->where('user_id', $astrologerId)
+            ->first();
+
         if (!$astrologer) {
             return response()->json([
                 'status' => false,
@@ -348,7 +352,20 @@ class BookingController extends Controller
         return response()->json([
             'status' => true,
             'data' => $bookings,
-            'astrologer_id' => $astrologer->id
+            'astrologer_id' => $astrologer->id,
+            'astrologer' => [
+                'id' => $astrologer->id,
+                'user_id' => $astrologer->user_id,
+                'name' => $astrologer->name,
+                'rate' => $astrologer->rate,
+                'duration' => $astrologer->duration,
+                'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
+                'experience' => $astrologer->experience,
+                'rating' => $astrologer->rating,
+                'reviews_count' => $astrologer->reviews_count,
+                'skills' => $astrologer->skills->pluck('name'),
+                'languages' => $astrologer->languages->pluck('name'),
+            ]
         ]);
     }
 
@@ -423,7 +440,7 @@ public function updateBookingById(Request $request, $id)
         ]);
 
     } catch (\Exception $e) {
-        \Log::error('Error updating booking', [
+        Log::error('Error updating booking', [
             'error' => $e->getMessage(),
             'trace' => $e->getTraceAsString()
         ]);
@@ -454,6 +471,50 @@ public function updateBookingById(Request $request, $id)
         return response()->json([
             'status' => true,
             'message' => 'Astrologer note updated successfully',
+            'data' => $booking
+        ]);
+    }
+
+    public function updateAstrologerNoteStatus(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'astrologer_note_status' => ['sometimes', Rule::in(['pending', 'submitted', 'finalized'])],
+            'final_confirmation_from_astrologer' => ['sometimes', 'boolean'],
+        ]);
+
+        if ($validated === []) {
+            return response()->json([
+                'status' => false,
+                'message' => 'No fields provided to update'
+            ], 422);
+        }
+
+        $booking = Booking::find($id);
+
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found'
+            ], 404);
+        }
+
+        foreach ($validated as $field => $value) {
+            $booking->{$field} = $value;
+        }
+
+        $booking->save();
+
+        \App\Models\BookingLog::create([
+            'booking_id' => $booking->id,
+            'user_id' => $request->user()?->id,
+            'action' => 'astrologer_note_status_updated',
+            'description' => 'Astrologer note status updated',
+            'meta' => $validated,
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Astrologer note status updated successfully',
             'data' => $booking
         ]);
     }

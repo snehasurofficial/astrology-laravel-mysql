@@ -66,6 +66,8 @@ Route::prefix('v1')->group(function () {
     });
 
     Route::post('astrologer-carts',[CartController::class, 'astrologer_carts']);
+    Route::post('astrologer-suggested-products',[CartController::class, 'astrologerSuggestedProducts']);
+    Route::post('astrologer/remove-suggested-product', [CartController::class, 'removeAstrologerSuggestedProducts']);
     Route::post('astrologer/add-to-cart/', [CartController::class, 'astrologer_add_to_cart']);
 
     Route::get('checkout',[CheckoutController::class, 'index'])->name('checkout')->middleware(['auth:api']);

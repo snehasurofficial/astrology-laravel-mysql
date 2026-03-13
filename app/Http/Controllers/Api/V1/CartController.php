@@ -764,6 +764,67 @@ class CartController extends Controller
         return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
     }
 
+    public function astrologerSuggestedProducts(Request $request){
+
+        //$userId = $this->resolveUserId($request);
+
+        // if (!$userId) {
+        //     return response()->json([
+        //         'status' => false,
+        //         'message' => 'User or guest user id not found'
+        //     ], 401);
+        // };
+
+        $safeCollect = function($value) {
+            if (is_iterable($value)) return collect($value);
+            if (is_object($value)) return collect([$value]);
+            return collect();
+        };
+
+        $carts = Cart::query()
+           // ->where('user_id', $userId)
+            ->where('astrologer_id', $request->astrologer_id)
+            ->where('booking_id', $request->booking_id)
+            ->with(['product', 'product.media'])
+            ->get()
+            ->map(function ($cartItem) use ($safeCollect) {
+                $cartItem->product->image_url = $cartItem->product->getMedia('product_image')
+                    ->firstWhere('custom_properties.is_main', true)?->getUrl();
+
+                if ($cartItem->product_variation_options_id) {
+                    $variations = collect();
+                    if (method_exists($cartItem, 'productVariationOption')) {
+                        $variations = $safeCollect($cartItem->productVariationOption());
+                    }
+
+                    $cartItem->variation_name = $variations->pluck('variation_name')->join(', ');
+                    $cartItem->variation_price = $variations->sum('price');
+                    $cartItem->variations = $variations;
+                } else {
+                    $cartItem->variation_name = '';
+                    $cartItem->variation_price = 0;
+                    $cartItem->variations = collect();
+                }
+                return $cartItem;
+            });
+        return response()->json(['status'=>true,'message'=>'cart items fetch successfully','data'=>$carts]);
+    }
+
+    public function removeAstrologerSuggestedProducts(Request $request)
+    {
+        $cart = Cart::where('id', $request->cart_id)
+            ->where('astrologer_id', $request->astrologer_id)
+            ->where('booking_id', $request->booking_id)
+            ->first();
+        if ($cart) {
+            $msg = $cart->product->name . ' Deleted from Cart Successfully';
+            $cart->delete();
+            return response()->json(['status' => true, 'message' => $msg]);
+        }
+        return response()->json(['status' => false, 'message' => 'Item not found.']);
+    }
+
+
     public function astrologer_add_to_cart(Request $request)
     {
         $validator = Validator::make($request->all(), [

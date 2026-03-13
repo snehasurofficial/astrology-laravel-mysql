@@ -22,6 +22,7 @@ Route::prefix('v1')->group(function () {
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/booking-by-id/{id}', [BookingController::class, 'getBookingById']);
 		Route::patch('/bookings/{id}/astrologer-note', [BookingController::class, 'updateAstrologerNote']);
+		Route::patch('/bookings/{id}/astrologer-note-status', [BookingController::class, 'updateAstrologerNoteStatus']);
 		Route::patch('/booking-by-id/{id}', [BookingController::class, 'updateBookingById']);
 		Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
