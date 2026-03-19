@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Astrologer;
 use App\Models\Booking;
+use App\Services\AuthkeyWhatsappService;
 use App\Services\NotificationService;
+use App\Traits\WithAutoRefund;
 use App\Traits\WithWalletPayment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
 {
-    use WithWalletPayment;
+    use WithAutoRefund, WithWalletPayment;
 
     /**
      * List bookings for authenticated user
@@ -141,147 +143,146 @@ class BookingController extends Controller
      * Create booking
      */
     public function store(Request $request)
-{
-    $request->validate([
-        'name' => 'required|string|max:255',
-        'phone' => 'required|string|max:20',
-        'email' => 'nullable|email',
-        'consultation_type' => ['required', Rule::in(['video','phone','inperson'])],
-        'astrologer_id' => 'required|exists:astrologers,id',
-        'date' => 'required|date',
-        'slot_id' => 'required|string',
-        'payment_method' => ['required', Rule::in(['upi','card','cod','wallet','razorpay'])],
-    ]);
+    {
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'phone' => 'required|string|max:20',
+            'email' => 'nullable|email',
+            'consultation_type' => ['required', Rule::in(['video', 'phone', 'inperson'])],
+            'astrologer_id' => 'required|exists:astrologers,id',
+            'date' => 'required|date',
+            'slot_id' => 'required|string',
+            'payment_method' => ['required', Rule::in(['upi', 'card', 'cod', 'wallet', 'razorpay'])],
+        ]);
 
-    $astrologer = Astrologer::find($request->astrologer_id);
-    $duration   = $astrologer->duration ?? 30;
+        $astrologer = Astrologer::find($request->astrologer_id);
+        $duration   = $astrologer->duration ?? 30;
 
-    // Parse slot_id: 'generated_3_1705833600' or 'availability_3_1705833600'
-    $parts = explode('_', $request->slot_id);
-    if (count($parts) !== 3) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Invalid slot_id format'
-        ], 422);
-    }
-    [$prefix, $availabilityId, $startTimestamp] = $parts;
+        // Parse slot_id: 'generated_3_1705833600' or 'availability_3_1705833600'
+        $parts = explode('_', $request->slot_id);
+        if (count($parts) !== 3) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Invalid slot_id format'
+            ], 422);
+        }
+        [$prefix, $availabilityId, $startTimestamp] = $parts;
 
-    // Create Carbon instance from timestamp
-    $slotStart = \Carbon\Carbon::createFromTimestamp((int)$startTimestamp);
+        // Create Carbon instance from timestamp
+        $slotStart = \Carbon\Carbon::createFromTimestamp((int)$startTimestamp);
 
-    // Combine the requested date with the slot's time
-    $scheduledAt = \Carbon\Carbon::parse($request->date)
-        ->setTimeFrom($slotStart)
-        ->format('Y-m-d H:i:s');
+        // Combine the requested date with the slot's time
+        $scheduledAt = \Carbon\Carbon::parse($request->date)
+            ->setTimeFrom($slotStart)
+            ->format('Y-m-d H:i:s');
 
-    // Calculate end time
-    $endTime = \Carbon\Carbon::parse($scheduledAt)
-        ->addMinutes($duration)
-        ->format('Y-m-d H:i:s');
+        // Calculate end time
+        $endTime = \Carbon\Carbon::parse($scheduledAt)
+            ->addMinutes($duration)
+            ->format('Y-m-d H:i:s');
 
-    // Overlap check
-    $overlap = Booking::where('astrologer_id', $astrologer->id)
-        ->whereDate('scheduled_at', $request->date)
-        ->whereIn('status',['pending','confirmed'])
-        ->where(function($q) use ($scheduledAt, $endTime) {
-            $q->where('scheduled_at','<',$endTime)
-              ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
-        })
-        ->exists();
+        // Overlap check
+        $overlap = Booking::where('astrologer_id', $astrologer->id)
+            ->whereDate('scheduled_at', $request->date)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->where(function ($q) use ($scheduledAt, $endTime) {
+                $q->where('scheduled_at', '<', $endTime)
+                    ->whereRaw("DATE_ADD(scheduled_at, INTERVAL duration MINUTE) > ?", [$scheduledAt]);
+            })
+            ->exists();
 
-    if ($overlap) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Selected slot is already booked'
-        ], 422);
-    }
-
-    DB::beginTransaction();
-
-    try {
-        $totalAmount = ($astrologer->rate / 30) * $duration;
-
-        $paymentSplit = $this->calculateWalletPayment($totalAmount);
-
-        $userId = $request->user_id ?? ($request->user() ? $request->user()->id : null);
-
-        if ($paymentSplit['wallet_amount'] > 0) {
-            $this->processWalletPayment(
-                userId: $userId,
-                amount: $paymentSplit['wallet_amount'],
-                type: 'booking_payment',
-                description: "Booking payment for {$astrologer->name}",
-                relatedId: null,
-                relatedType: Booking::class
-            );
+        if ($overlap) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Selected slot is already booked'
+            ], 422);
         }
 
-        $booking = Booking::create([
-            'user_id' => $userId,
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'consultation_type' => $request->consultation_type,
-            'astrologer_id' => $astrologer->id,
-            'duration' => $duration,
-            'scheduled_at' => $scheduledAt,
-            'slot_id' => null, // Store the original slot_id
-            'birth_date' => $request->birth_date,
-            'birth_time' => $request->birth_time,
-            'place' => $request->place,
-            'notes' => $request->notes,
-            'payment_method' => $this->getPaymentMethodWithWallet(
-                $request->payment_method,
-                $paymentSplit['fully_paid']
-            ),
-           // 'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
-           'status' => 'confirmed',
-            'type' => 'scheduled',
-            'rate' => $totalAmount,
-        ]);
+        DB::beginTransaction();
 
-        // Log booking creation
-        \App\Models\BookingLog::create([
-            'booking_id' => $booking->id,
-            'user_id' => $userId,
-            'action' => 'created',
-            'description' => 'Booking created',
-            'meta' => [
+        try {
+            $totalAmount = ($astrologer->rate / 30) * $duration;
+
+            $paymentSplit = $this->calculateWalletPayment($totalAmount);
+
+            $userId = $request->user_id ?? ($request->user() ? $request->user()->id : null);
+
+            if ($paymentSplit['wallet_amount'] > 0) {
+                $this->processWalletPayment(
+                    userId: $userId,
+                    amount: $paymentSplit['wallet_amount'],
+                    type: 'booking_payment',
+                    description: "Booking payment for {$astrologer->name}",
+                    relatedId: null,
+                    relatedType: Booking::class
+                );
+            }
+
+            $booking = Booking::create([
+                'user_id' => $userId,
+                'name' => $request->name,
+                'phone' => $request->phone,
+                'email' => $request->email,
+                'consultation_type' => $request->consultation_type,
+                'astrologer_id' => $astrologer->id,
+                'duration' => $duration,
                 'scheduled_at' => $scheduledAt,
-                'slot_id' => $request->slot_id,
-                'rate' => $booking->rate,
-            ],
-        ]);
+                'slot_id' => null, // Store the original slot_id
+                'birth_date' => $request->birth_date,
+                'birth_time' => $request->birth_time,
+                'place' => $request->place,
+                'notes' => $request->notes,
+                'payment_method' => $this->getPaymentMethodWithWallet(
+                    $request->payment_method,
+                    $paymentSplit['fully_paid']
+                ),
+                // 'status' => $paymentSplit['fully_paid'] ? 'confirmed' : 'pending',
+                'status' => 'confirmed',
+                'type' => 'scheduled',
+                'rate' => $totalAmount,
+            ]);
 
-        // Format notification time properly
-        $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
+            // Log booking creation
+            \App\Models\BookingLog::create([
+                'booking_id' => $booking->id,
+                'user_id' => $userId,
+                'action' => 'created',
+                'description' => 'Booking created',
+                'meta' => [
+                    'scheduled_at' => $scheduledAt,
+                    'slot_id' => $request->slot_id,
+                    'rate' => $booking->rate,
+                ],
+            ]);
 
-        app(NotificationService::class)->send(
-            userId: $userId,
-            title: 'Booking Confirmed',
-            message: "Your booking with {$astrologer->name} is scheduled on {$formattedTime}",
-            type: 'booking',
-            relatedId: $booking->id,
-            relatedType: Booking::class
-        );
+            // Format notification time properly
+            $formattedTime = \Carbon\Carbon::parse($scheduledAt)->format('M d, Y h:i A');
 
-        DB::commit();
+            app(NotificationService::class)->send(
+                userId: $userId,
+                title: 'Booking Confirmed',
+                message: "Your booking with {$astrologer->name} is scheduled on {$formattedTime}",
+                type: 'booking',
+                relatedId: $booking->id,
+                relatedType: Booking::class
+            );
 
-        return response()->json([
-            'status' => true,
-            'message' => 'Booking created successfully',
-            'data' => $booking
-        ]);
+            DB::commit();
 
-    } catch (\Exception $e) {
-        DB::rollBack();
+            return response()->json([
+                'status' => true,
+                'message' => 'Booking created successfully',
+                'data' => $booking
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
 
-        return response()->json([
-            'status' => false,
-            'message' => $e->getMessage()
-        ], 500);
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
     }
-}
     /**
      * Show a single booking for the authenticated user
      */
@@ -392,65 +393,109 @@ class BookingController extends Controller
      * Update booking details by booking ID (PATCH)
      * Accepts: meeting_id, meeting_started_at, status, astrologer_id
      */
-public function updateBookingById(Request $request, $id)
-{
-    try {
-        $booking = Booking::find($id);
+    public function updateBookingById(Request $request, $id, AuthkeyWhatsappService $whatsappService)
+    {
+        $request->validate([
+            'meeting_id' => 'sometimes|nullable|string',
+            'meeting_started_at' => 'sometimes|nullable|date',
+            'status' => ['sometimes', Rule::in(['pending', 'confirmed', 'completed', 'cancelled', 'rescheduled'])],
+            'astrologer_id' => 'sometimes|nullable|exists:astrologers,id',
+            'whatsapp_wid' => 'nullable|string',
+        ]);
 
-        if (!$booking) {
+        DB::beginTransaction();
+
+        try {
+            $booking = Booking::with(['user', 'astrologer', 'astrologer.skills', 'astrologer.languages'])->find($id);
+
+            if (!$booking) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Booking not found'
+                ], 404);
+            }
+
+            $originalStatus = $booking->status;
+
+            if ($request->has('meeting_id')) {
+                $booking->meeting_id = $request->meeting_id;
+            }
+
+            if ($request->has('meeting_started_at')) {
+                $booking->meeting_started_at = $request->meeting_started_at;
+            }
+
+            if ($request->has('status')) {
+                $booking->status = $request->status;
+            }
+
+            if ($request->has('astrologer_id')) {
+                $booking->astrologer_id = $request->astrologer_id;
+            }
+
+            $booking->save();
+
+            \App\Models\BookingLog::create([
+                'booking_id' => $booking->id,
+                'user_id' => $request->user() ? $request->user()->id : null,
+                'action' => 'updated',
+                'description' => 'Booking updated',
+                'meta' => [
+                    'fields' => $request->only(['meeting_id', 'meeting_started_at', 'status', 'astrologer_id'])
+                ],
+            ]);
+
+            DB::commit();
+
+            $whatsAppWid = '29303';
+            $recipientMobile = preg_replace('/\D+/', '', (string) ($booking->phone ?: $booking->user?->mobile_no ?: ''));
+
+            if (
+                $request->input('status') === 'cancelled'
+                && $originalStatus !== 'cancelled'
+                && $whatsAppWid
+                && $recipientMobile !== ''
+            ) {
+                $scheduledAt = $booking->scheduled_at ? \Carbon\Carbon::parse($booking->scheduled_at) : null;
+
+                $whatsappSent = $whatsappService->sendBookingCancelled(
+                    $recipientMobile,
+                    $whatsAppWid,
+                    $booking->name ?: ($booking->user?->full_name ?: 'Customer'),
+                    $booking->astrologer?->name ?: 'Astrologer',
+                    $scheduledAt ? $scheduledAt->format('d-m-Y') : '',
+                    $scheduledAt ? $scheduledAt->format('h:i A') : ''
+                );
+
+                if (!$whatsappSent) {
+                    Log::warning('Booking updated to cancelled but WhatsApp cancellation message failed to send.', [
+                        'booking_id' => $booking->id,
+                        'mobile' => $recipientMobile,
+                    ]);
+                }
+            }
+
+            return response()->json([
+                'status' => true,
+                'data' => $booking->fresh(['astrologer', 'astrologer.skills', 'astrologer.languages'])
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            Log::error('Error updating booking', [
+                'booking_id' => $id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
             return response()->json([
                 'status' => false,
-                'message' => 'Booking not found'
-            ], 404);
+                'message' => 'Error updating booking: ' . $e->getMessage()
+            ], 500);
         }
-
-        // Manually assign fields
-        if ($request->has('meeting_id')) {
-            $booking->meeting_id = $request->meeting_id;
-        }
-        if ($request->has('meeting_started_at')) {
-            $booking->meeting_started_at = $request->meeting_started_at;
-        }
-        if ($request->has('status')) {
-            $booking->status = $request->status;
-        }
-        if ($request->has('astrologer_id')) {
-            $booking->astrologer_id = $request->astrologer_id;
-        }
-
-        $booking->save();
-
-        // Log booking update
-        \App\Models\BookingLog::create([
-            'booking_id' => $booking->id,
-            'user_id' => $request->user() ? $request->user()->id : null,
-            'action' => 'updated',
-            'description' => 'Booking updated',
-            'meta' => [
-                'fields' => $request->only(['meeting_id', 'meeting_started_at', 'status', 'astrologer_id'])
-            ],
-        ]);
-
-        // Reload with relationships
-        $booking->load(['astrologer', 'astrologer.skills', 'astrologer.languages']);
-
-        return response()->json([
-            'status' => true,
-            'data' => $booking
-        ]);
-
-    } catch (\Exception $e) {
-        Log::error('Error updating booking', [
-            'error' => $e->getMessage(),
-            'trace' => $e->getTraceAsString()
-        ]);
-
-        return response()->json([
-            'status' => false,
-            'message' => 'Error updating booking: ' . $e->getMessage()
-        ], 500);
     }
-}
 
 
 
@@ -554,13 +599,111 @@ public function updateBookingById(Request $request, $id)
         ]);
     }
 
+    /**
+     * Cancel a booking (user or astrologer) with auto-refund.
+     */
+    public function cancel(Request $request, $id, AuthkeyWhatsappService $whatsappService)
+    {
+        $request->validate([
+            'cancel_reason' => 'nullable|string',
+            'whatsapp_wid' => 'nullable|string',
+        ]);
+
+        $user = $request->user();
+        $booking = Booking::with(['user', 'astrologer', 'slot'])->find($id);
+
+        if (!$booking) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Booking not found'
+            ], 404);
+        }
+
+        $isAstrologer = $user && $booking->astrologer && $booking->astrologer->user_id == $user->id;
+        $isOwner = $user && $booking->user_id == $user->id;
+
+        if (!$isAstrologer && !$isOwner) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Not authorized to cancel this booking'
+            ], 403);
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $cancelReason = $request->input('cancel_reason', 'User requested cancellation');
+            $result = $this->cancelBookingWithRefund($booking, $cancelReason);
+
+            if (!$result['success']) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status' => false,
+                    'message' => $result['message']
+                ], 422);
+            }
+
+            DB::commit();
+
+            $whatsAppWid = $request->input('whatsapp_wid');
+            $recipientMobile = preg_replace('/\D+/', '', (string) ($booking->phone ?: $booking->user?->mobile_no ?: ''));
+
+            if ($whatsAppWid && $recipientMobile !== '') {
+                $scheduledAt = $booking->scheduled_at ? \Carbon\Carbon::parse($booking->scheduled_at) : null;
+
+                $whatsappSent = $whatsappService->sendBookingCancelled(
+                    $recipientMobile,
+                    $whatsAppWid,
+                    $booking->name ?: ($booking->user?->full_name ?: 'Customer'),
+                    $booking->astrologer?->name ?: 'Astrologer',
+                    $scheduledAt ? $scheduledAt->format('d-m-Y') : '',
+                    $scheduledAt ? $scheduledAt->format('h:i A') : ''
+                );
+
+                if (!$whatsappSent) {
+                    Log::warning('Booking cancelled but WhatsApp cancellation message failed to send.', [
+                        'booking_id' => $booking->id,
+                        'mobile' => $recipientMobile,
+                    ]);
+                }
+            }
+
+            return response()->json([
+                'status' => true,
+                'message' => $result['message'],
+                'data' => [
+                    'booking' => $booking->fresh(['user', 'astrologer']),
+                    'refund' => $result['refund'],
+                    'refund_amount' => $result['refund_amount'],
+                    'refund_percentage' => $result['refund_percentage'],
+                ]
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            Log::error('Error cancelling booking', [
+                'booking_id' => $id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => false,
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
      /**
      * Reschedule a booking (user or astrologer)
      */
-    public function rescheduleBooking(\App\Http\Requests\Api\V1\RescheduleBookingRequest $request)
+    public function rescheduleBooking(
+        \App\Http\Requests\Api\V1\RescheduleBookingRequest $request,
+        AuthkeyWhatsappService $whatsappService
+    )
     {
         $user = $request->user();
-        $booking = Booking::find($request->booking_id);
+        $booking = Booking::with(['user', 'astrologer'])->find($request->booking_id);
         if (!$booking) {
             return response()->json([
                 'status' => false,
@@ -652,6 +795,27 @@ public function updateBookingById(Request $request, $id)
             );
 
             DB::commit();
+
+            $whatsAppWid = '29305';
+            $recipientMobile = preg_replace('/\D+/', '', (string) ($booking->phone ?: $booking->user?->mobile_no ?: ''));
+
+            if ($whatsAppWid && $recipientMobile !== '') {
+                $whatsappSent = $whatsappService->sendBookingRescheduled(
+                    $recipientMobile,
+                    $whatsAppWid,
+                    $booking->name ?: ($booking->user?->full_name ?: 'Customer'),
+                    $astrologer?->name ?: 'Astrologer',
+                    \Carbon\Carbon::parse($scheduledAt)->format('d-m-Y'),
+                    \Carbon\Carbon::parse($scheduledAt)->format('h:i A')
+                );
+
+                if (!$whatsappSent) {
+                    Log::warning('Booking rescheduled but WhatsApp reschedule message failed to send.', [
+                        'booking_id' => $booking->id,
+                        'mobile' => $recipientMobile,
+                    ]);
+                }
+            }
 
             return response()->json([
                 'status' => true,

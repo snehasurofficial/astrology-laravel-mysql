@@ -27,7 +27,7 @@ Route::prefix('v1')->group(function () {
 		Route::get('/bookings', [BookingController::class, 'index']);
         Route::post('/bookings', [BookingController::class, 'store']);
 		Route::get('/bookings/{id}', [BookingController::class, 'show']);
-		// Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
+		Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
 		// Named route for appointment cancel
 		// Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel'])->name('astrologer.appointment.cancel');
         Route::get('astrologer/{id}/bookings', [BookingController::class, 'bookingsByAstrologer']);

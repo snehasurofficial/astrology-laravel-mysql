@@ -17,6 +17,7 @@ class RescheduleBookingRequest extends FormRequest
             'booking_id' => 'required|exists:bookings,id',
             'date' => 'required|date',
             'slot_id' => 'required|string',
+            'whatsapp_wid' => 'nullable|string',
         ];
     }
 }

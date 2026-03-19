@@ -4,22 +4,75 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use App\Services\PaymentService;
+use App\Services\AuthkeyWhatsappService;
 use App\Models\Booking;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class RazorpayBookingController extends Controller
 {
     /**
      * Create a booking after successful Razorpay payment
      */
-    public function createBookingAfterPayment(Request $request, PaymentService $paymentService)
+    // public function createBookingAfterPayment(Request $request, PaymentService $paymentService)
+    // {
+    //     $request->validate([
+    //         'booking_id' => 'required|integer',
+    //         'razorpay_order_id' => 'required|string',
+    //         'razorpay_payment_id' => 'required|string',
+    //         'razorpay_signature' => 'required|string',
+    //     ]);
+
+    //     DB::beginTransaction();
+    //     try {
+    //         // Verify payment using Booking-specific method
+    //         $paymentService->verifyRazorpayBookingPayment([
+    //             'order_id' => $request->booking_id,
+    //             'razorpay_order_id' => $request->razorpay_order_id,
+    //             'razorpay_payment_id' => $request->razorpay_payment_id,
+    //             'razorpay_signature' => $request->razorpay_signature,
+    //         ]);
+
+    //         // Find the booking by id
+    //         $booking = Booking::find($request->booking_id);
+    //         if (!$booking) {
+    //             DB::rollBack();
+    //             return response()->json([
+    //                 'status' => false,
+    //                 'message' => 'Booking not found.'
+    //             ], 404);
+    //         }
+    //         $booking->status = 'confirmed';
+    //         $booking->save();
+
+    //         DB::commit();
+    //         return response()->json([
+    //             'status' => true,
+    //             'message' => 'Booking created and payment verified successfully.',
+    //             'data' => $booking
+    //         ]);
+    //     } catch (\Exception $e) {
+    //         DB::rollBack();
+    //         return response()->json([
+    //             'status' => false,
+    //             'message' => $e->getMessage()
+    //         ], 500);
+    //     }
+    // }
+    public function createBookingAfterPayment(
+                Request $request,
+                PaymentService $paymentService,
+                AuthkeyWhatsappService $whatsappService
+        )
     {
         $request->validate([
             'booking_id' => 'required|integer',
             'razorpay_order_id' => 'required|string',
             'razorpay_payment_id' => 'required|string',
             'razorpay_signature' => 'required|string',
+                        'whatsapp_wid' => 'nullable|string',
         ]);
 
         DB::beginTransaction();
@@ -33,7 +86,7 @@ class RazorpayBookingController extends Controller
             ]);
 
             // Find the booking by id
-            $booking = Booking::find($request->booking_id);
+            $booking = Booking::with(['user', 'astrologer'])->find($request->booking_id);
             if (!$booking) {
                 DB::rollBack();
                 return response()->json([
@@ -45,6 +98,36 @@ class RazorpayBookingController extends Controller
             $booking->save();
 
             DB::commit();
+
+            $whatsAppWid = '29304';
+            $recipientMobile = preg_replace('/\D+/', '', (string) ($booking->phone ?: $booking->user?->mobile_no ?: ''));
+
+            if ($whatsAppWid && $recipientMobile !== '') {
+                $scheduledAt = $booking->scheduled_at ? Carbon::parse($booking->scheduled_at) : null;
+                $customerName = $booking->name ?: ($booking->user?->full_name ?: 'Customer');
+                $bookingWith = $booking->astrologer?->name ?: 'Astrologer';
+                $serviceName = ucfirst((string) $booking->consultation_type) . ' consultation';
+                $appointmentDate = $scheduledAt ? $scheduledAt->format('d-m-Y') : '';
+                $appointmentTime = $scheduledAt ? $scheduledAt->format('h:i A') : '';
+
+                $whatsappSent = $whatsappService->sendBookingConfirmation(
+                    $recipientMobile,
+                    $whatsAppWid,
+                    $customerName,
+                    $bookingWith,
+                    $serviceName,
+                    $appointmentDate,
+                    $appointmentTime
+                );
+
+                if (!$whatsappSent) {
+                    Log::warning('Booking confirmed but WhatsApp confirmation failed to send.', [
+                        'booking_id' => $booking->id,
+                        'mobile' => $recipientMobile,
+                    ]);
+                }
+            }
+
             return response()->json([
                 'status' => true,
                 'message' => 'Booking created and payment verified successfully.',
@@ -78,7 +161,7 @@ class RazorpayBookingController extends Controller
         try {
             // Debug: log booking lookup
             $booking = Booking::find($request->booking_id);
-            \Log::info('Booking lookup in createRazorpayOrder', [
+            Log::info('Booking lookup in createRazorpayOrder', [
                 'booking_id' => $request->booking_id,
                 'booking' => $booking
             ]);
@@ -99,7 +182,7 @@ class RazorpayBookingController extends Controller
                 'data' => $razorpayOrder
             ]);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            \Log::warning('Razorpay create order: Booking not found', [
+            Log::warning('Razorpay create order: Booking not found', [
                 'booking_id' => $request->booking_id,
                 'request' => $request->all()
             ]);
@@ -134,7 +217,7 @@ class RazorpayBookingController extends Controller
         }
         try {
             // Log booking lookup for debugging
-            \Log::info('Booking lookup in verifyRazorpayPayment', [
+            Log::info('Booking lookup in verifyRazorpayPayment', [
                 'booking_id' => $request->booking_id,
                 'booking' => Booking::find($request->booking_id)
             ]);
@@ -151,7 +234,7 @@ class RazorpayBookingController extends Controller
                 'data' => $result
             ]);
         } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            \Log::warning('Razorpay verify payment: Booking not found', [
+            Log::warning('Razorpay verify payment: Booking not found', [
                 'booking_id' => $request->booking_id,
                 'request' => $request->all()
             ]);
@@ -160,7 +243,7 @@ class RazorpayBookingController extends Controller
                 'message' => 'Booking not found. Please try again or contact support.'
             ], 404);
         } catch (\Exception $e) {
-            \Log::error('Razorpay verify payment: Exception', [
+            Log::error('Razorpay verify payment: Exception', [
                 'booking_id' => $request->booking_id,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
