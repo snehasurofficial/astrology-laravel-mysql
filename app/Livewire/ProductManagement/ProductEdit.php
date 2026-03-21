@@ -610,7 +610,7 @@ class ProductEdit extends Component
                     'image',
                     'mimes:jpg,jpeg,png,webp',
                     'max:2048',
-                   // 'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
+                    'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
                 ],
             ],
         };

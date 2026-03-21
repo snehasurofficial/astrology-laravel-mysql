@@ -879,7 +879,7 @@
                                         <div class="mb-3">
                                             <label class="form-label fw-semibold">Upload Images
                                                 <small class="text-muted d-block fw-normal">
-                                                    JPG / PNG / WEBP · Max 5 MB · 1350 × 1100 px · Aspect ratio 339:275
+                                                    JPG / PNG / WEBP · Max 5 MB · 960 × 600 px · Aspect ratio 339:275
                                                 </small>
                                             </label>
                                             <div

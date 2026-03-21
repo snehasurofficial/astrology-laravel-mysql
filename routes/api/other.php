@@ -34,6 +34,12 @@ Route::prefix('v1')->group(function () {
 	// Auth
 	Route::post('/register', [V1AuthController::class, 'register']);
 	// Route::post('/login', [V1AuthController::class, 'login']);
+
+	// Campaign Subscriber API
+	Route::post('subscriber', [\App\Http\Controllers\Api\V1\CampaignSubscriberController::class, 'addSubscriber']);
+	Route::post('subscriber/{subscriberId}/unsubscribe', [\App\Http\Controllers\Api\V1\CampaignSubscriberController::class, 'unsubscribe']);
+	Route::post('subscriber/{subscriberId}/resubscribe', [\App\Http\Controllers\Api\V1\CampaignSubscriberController::class, 'resubscribe']);
+
 	// Orders
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/orders', [OrderController::class, 'index']);
