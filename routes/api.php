@@ -8,7 +8,8 @@ use App\Http\Controllers\Api\AuthController;
 
 // ==================== Modular API Route Includes ====================abc
 require __DIR__.'/api/astrologer.php';
-// require __DIR__.'/api/skill.php';
+require __DIR__.'/api/skill.php';
+require __DIR__.'/api/language.php';
 require __DIR__.'/api/ecommerce.php';
 require __DIR__.'/api/lms.php';
 require __DIR__.'/api/other.php';
