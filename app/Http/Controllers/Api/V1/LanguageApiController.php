@@ -10,7 +10,8 @@ class LanguageApiController extends Controller
 {
     public function index(Request $request)
     {
-        $languages = Language::where('status', 1)
+        $languages = Language::where('is_active', true)
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
