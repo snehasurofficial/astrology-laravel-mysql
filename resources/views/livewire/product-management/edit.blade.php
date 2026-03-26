@@ -1010,18 +1010,21 @@
                         </button>
 
                         <div class="d-flex gap-2">
-                            <button type="button" wire:click="saveStep" class="btn btn-outline-primary">
+                            <button type="button" wire:click="saveStep" class="btn btn-outline-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
+                                <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>
                                 Save
                             </button>
 
                             @if ($currentStep < 6)
-                                <button type="button" wire:click="saveAndNext" class="btn btn-primary">
+                                <button type="button" wire:click="saveAndNext" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
+                                    <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>
                                     Save & Next
                                 </button>
                             @else
-                                <button type="button" wire:click="saveStep" class="btn btn-success">
+                                {{-- <button type="button" wire:click="saveStep" class="btn btn-success" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
+                                    <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>
                                     Save Changes
-                                </button>
+                                </button> --}}
                             @endif
                         </div>
 

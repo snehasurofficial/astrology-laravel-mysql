@@ -264,17 +264,32 @@ class ProductEdit extends Component
 
     public function updatedImages()
     {
+        // Validate each image as soon as it's uploaded
+        $rules = [
+            'images' => 'nullable|array|min:1',
+            'images.*' => [
+                'required',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+                'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
+            ],
+        ];
+        try {
+            $this->validate($rules);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Remove invalid images and show error
+            $this->addError('images', $e->validator->errors()->first('images.*'));
+            // Optionally, clear previews for invalid upload
+            $this->previews = [];
+            return;
+        }
+
         $mainIndex = $this->mainIndex;
         $this->previews = [];
         foreach ($this->images as $index => $file) {
-            $realPath = storage_path('app/public/livewire-tmp/' . $file->getFilename());
-            if (file_exists($realPath)) {
-                $mime = mime_content_type($realPath);
-                $base64 = base64_encode(file_get_contents($realPath));
-                $url = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($realPath));
-            } else {
-                $url = $file->temporaryUrl();
-            }
+            // Use Livewire's temporaryUrl for preview
+            $url = $file->temporaryUrl();
             $this->previews[] = [
                 'file' => $file,
                 'url'  => $url,
@@ -610,7 +625,7 @@ class ProductEdit extends Component
                     'image',
                     'mimes:jpg,jpeg,png,webp',
                     'max:2048',
-                    // 'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
+                     'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
                 ],
             ],
         };
