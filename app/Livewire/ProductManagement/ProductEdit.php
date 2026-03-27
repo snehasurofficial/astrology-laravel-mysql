@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Hash;
 use App\Traits\WithSweetAlert;
 use App\Traits\WithTinyMCE;
 use Livewire\WithFileUploads;
+use Intervention\Image\ImageManager;
+use Intervention\Image\Drivers\Gd\Driver;
+use Illuminate\Http\UploadedFile;
 use App\Models\Product;
 use App\Models\Category;
 use App\Models\Brand;
@@ -23,6 +26,10 @@ use Illuminate\Validation\ValidationException;
 
 class ProductEdit extends Component
 {
+    /**
+     * @var \Intervention\Image\ImageManager
+     */
+    protected $imageService;
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
 
     private $lastUpdated = null;
@@ -87,8 +94,11 @@ class ProductEdit extends Component
 
     public $main_id = 0;
 
+
+
     public function mount($id)
     {
+        $this->imageService = new ImageManager(new Driver());
         $this->productId = $id;
         $this->product = Product::findOrFail($id);
 
@@ -198,6 +208,7 @@ class ProductEdit extends Component
         }
     }
 
+
     public function updatedPrice()
     {
         $this->calculatePrice();
@@ -261,57 +272,129 @@ class ProductEdit extends Component
             $this->video_links[] = '';
         }
     }
-
-    public function updatedImages()
+public function updatedImages()
     {
-        // Validate each image as soon as it's uploaded
-        $rules = [
-            'images' => 'nullable|array|min:1',
-            'images.*' => [
-                'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:2048',
-                'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
-            ],
-        ];
-        try {
-            $this->validate($rules);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            // Remove invalid images and show error
-            $this->addError('images', $e->validator->errors()->first('images.*'));
-            // Optionally, clear previews for invalid upload
-            $this->previews = [];
-            return;
+        $this->validate([
+            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+        ]);
+
+        // Ensure imageService is always initialized
+        if (!$this->imageService) {
+            $this->imageService = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
         }
 
-        $mainIndex = $this->mainIndex;
         $this->previews = [];
+
         foreach ($this->images as $index => $file) {
-            // Use Livewire's temporaryUrl for preview
-            $url = $file->temporaryUrl();
+            try {
+                // Convert to webp using Intervention Image v3 (use read instead of make)
+                $image = $this->imageService->read($file->getRealPath())->toWebp(90);
+                $path = sys_get_temp_dir() . '/' . uniqid() . '.webp';
+                file_put_contents($path, $image);
+
+                $resizedFile = new UploadedFile(
+                    $path,
+                    $file->getClientOriginalName(),
+                    'image/webp',
+                    null,
+                    true
+                );
+
+            } catch (\Exception $e) {
+                $this->addError("images.$index", 'Image processing failed');
+                continue;
+            }
+
             $this->previews[] = [
-                'file' => $file,
-                'url'  => $url,
-                'is_main' => ($index === $mainIndex) ? 1 : 0,
+                'file' => $resizedFile,
+                'url' => $file->temporaryUrl(),
+                'is_main' => ($index === $this->mainIndex) ? 1 : 0,
             ];
         }
-        // Enforce only one main image
-        $mainCount = 0;
-        foreach ($this->previews as $key => $preview) {
-            if ($preview['is_main'] == 1) {
-                $mainCount++;
-                if ($mainCount > 1) {
-                    $this->previews[$key]['is_main'] = 0;
-                }
-            }
-        }
-        // If no main image, set first as main
-        if ($mainCount == 0 && count($this->previews)) {
+
+        if (!collect($this->previews)->where('is_main', 1)->count() && count($this->previews)) {
             $this->previews[0]['is_main'] = 1;
             $this->mainIndex = 0;
         }
     }
+    // public function updatedImages()
+    // {
+    //     // Validate each image as soon as it's uploaded
+    //     $rules = [
+    //         'images' => 'nullable|array|min:1',
+    //         'images.*' => [
+    //             'required',
+    //             'image',
+    //             'mimes:jpg,jpeg,png,webp',
+    //             'max:5120',
+    //             // No strict dimensions validation
+    //         ],
+    //     ];
+    //     try {
+    //         $this->validate($rules);
+    //     } catch (\Illuminate\Validation\ValidationException $e) {
+    //         // Show all errors for each image
+    //         $errors = $e->validator->errors()->getMessages();
+    //         foreach ($errors as $key => $messages) {
+    //             foreach ($messages as $message) {
+    //                 $this->addError($key, $message);
+    //             }
+    //         }
+    //         // Optionally, clear previews for invalid upload
+    //         $this->previews = [];
+    //         return;
+    //     }
+
+    //     $mainIndex = $this->mainIndex;
+    //     $this->previews = [];
+    //     foreach ($this->images as $index => $file) {
+    //         // Resize image to 960x600 using Intervention Image
+    //         $resizedPath = null;
+    //         try {
+    //             $image = Image::make($file->getRealPath())
+    //                 ->resize(960, 600, function ($constraint) {
+    //                     $constraint->upsize();
+    //                 })
+    //                 ->encode($file->getClientOriginalExtension());
+    //             $tmpName = uniqid('resized_', true) . '.' . $file->getClientOriginalExtension();
+    //             $resizedPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $tmpName;
+    //             file_put_contents($resizedPath, $image);
+    //             // Create a new UploadedFile instance for the resized image
+    //             $resizedFile = new UploadedFile(
+    //                 $resizedPath,
+    //                 $file->getClientOriginalName(),
+    //                 $file->getMimeType(),
+    //                 null,
+    //                 true
+    //             );
+    //         } catch (\Exception $e) {
+    //             $this->addError('images.' . $index, 'Failed to resize image: ' . $e->getMessage());
+    //             continue;
+    //         }
+    //         // Use Livewire's temporaryUrl for preview (original file, since temp file is not managed by Livewire)
+    //         $url = $file->temporaryUrl();
+    //         $this->previews[] = [
+    //             'file' => $resizedFile ?? $file,
+    //             'url'  => $url,
+    //             'is_main' => ($index === $mainIndex) ? 1 : 0,
+    //         ];
+    //     }
+    //     // Enforce only one main image
+    //     $mainCount = 0;
+    //     foreach ($this->previews as $key => $preview) {
+    //         if ($preview['is_main'] == 1) {
+    //             $mainCount++;
+    //             if ($mainCount > 1) {
+    //                 $this->previews[$key]['is_main'] = 0;
+    //             }
+    //         }
+    //     }
+    //     // If no main image, set first as main
+    //     if ($mainCount == 0 && count($this->previews)) {
+    //         $this->previews[0]['is_main'] = 1;
+    //         $this->mainIndex = 0;
+    //     }
+    // }
 
     public function setMain($index)
     {
@@ -624,8 +707,7 @@ class ProductEdit extends Component
                     'required',
                     'image',
                     'mimes:jpg,jpeg,png,webp',
-                    'max:2048',
-                     'dimensions:min_width=960,min_height=600,max_width=960,max_height=600',
+                    'max:5120',
                 ],
             ],
         };
