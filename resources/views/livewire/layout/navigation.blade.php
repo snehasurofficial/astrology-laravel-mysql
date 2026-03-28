@@ -4,8 +4,8 @@
         {{-- LOGO --}}
         <div class="m-header">
             <a href="{{ route('dashboard') }}" class="b-brand">
-                <img src="assets/images/logo-full.png" class="logo logo-lg" />
-                <img src="assets/images/logo-abbr.png" class="logo logo-sm" />
+                <img src="{{ asset('assets/images/logo-full.png') }}" class="logo logo-lg" style="width: 245px;" />
+                <img src="{{ asset('assets/images/logo-abbr.png') }}" class="logo logo-sm" />
             </a>
         </div>
 
