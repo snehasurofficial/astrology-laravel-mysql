@@ -876,123 +876,8 @@
                             @if ($currentStep == 6)
                                 <div class="tab-pane fade show active">
                                     <div class="card-body">
-                                        <div class="mb-3">
-                                            <label class="form-label fw-semibold">Upload Images
-                                                <small class="text-muted d-block fw-normal">
-                                                    JPG / PNG / WEBP · Max 5 MB · 960 × 600 px · Aspect ratio 8:5
-                                                </small>
-                                            </label>
-                                            <div
-                                                x-data="{
-                                                    isDragging: false,
-                                                    handleDrop(e) {
-                                                        this.isDragging = false;
-                                                        let files = e.dataTransfer.files;
-                                                        $refs.input.files = files;
-                                                        $refs.input.dispatchEvent(new Event('change', { bubbles: true }));
-                                                    }
-                                                }"
-                                                x-on:dragover.prevent="isDragging = true"
-                                                x-on:dragleave.prevent="isDragging = false"
-                                                x-on:drop.prevent="handleDrop($event)"
-                                                class="border rounded p-4 text-center bg-light position-relative"
-                                                :class="{ 'border-primary': isDragging, 'bg-white': isDragging }"
-                                                style="cursor:pointer; min-height: 120px;"
-                                            >
-                                                <input type="file" wire:model="images" x-ref="input" class="d-none" multiple>
-                                                <div class="d-flex flex-column align-items-center justify-content-center h-100">
-                                                    <i class="fa fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
-                                                    <span class="fw-semibold">Drag & Drop images here</span>
-                                                    <span class="text-muted small">or click to browse</span>
-                                                </div>
-                                                <div x-on:click="$refs.input.click()" style="position:absolute;top:0;left:0;width:100%;height:100%;cursor:pointer;"></div>
-                                            </div>
-
-                                            @error('images') <small class="text-danger">{{ $message }}</small> @enderror
-                                            @error('images.*') <small class="text-danger">{{ $message }}</small> @enderror
-                                            @error('previews.*') <small class="text-danger">{{ $message }}</small> @enderror
-
-                                            <div wire:loading wire:target="images" class="mt-2 text-primary">
-                                                <div class="spinner-border spinner-border-sm" role="status"></div>
-                                                Uploading images...
-                                            </div>
-                                        </div>
-
-                                        @if(count($existingImages))
-                                            <h6 class="mb-2">Existing Images</h6>
-
-                                            <div class="row g-3 mb-4">
-                                                @foreach($existingImages as $index => $img)
-                                                    <div class="col-md-3">
-                                                        <div class="border rounded p-2 position-relative">
-
-                                                            <img src="{{ $img['url'] }}"
-                                                                class="img-fluid rounded mb-2"
-                                                                style="height:150px; object-fit:cover; width:100%;">
-
-                                                            @if($img['is_main'] || $main_id == $img['id'])
-                                                                <span class="badge bg-success position-absolute top-0 start-0 m-2">
-                                                                    Main
-                                                                </span>
-                                                            @endif
-
-                                                            <div class="d-flex justify-content-between mt-2">
-                                                                <button type="button"
-                                                                        wire:click="setMainExisting({{ $img['id'] }})"
-                                                                        class="btn btn-sm btn-outline-primary">
-                                                                    Make Main
-                                                                </button>
-
-                                                                <button type="button"
-                                                                        wire:click="removeExistingImage({{ $img['id'] }})"
-                                                                        class="btn btn-sm btn-outline-danger">
-                                                                    Delete
-                                                                </button>
-                                                            </div>
-
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        @endif
-
-                                        @if(count($previews))
-                                            <div class="row g-3 mt-3">
-                                                @foreach($previews as $index => $preview)
-                                                    <div class="col-md-3">
-                                                        <div class="border rounded p-2 position-relative">
-
-                                                            @if($preview['file'] instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile)
-                                                            <img src="{{ $preview['url'] }}"
-                                                                class="img-fluid rounded mb-2"
-                                                                style="height:150px; object-fit:cover; width:100%;">
-                                                            @endif
-
-                                                            @if($preview['is_main'])
-                                                                <span class="badge bg-success position-absolute top-0 start-0 m-2">
-                                                                    Main
-                                                                </span>
-                                                            @endif
-
-                                                            <div class="d-flex justify-content-between mt-2">
-
-                                                                <button type="button"
-                                                                        wire:click="setMain({{ $index }})"
-                                                                        class="btn btn-sm btn-outline-primary">
-                                                                    Make Main
-                                                                </button>
-
-                                                                <button type="button"
-                                                                        wire:click="removeImage({{ $index }})"
-                                                                        class="btn btn-sm btn-outline-danger">
-                                                                    Delete
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                @endforeach
-                                            </div>
-                                        @endif
+                                        {{-- <livewire:product-management.product-image-upload /> --}}
+                                        <livewire:product-management.product-image-upload :product-id="$productId" :key="'img-upload-'.$productId" />
                                     </div>
                                 </div>
                             @endif
@@ -1010,16 +895,16 @@
                         </button>
 
                         <div class="d-flex gap-2">
-                            <button type="button" wire:click="saveStep" class="btn btn-outline-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
+                            {{-- <button type="button" wire:click="saveStep" class="btn btn-outline-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
                                 <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>
                                 Save
-                            </button>
+                            </button> --}}
 
                             @if ($currentStep < 6)
-                                <button type="button" wire:click="saveAndNext" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
+                                {{-- <button type="button" wire:click="saveAndNext" class="btn btn-primary" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
                                     <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>
                                     Save & Next
-                                </button>
+                                </button> --}}
                             @else
                                 {{-- <button type="button" wire:click="saveStep" class="btn btn-success" wire:loading.attr="disabled" wire:target="saveStep,saveAndNext">
                                     <span wire:loading wire:target="saveStep,saveAndNext" class="spinner-border spinner-border-sm me-1"></span>

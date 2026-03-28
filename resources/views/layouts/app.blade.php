@@ -8,60 +8,90 @@
 
     <title>{{ config('app.name', 'Task Leader') }}</title>
 
-    <link rel="shortcut icon" type="image/x-icon" href="assets/images/favicon.ico" />
-    <!--! END: Favicon-->
-    <!--! BEGIN: Bootstrap CSS-->
-    <link rel="stylesheet" type="text/css" href="assets/css/bootstrap.min.css" />
-    <!--! END: Bootstrap CSS-->
-    <!--! BEGIN: Vendors CSS-->
-    <link rel="stylesheet" type="text/css" href="assets/vendors/css/vendors.min.css" />
-    <link rel="stylesheet" type="text/css" href="assets/vendors/css/daterangepicker.min.css" />
-    <!--! END: Vendors CSS-->
-    <!--! BEGIN: Custom CSS-->
-    <link rel="stylesheet" type="text/css" href="assets/css/theme.min.css" />
-    <!--! END: Custom CSS-->
-    <!--! HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries !-->
-    <!--! WARNING: Respond.js doesn"t work if you view the page via file: !-->
-    <!--[if lt IE 9]>
-			<script src="https:oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
-			<script src="https:oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-		<![endif]-->
-    <!-- Scripts -->
+    <!-- Favicon -->
+    <link rel="shortcut icon" href="{{ asset('assets/images/favicon.ico') }}" />
+
+    <!-- ================= CSS ================= -->
+
+    <!-- Cropper CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/cropperjs@1.5.13/dist/cropper.min.css">
+
+    <!-- Bootstrap -->
+    <link rel="stylesheet" href="{{ asset('assets/css/bootstrap.min.css') }}">
+
+    <!-- Vendors -->
+    <link rel="stylesheet" href="{{ asset('assets/vendors/css/vendors.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/vendors/css/daterangepicker.min.css') }}">
+
+    <!-- Theme -->
+    <link rel="stylesheet" href="{{ asset('assets/css/theme.min.css') }}">
+
+    <!-- ================= Laravel / Livewire ================= -->
+
     @vite(['resources/js/app.js', 'resources/js/livewire-modals.v3.js'])
     @livewireStyles
+
+    <!-- ================= JS (ORDER IS CRITICAL) ================= -->
+
+    <!-- ✅ 1. Cropper FIRST -->
+    <script src="https://unpkg.com/cropperjs@1.5.13/dist/cropper.min.js"></script>
+
+    <!-- ✅ 2. Alpine (ONLY ONCE) -->
+
 </head>
 
 <body>
 
+    <!-- Navigation -->
     <livewire:layout.navigation />
+
+    <!-- Header -->
     <livewire:layout.header />
+
+    <!-- Main Content -->
     <main class="nxl-container">
         {{ $slot }}
-        <livewire:layout.footer />
     </main>
 
- <livewire:layout.themeCustomizer />
+    <!-- Footer -->
+    <livewire:layout.footer />
 
+    <!-- Theme Customizer -->
+    <livewire:layout.themeCustomizer />
+
+    <!-- ================= JS ================= -->
+
+    <!-- Vendors -->
     <script src="{{ asset('assets/vendors/js/vendors.min.js') }}"></script>
-    <!-- vendors.min.js {always must need to be top} -->
     <script src="{{ asset('assets/vendors/js/daterangepicker.min.js') }}"></script>
     <script src="{{ asset('assets/vendors/js/apexcharts.min.js') }}"></script>
     <script src="{{ asset('assets/vendors/js/circle-progress.min.js') }}"></script>
-    <!--! END: Vendors JS !-->
-    <!--! BEGIN: Apps Init  !-->
+
+    <!-- App Init -->
     <script src="{{ asset('assets/js/common-init.min.js') }}"></script>
     <script src="{{ asset('assets/js/dashboard-init.min.js') }}"></script>
-    <!--! END: Apps Init !-->
-    <!--! BEGIN: Theme Customizer  !-->
     <script src="{{ asset('assets/js/theme-customizer-init.min.js') }}"></script>
-    <!--! END: Theme Customizer !-->
 
-
+    <!-- Livewire Sortable -->
     <script src="https://cdn.jsdelivr.net/gh/livewire/sortable@v1.x.x/dist/livewire-sortable.js"></script>
 
+    <!-- ================= Livewire ================= -->
+
     @livewireScripts
+
+    <!-- Custom Page Scripts -->
     @stack('scripts')
 
+    <!-- ================= DEBUG (REMOVE LATER) ================= -->
+    <script>
+        console.log('Cropper loaded:', typeof Cropper); // should be "function"
+        console.log('Cropper11:', window.Cropper);
+    </script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        window.Cropper = window.Cropper || Cropper;
+    });
+</script>
 </body>
 
 </html>

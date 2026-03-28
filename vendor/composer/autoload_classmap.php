@@ -28,7 +28,6 @@ return array(
     'App\\Http\\Controllers\\Api\\V1\\RazorpayBookingController' => $baseDir . '/app/Http/Controllers/Api/V1/RazorpayBookingController.php',
     'App\\Http\\Controllers\\Api\\V1\\RazorpayWebhookController' => $baseDir . '/app/Http/Controllers/Api/V1/RazorpayWebhookController.php',
     'App\\Http\\Controllers\\Api\\V1\\SkillApiController' => $baseDir . '/app/Http/Controllers/Api/V1/SkillApiController.php',
-    'App\\Http\\Controllers\\Api\\V1\\UserProfileController' => $baseDir . '/app/Http/Controllers/Api/V1/UserProfileController.php',
     'App\\Http\\Controllers\\Api\\V1\\WalletController' => $baseDir . '/app/Http/Controllers/Api/V1/WalletController.php',
     'App\\Http\\Controllers\\Auth\\VerifyEmailController' => $baseDir . '/app/Http/Controllers/Auth/VerifyEmailController.php',
     'App\\Http\\Controllers\\Controller' => $baseDir . '/app/Http/Controllers/Controller.php',

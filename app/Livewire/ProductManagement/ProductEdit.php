@@ -2,27 +2,26 @@
 
 namespace App\Livewire\ProductManagement;
 
-use Livewire\Component;
-use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
-use Illuminate\Support\Facades\Hash;
-use App\Traits\WithSweetAlert;
-use App\Traits\WithTinyMCE;
-use Livewire\WithFileUploads;
-use Intervention\Image\ImageManager;
-use Intervention\Image\Drivers\Gd\Driver;
-use Illuminate\Http\UploadedFile;
-use App\Models\Product;
-use App\Models\Category;
 use App\Models\Brand;
-use App\Models\Country;
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductSpecification;
-use App\Models\ProductVideo;
 use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use App\Models\ProductVideo;
 use App\Models\RattiCarat;
-use Illuminate\Validation\ValidationException;
+use App\Traits\WithSweetAlert;
+use App\Traits\WithTinyMCE;
+use Illuminate\Http\UploadedFile;
+use Intervention\Image\Drivers\Gd\Driver;
+use Intervention\Image\ImageManager;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+
+
 
 class ProductEdit extends Component
 {
@@ -30,75 +29,111 @@ class ProductEdit extends Component
      * @var \Intervention\Image\ImageManager
      */
     protected $imageService;
-    use WithSweetAlert, WithTinyMCE, WithFileUploads;
+
+    use WithFileUploads, WithSweetAlert, WithTinyMCE;
 
     private $lastUpdated = null;
+
     public $currentStep = 1;
+
     public $totalSteps = 6;
 
     public $productId;
+
     public $product;
+
     public $product_grade_id;
+
     public $product_grades = [];
+
     public $name;
+
     public $slug;
+
     public $brand_id;
+
     public $product_type = 'simple';
-    public $sort_description  = '';
+
+    public $sort_description = '';
+
     public $long_description = '';
 
     public $price = 0;
+
     public $discount_rate = 0;
+
     public $gst_rate = 0;
 
     public $discount_price = 0;
+
     public $gst_amount = 0;
+
     public $cgst = 0;
+
     public $sgst = 0;
+
     public $total_price = 0;
 
     public $stock = 0;
+
     public $sku;
+
     public $barcode;
+
     public $weight;
+
     public $dimensions;
+
     public $is_home = '0';
+
     public $is_special = '0';
+
     public $is_featured = '0';
+
     public $is_active = '0';
+
     public $is_visible = '1';
+
     public $selected_category = [];
 
     public $available_variables = [];
+
     public $video_links = [];
 
     public $images = [];       // uploaded files
+
     public $previews = [];     // preview data
+
     public $mainIndex = null;
+
     public $existingImages = [];
 
     // Variation
     public $variations = [];
+
     public $showVariationInput = false;
+
     public $newVariationName = '';
+
     public $optionImage = null;
 
     public $categorys = [];
+
     public $brands = [];
 
     public $deletedVariations = [];
+
     public $deletedOptions = [];
 
     public $ratti;
+
     public $carat;
 
     public $main_id = 0;
 
-
-
     public function mount($id)
     {
-        $this->imageService = new ImageManager(new Driver());
+        $this->imageService = new ImageManager(new Driver);
         $this->productId = $id;
         $this->product = Product::findOrFail($id);
 
@@ -139,7 +174,7 @@ class ProductEdit extends Component
                     }]);
             }])
             ->get();
-        $this->brands = Brand::where('is_visible',1)->get();
+        $this->brands = Brand::where('is_visible', 1)->get();
 
         $this->selected_category = $this->product->categories()->pluck('categories.id')->toArray();
 
@@ -155,7 +190,7 @@ class ProductEdit extends Component
 
         if (empty($this->available_variables)) {
             $this->available_variables = [
-                ['title' => '', 'description' => '']
+                ['title' => '', 'description' => ''],
             ];
         }
 
@@ -163,7 +198,6 @@ class ProductEdit extends Component
         if (empty($this->video_links)) {
             $this->video_links = [''];
         }
-
 
         $this->existingImages = $this->product
             ->getMedia('product_image')
@@ -174,7 +208,7 @@ class ProductEdit extends Component
                     'is_main' => (bool) $media->getCustomProperty('is_main'),
                 ];
             })
-        ->toArray();
+            ->toArray();
 
         $this->variations = [];
 
@@ -208,7 +242,6 @@ class ProductEdit extends Component
         }
     }
 
-
     public function updatedPrice()
     {
         $this->calculatePrice();
@@ -241,14 +274,14 @@ class ProductEdit extends Component
 
         // Total
         $this->total_price = round($priceAfterDiscount + $this->gst_amount, 2);
-        //dd($this->gst_amount);
+        // dd($this->gst_amount);
     }
 
     public function addVariable()
     {
         $this->available_variables[] = [
             'title' => '',
-            'description' => ''
+            'description' => '',
         ];
     }
 
@@ -272,51 +305,134 @@ class ProductEdit extends Component
             $this->video_links[] = '';
         }
     }
-public function updatedImages()
-    {
-        $this->validate([
-            'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
-        ]);
 
-        // Ensure imageService is always initialized
-        if (!$this->imageService) {
-            $this->imageService = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
-        }
 
-        $this->previews = [];
+// public function updatedImages()
+// {
+//     $this->validate([
+//         'images.*' => 'image|max:5120',
+//     ]);
 
-        foreach ($this->images as $index => $file) {
-            try {
-                // Convert to webp using Intervention Image v3 (use read instead of make)
-                $image = $this->imageService->read($file->getRealPath())->toWebp(90);
-                $path = sys_get_temp_dir() . '/' . uniqid() . '.webp';
-                file_put_contents($path, $image);
+//     $this->previews = [];
 
-                $resizedFile = new UploadedFile(
-                    $path,
-                    $file->getClientOriginalName(),
-                    'image/webp',
-                    null,
-                    true
-                );
+//     foreach ($this->images as $index => $file) {
+//         try {
+//             $image = $this->imageService
+//                 ->read($file->getRealPath())
 
-            } catch (\Exception $e) {
-                $this->addError("images.$index", 'Image processing failed');
-                continue;
-            }
+//                 // ✅ Resize
+//                 ->resize(800, 800)
 
-            $this->previews[] = [
-                'file' => $resizedFile,
-                'url' => $file->temporaryUrl(),
-                'is_main' => ($index === $this->mainIndex) ? 1 : 0,
-            ];
-        }
+//                 // ✅ Convert + Compress
+//                 ->toWebp(80);
 
-        if (!collect($this->previews)->where('is_main', 1)->count() && count($this->previews)) {
-            $this->previews[0]['is_main'] = 1;
-            $this->mainIndex = 0;
-        }
-    }
+//             // ✅ Base64 preview
+//             $base64 = 'data:image/webp;base64,' . base64_encode($image);
+
+//         } catch (\Exception $e) {
+//             $this->addError("images.$index", 'Image processing failed');
+//             continue;
+//         }
+
+//         $this->previews[] = [
+//             'file' => $file,
+//             'processed' => $image, // store processed version
+//             'url' => $base64,
+//             'is_main' => ($index === $this->mainIndex) ? 1 : 0,
+//         ];
+//     }
+
+//     if (!collect($this->previews)->where('is_main', 1)->count() && count($this->previews)) {
+//         $this->previews[0]['is_main'] = 1;
+//         $this->mainIndex = 0;
+//     }
+// }
+    // public function updatedImages()
+    // {
+    //     $this->validate([
+    //         'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+    //     ]);
+
+    //     if (! $this->imageService) {
+    //         $this->imageService = new \Intervention\Image\ImageManager(
+    //             new \Intervention\Image\Drivers\Gd\Driver
+    //         );
+    //     }
+
+    //     $this->previews = [];
+
+    //     foreach ($this->images as $index => $file) {
+    //         try {
+    //             $image = $this->imageService
+    //                 ->read($file->getRealPath())
+    //                 ->toWebp(90);
+
+    //             // ✅ Convert to base64 for preview
+    //             $base64 = 'data:image/webp;base64,'.base64_encode($image);
+
+    //         } catch (\Exception $e) {
+    //             $this->addError("images.$index", 'Image processing failed');
+
+    //             continue;
+    //         }
+
+    //         $this->previews[] = [
+    //             'file' => $file, // keep original
+    //             'url' => $base64, // ✅ preview works always
+    //             'is_main' => ($index === $this->mainIndex) ? 1 : 0,
+    //         ];
+    //     }
+
+    //     if (! collect($this->previews)->where('is_main', 1)->count() && count($this->previews)) {
+    //         $this->previews[0]['is_main'] = 1;
+    //         $this->mainIndex = 0;
+    //     }
+    // }
+    // public function updatedImages()
+    //     {
+    //         $this->validate([
+    //             'images.*' => 'image|mimes:jpg,jpeg,png,webp|max:5120',
+    //         ]);
+
+    //         // Ensure imageService is always initialized
+    //         if (!$this->imageService) {
+    //             $this->imageService = new \Intervention\Image\ImageManager(new \Intervention\Image\Drivers\Gd\Driver());
+    //         }
+
+    //         $this->previews = [];
+
+    //         foreach ($this->images as $index => $file) {
+    //             try {
+    //                 // Convert to webp using Intervention Image v3 (use read instead of make)
+    //                 $image = $this->imageService->read($file->getRealPath())->toWebp(90);
+    //                 $path = sys_get_temp_dir() . '/' . uniqid() . '.webp';
+    //                 file_put_contents($path, $image);
+
+    //                 $resizedFile = new UploadedFile(
+    //                     $path,
+    //                     $file->getClientOriginalName(),
+    //                     'image/webp',
+    //                     null,
+    //                     true
+    //                 );
+
+    //             } catch (\Exception $e) {
+    //                 $this->addError("images.$index", 'Image processing failed');
+    //                 continue;
+    //             }
+
+    //             $this->previews[] = [
+    //                 'file' => $resizedFile,
+    //                 'url' => $file->temporaryUrl(),
+    //                 'is_main' => ($index === $this->mainIndex) ? 1 : 0,
+    //             ];
+    //         }
+
+    //         if (!collect($this->previews)->where('is_main', 1)->count() && count($this->previews)) {
+    //             $this->previews[0]['is_main'] = 1;
+    //             $this->mainIndex = 0;
+    //         }
+    //     }
     // public function updatedImages()
     // {
     //     // Validate each image as soon as it's uploaded
@@ -514,7 +630,7 @@ public function updatedImages()
 
     public function removeVariation($index)
     {
-        if (!empty($this->variations[$index]['id'])) {
+        if (! empty($this->variations[$index]['id'])) {
             $this->deletedVariations[] = $this->variations[$index]['id'];
         }
 
@@ -524,7 +640,7 @@ public function updatedImages()
 
     public function removeOption($vIndex, $oIndex)
     {
-        if (!empty($this->variations[$vIndex]['options'][$oIndex]['id'])) {
+        if (! empty($this->variations[$vIndex]['options'][$oIndex]['id'])) {
             $this->deletedOptions[] =
                 $this->variations[$vIndex]['options'][$oIndex]['id'];
         }
@@ -536,10 +652,11 @@ public function updatedImages()
 
     public function updatedRatti($value)
     {
-        if (!$value || $value <= 0) {
+        if (! $value || $value <= 0) {
             $this->carat = 0;
             $this->price = 0;
             $this->calculatePrice();
+
             return;
         }
         // Only use the helper for price, and use the same conversion logic as updatedCarat
@@ -547,11 +664,13 @@ public function updatedImages()
         $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
         // For carat conversion, use the first valid RattiCarat conversion rate
         $rate = null;
-        if (!empty($this->selected_category)) {
+        if (! empty($this->selected_category)) {
             foreach ($this->selected_category as $catId) {
                 if ($catId) {
                     $rate = RattiCarat::where('category_id', $catId)->first();
-                    if ($rate && $rate->carat) break;
+                    if ($rate && $rate->carat) {
+                        break;
+                    }
                 }
             }
         }
@@ -561,10 +680,11 @@ public function updatedImages()
 
     public function updatedCarat($value)
     {
-        if (!$value || $value <= 0) {
+        if (! $value || $value <= 0) {
             $this->ratti = 0;
             $this->price = 0;
             $this->calculatePrice();
+
             return;
         }
         // Only use the helper for price, and use the same conversion logic as before
@@ -572,11 +692,13 @@ public function updatedImages()
         $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
         // For ratti conversion, use the first valid RattiCarat conversion rate
         $rate = null;
-        if (!empty($this->selected_category)) {
+        if (! empty($this->selected_category)) {
             foreach ($this->selected_category as $catId) {
                 if ($catId) {
                     $rate = RattiCarat::where('category_id', $catId)->first();
-                    if ($rate && $rate->carat) break;
+                    if ($rate && $rate->carat) {
+                        break;
+                    }
                 }
             }
         }
@@ -587,7 +709,6 @@ public function updatedImages()
     /**
      * Category tree selection helpers (same behaviour as create page)
      */
-
     public function toggleCategory(int $categoryId): void
     {
         $category = Category::find($categoryId);
@@ -679,26 +800,26 @@ public function updatedImages()
                 'is_visible' => 'required',
             ],
             2 => [
-                'price'     => 'nullable',
+                'price' => 'nullable',
                 'discount_rate' => 'nullable',
-                'gst_rate'   => 'nullable',
-                'total_price'   => 'nullable',
+                'gst_rate' => 'nullable',
+                'total_price' => 'nullable',
             ],
             3 => [
                 'available_variables' => 'nullable|array',
                 'available_variables.*.title' => 'nullable|string|max:100',
                 'available_variables.*.description' => 'nullable|string|max:255',
-                'available_variables.*' => function($attribute, $value, $fail) {
+                'available_variables.*' => function ($attribute, $value, $fail) {
                     if (empty(trim($value['title'] ?? '')) && empty(trim($value['description'] ?? ''))) {
                         $fail('Each variable must have at least a title or description.');
                     }
                 },
             ],
             4 => [
-                'video_links.*' => 'nullable|string|max:100'
+                'video_links.*' => 'nullable|string|max:100',
             ],
             5 => [
-                'sku' => 'required|unique:products,sku,' . $this->product->id,
+                'sku' => 'required|unique:products,sku,'.$this->product->id,
                 'stock' => 'required',
             ],
             6 => [
@@ -732,12 +853,12 @@ public function updatedImages()
         try {
             $this->persist();
             // Delete removed options
-            if (!empty($this->deletedOptions)) {
+            if (! empty($this->deletedOptions)) {
                 ProductVariationOption::whereIn('id', $this->deletedOptions)->delete();
             }
 
             // Delete removed variations
-            if (!empty($this->deletedVariations)) {
+            if (! empty($this->deletedVariations)) {
                 ProductVariation::whereIn('id', $this->deletedVariations)->delete();
             }
             $this->toast('Success', 'Changes saved successfully.', 'success');
@@ -766,7 +887,7 @@ public function updatedImages()
 
     private function persist()
     {
-        if($this->product_type == 'attribute'){
+        if ($this->product_type == 'attribute') {
             $this->price = 0;
             $this->discount_rate = 0;
             $this->gst_rate = 0;
@@ -786,7 +907,7 @@ public function updatedImages()
         $this->product->sort_description = $this->sort_description;
         $this->product->long_description = $this->long_description;
         $this->product->price = $this->price;
-        $this->product->product_price =$this->price;
+        $this->product->product_price = $this->price;
         $this->product->discount_rate = $this->discount_rate;
         $this->product->discount_price = $this->discount_price;
         $this->product->gst_rate = $this->gst_rate;
@@ -797,13 +918,13 @@ public function updatedImages()
         $this->product->is_featured = $this->is_featured;
         $this->product->is_visible = $this->is_visible;
         $this->product->sku = $this->sku;
-        $this->product->stock	= $this->stock ?? 0;
+        $this->product->stock = $this->stock ?? 0;
         $this->product->update();
 
         ProductCategory::where('product_id', $this->product->id)->delete();
-        if($this->selected_category){
-            foreach($this->selected_category as $value){
-                $proCate = new ProductCategory();
+        if ($this->selected_category) {
+            foreach ($this->selected_category as $value) {
+                $proCate = new ProductCategory;
                 $proCate->product_id = $this->product->id;
                 $proCate->category_id = $value;
                 $proCate->save();
@@ -811,10 +932,10 @@ public function updatedImages()
         }
 
         ProductSpecification::where('product_id', $this->product->id)->delete();
-        if($this->available_variables){
+        if ($this->available_variables) {
 
-            foreach($this->available_variables as $value){
-                $spec = new ProductSpecification();
+            foreach ($this->available_variables as $value) {
+                $spec = new ProductSpecification;
                 $spec->product_id = $this->product->id;
                 $spec->title = $value['title'];
                 $spec->description = $value['description'];
@@ -830,7 +951,7 @@ public function updatedImages()
             ProductVideo::create([
                 'product_id' => $this->product->id,
                 'video_link' => $link,
-                'is_visible' => 1
+                'is_visible' => 1,
             ]);
         }
 
@@ -840,20 +961,19 @@ public function updatedImages()
                 $this->product->addMedia($img['file']->getRealPath())
                     ->usingFileName($img['file']->getClientOriginalName())
                     ->withCustomProperties([
-                        'is_main' => $img['is_main'] == 1
+                        'is_main' => $img['is_main'] == 1,
                     ])
                     ->toMediaCollection('product_image');
             }
         }
 
-        if($this->product_type == 'attribute')
-        {
-            if($this->variations){
+        if ($this->product_type == 'attribute') {
+            if ($this->variations) {
                 foreach ($this->variations as $value) {
 
                     $variation = isset($value['id'])
                         ? ProductVariation::find($value['id'])
-                        : new ProductVariation();
+                        : new ProductVariation;
 
                     $variation->product_id = $this->product->id;
                     $variation->name = $value['name'];
@@ -863,7 +983,7 @@ public function updatedImages()
 
                         $op = isset($option['id'])
                             ? ProductVariationOption::find($option['id'])
-                            : new ProductVariationOption();
+                            : new ProductVariationOption;
 
                         $op->variation_id = $variation->id;
                         $op->variation_type = $option['type'];
@@ -891,7 +1011,7 @@ public function updatedImages()
         }
 
         $this->reset(['images', 'previews']);
-        if($this->currentStep == 6){
+        if ($this->currentStep == 6) {
             $this->dispatch('redirect-after-delay');
         }
     }

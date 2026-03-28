@@ -4,33 +4,36 @@ namespace App\Services;
 
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
-use Illuminate\Filesystem\Filesystem;
+
 class ImageService
 {
-    protected $manager;
+    protected ImageManager $manager;
 
     public function __construct()
     {
         $this->manager = new ImageManager(new Driver());
     }
 
-    public function process($file)
+    /**
+     * Re-read from path each time to avoid mutated state between sizes.
+     */
+    public function process(string $realPath): array
     {
-        $image = $this->manager->read($file->getRealPath());
-
         return [
-            'thumb' => $this->resize($image, 300, 300),
-            'medium' => $this->resize($image, 600, 400),
-            'large' => $this->resize($image, 960, 600),
+            'thumb'  => $this->resize($realPath, 300, 300),
+            'medium' => $this->resize($realPath, 600, 600),
+            'large'  => $this->resize($realPath, 800, 800),
         ];
     }
 
-    private function resize($image, $width, $height)
+    /**
+     * Returns processed WebP bytes as a string.
+     */
+    public function resize(string $realPath, int $width, int $height, int $quality = 82): string
     {
-        $clone = clone $image;
-
-        return $clone
-            ->resize($width, $height)
-            ->toWebp(80);
+        return (string) $this->manager
+            ->read($realPath)
+            ->cover($width, $height)   // cover = crop to exact ratio, no stretching
+            ->toWebp($quality);
     }
 }
