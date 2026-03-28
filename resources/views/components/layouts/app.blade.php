@@ -34,10 +34,13 @@
     <!-- ================= JS (ORDER IS CRITICAL) ================= -->
 
     <!-- ✅ 1. Cropper FIRST -->
-    <script src="https://unpkg.com/cropperjs@1.5.13/dist/cropper.min.js"></script>
+    {{-- <script src="https://unpkg.com/cropperjs@1.5.13/dist/cropper.min.js"></script>
 
     <!-- ✅ 2. Alpine (ONLY ONCE) -->
-    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script> --}}
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
 
 </head>
 
@@ -89,9 +92,9 @@
         console.log('Cropper11:', window.Cropper);
     </script>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        window.Cropper = window.Cropper || Cropper;
-    });
+    // document.addEventListener('DOMContentLoaded', function () {
+    //     window.Cropper = window.Cropper || Cropper;
+    // });
 </script>
 </body>
 

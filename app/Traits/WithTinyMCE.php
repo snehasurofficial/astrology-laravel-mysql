@@ -136,8 +136,10 @@ window.initTinyMCE = initTinyMCE;
 window.reInitAllTinyMCE = reInitAllTinyMCE;
 
 // Livewire lifecycle hooks
+// Livewire lifecycle hooks
+
 document.addEventListener('livewire:navigated', reInitAllTinyMCE);
-document.addEventListener('livewire:init', reInitAllTinyMCE);
+document.addEventListener('livewire:initialized', reInitAllTinyMCE);
 
 </script>
 HTML;

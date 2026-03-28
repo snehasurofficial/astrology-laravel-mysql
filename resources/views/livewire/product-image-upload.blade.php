@@ -1,3 +1,7 @@
+@push('scripts')
+@include('livewire.product-image-upload-scripts')
+@endpush
+
 <div
     x-data="{
         dragging: false,
@@ -149,9 +153,9 @@
         x-show="cropModalOpen"
         x-transition.opacity
         x-cloak
-        style="display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.65); min-height:480px; padding:24px; border-radius:8px;"
+        style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.85); padding:0; margin:0; border-radius:0;"
     >
-        <div class="bg-white rounded shadow p-4" style="max-width:640px; width:100%;">
+        <div class="bg-white rounded shadow p-4" style="width:100%;">
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <h5 class="mb-0 fw-semibold">Crop image</h5>
                 <span class="text-muted small" x-text="`${queuePosition} of ${totalQueued}`"></span>
@@ -222,6 +226,3 @@
 
 </div>
 
-@push('scripts')
-@include('livewire.product-image-upload-scripts')
-@endpush
