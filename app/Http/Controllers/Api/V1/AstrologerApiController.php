@@ -194,14 +194,30 @@ class AstrologerApiController extends Controller
 
     public function store(Request $request)
     {
+        \Log::info('Astrologer registration: store() called', ['request' => $request->all(), 'files' => $request->allFiles()]);
         $rules = [
             // Step 1: Basic Information
             'first_name' => ['required', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
+            'display_name' => ['nullable', 'string', 'max:255'],
+            'short_intro' => ['nullable', 'string', 'max:255'],
+            'details_bio' => ['nullable', 'string'],
+            'address' => ['nullable', 'string', 'max:255'],
+            'state_id' => ['nullable', 'integer', 'exists:states,id'],
+            'city_id' => ['nullable', 'integer', 'exists:cities,id'],
+            'pin_code' => ['nullable', 'string', 'max:20'],
+            'consultation_mode' => ['nullable', 'string', 'max:255'],
+            'ac_holder_name' => ['nullable', 'string', 'max:255'],
+            'bank_name' => ['nullable', 'string', 'max:255'],
+            'ac_number' => ['nullable', 'string', 'max:50'],
+            'ifsc_code' => ['nullable', 'string', 'max:20'],
+            'branch_name' => ['nullable', 'string', 'max:255'],
+            'upi_id' => ['nullable', 'string', 'max:255'],
+            'applicant_name' => ['nullable', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'mobile_no' => ['required', 'digits:10'],
             'password' => ['required', 'min:8'],
-            'is_active' => ['boolean'],
+           // 'is_active' => ['boolean'],
 
             // Step 2: Professional Details
             'experience' => ['nullable', 'integer', 'min:0'],
@@ -218,13 +234,14 @@ class AstrologerApiController extends Controller
             'education.*.document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
 
             // Step 3: KYC Documents
-            'kyc_status' => ['required', 'in:pending,approved,rejected'],
-            'online_status' => ['required', 'in:offline,online'],
+           // 'kyc_status' => ['required', 'in:pending,approved,rejected'],
+            //'online_status' => ['required', 'in:offline,online'],
             'aadhar_number' => ['nullable', 'digits:12'],
             'pan_number' => ['nullable', 'string', 'max:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/'],
             'aadhar_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'photo' => ['nullable', 'image', 'max:5120'],
+            'signature' => ['nullable', 'image', 'max:2048'],
 
             // Step 4: Availability
             'availabilities' => ['nullable', 'array'],
@@ -234,11 +251,27 @@ class AstrologerApiController extends Controller
             'availabilities.*.slots.*.to' => ['required', 'date_format:H:i', 'after:availabilities.*.slots.*.from'],
         ];
 
-        $validated = $request->validate($rules);
+        try {
+            $validated = $request->validate($rules);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            \Log::error('Validation failed in AstrologerApiController@store', [
+                'errors' => $e->errors(),
+                'input' => $request->all(),
+                'files' => $request->allFiles(),
+            ]);
+            throw $e;
+        }
 
         DB::beginTransaction();
+        \Log::info('Astrologer registration: Transaction started', ['validated' => $validated]);
         try {
             // Create User
+            \Log::info('Astrologer registration: Creating user', [
+                'first_name' => $request->first_name,
+                'last_name' => $request->last_name,
+                'email' => $request->email,
+                'mobile_no' => $request->mobile_no,
+            ]);
             $user = User::create([
                 'user_code' => 'AST' . now()->timestamp,
                 'first_name' => $request->first_name,
@@ -253,6 +286,7 @@ class AstrologerApiController extends Controller
             try {
                 $user->assignRole('Astrologer');
             } catch (\Spatie\Permission\Exceptions\RoleDoesNotExist $e) {
+                \Log::warning('Astrologer role did not exist, creating new role.');
                 $role = \Spatie\Permission\Models\Role::create(['name' => 'Astrologer']);
                 $user->assignRole($role);
             }
@@ -261,6 +295,11 @@ class AstrologerApiController extends Controller
             $educationData = [];
             if ($request->has('education')) {
                 foreach ($request->input('education') as $i => $edu) {
+                    \Log::info('Astrologer registration: Education entry', [
+                        'index' => $i,
+                        'edu' => $edu,
+                        'has_document' => $request->hasFile("education.$i.document"),
+                    ]);
                     if (!empty($edu['degree']) || !empty($edu['institution'])) {
                         $educationData[] = [
                             'degree' => $edu['degree'] ?? null,
@@ -272,32 +311,64 @@ class AstrologerApiController extends Controller
             }
 
             // Create Astrologer
+            \Log::info('Astrologer registration: Creating astrologer', [
+                'user_id' => $user->id,
+                'first_name' => $request->first_name,
+                'education' => $educationData,
+            ]);
             $astrologer = Astrologer::create([
                 'user_id' => $user->id,
+                'first_name' => $request->first_name,
+                'last_name' => $request->last_name,
+                'display_name' => $request->display_name,
                 'name' => trim($request->first_name . ' ' . $request->last_name),
+                'short_intro' => $request->short_intro,
+                'details_bio' => $request->details_bio,
+                'address' => $request->address,
+                'state_id' => $request->state_id,
+                'city_id' => $request->city_id,
+                'pin_code' => $request->pin_code,
+                'consultation_mode' => $request->consultation_mode,
+                'ac_holder_name' => $request->ac_holder_name,
+                'bank_name' => $request->bank_name,
+                'ac_number' => $request->ac_number,
+                'ifsc_code' => $request->ifsc_code,
+                'branch_name' => $request->branch_name,
+                'upi_id' => $request->upi_id,
+                'applicant_name' => $request->applicant_name,
                 'experience' => $request->experience,
                 'duration' => $request->duration,
                 'rate' => $request->rate,
-                'kyc_status' => $request->kyc_status,
-                'online_status' => $request->online_status,
-                'is_active' => $request->is_active ?? true,
+                'kyc_status' => 'pending',
+                'online_status' => 'offline',
+                'is_active' => false,
                 'aadhar_number' => $request->aadhar_number,
                 'pan_number' => $request->pan_number,
                 'education' => $educationData,
             ]);
+            // Upload signature using Spatie Media Library
+            if ($request->hasFile('signature')) {
+                \Log::info('Astrologer registration: Uploading signature', ['file' => $request->file('signature')->getClientOriginalName()]);
+                $astrologer->addMedia($request->file('signature')->getRealPath())
+                    ->usingFileName($request->file('signature')->getClientOriginalName())
+                    ->toMediaCollection('signature');
+            }
 
             // Upload files using Spatie Media Library
             if ($request->hasFile('photo')) {
+                \Log::info('Astrologer registration: Uploading photo', ['file' => $request->file('photo')->getClientOriginalName()]);
                 $astrologer->addMedia($request->file('photo')->getRealPath())
                     ->usingFileName($request->file('photo')->getClientOriginalName())
                     ->toMediaCollection('photo');
             }
             if ($request->hasFile('aadhar_document')) {
+                \Log::info('Astrologer registration: Uploading aadhar_document', ['file' => $request->file('aadhar_document')->getClientOriginalName()]);
                 $astrologer->addMedia($request->file('aadhar_document')->getRealPath())
                     ->usingFileName($request->file('aadhar_document')->getClientOriginalName())
                     ->toMediaCollection('aadhar_document');
             }
             if ($request->hasFile('pan_document')) {
+                \Log::info('Astrologer registration: Uploading pan_document', ['file' => $request->file('pan_document')->getClientOriginalName()]);
                 $astrologer->addMedia($request->file('pan_document')->getRealPath())
                     ->usingFileName($request->file('pan_document')->getClientOriginalName())
                     ->toMediaCollection('pan_document');
@@ -306,26 +377,44 @@ class AstrologerApiController extends Controller
             if ($request->has('education')) {
                 foreach ($request->input('education') as $i => $edu) {
                     if ($request->hasFile("education.$i.document")) {
+                        \Log::info('Astrologer registration: Uploading education document', [
+                            'index' => $i,
+                            'file' => $request->file("education.$i.document")->getClientOriginalName(),
+                        ]);
                         $astrologer->addMedia($request->file("education.$i.document")->getRealPath())
                             ->usingFileName($request->file("education.$i.document")->getClientOriginalName())
                             ->toMediaCollection('education_documents');
+                    } else {
+                        \Log::info('Astrologer registration: No education document file found', [
+                            'index' => $i,
+                            'has_file' => $request->hasFile("education.$i.document"),
+                        ]);
                     }
                 }
             }
 
             // Attach Languages
             if ($request->has('languages')) {
-                $astrologer->languages()->attach($request->input('languages'));
+                $languages = collect($request->input('languages'))->flatten()->filter()->unique()->values()->all();
+                \Log::info('Astrologer registration: Attaching languages', ['languages' => $languages]);
+                $astrologer->languages()->attach($languages);
             }
             // Attach Skills
             if ($request->has('skills')) {
-                $astrologer->skills()->attach($request->input('skills'));
+                $skills = collect($request->input('skills'))->flatten()->filter()->unique()->values()->all();
+                \Log::info('Astrologer registration: Attaching skills', ['skills' => $skills]);
+                $astrologer->skills()->attach($skills);
             }
             // Save Availabilities
             if ($request->has('availabilities')) {
                 foreach ($request->input('availabilities') as $row) {
                     if (!empty($row['day']) && !empty($row['slots'])) {
                         foreach ($row['slots'] as $slot) {
+                            \Log::info('Astrologer registration: Creating availability', [
+                                'day' => $row['day'],
+                                'from' => $slot['from'],
+                                'to' => $slot['to'],
+                            ]);
                             $astrologer->availabilities()->create([
                                 'day' => $row['day'],
                                 'from_time' => $slot['from'],
@@ -337,6 +426,7 @@ class AstrologerApiController extends Controller
             }
 
             DB::commit();
+            \Log::info('Astrologer registration: Transaction committed', ['astrologer_id' => $astrologer->id]);
             return response()->json([
                 'success' => true,
                 'message' => 'Astrologer created successfully!',
@@ -344,9 +434,11 @@ class AstrologerApiController extends Controller
             ], 201);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('Astrologer API creation failed: ' . $e->getMessage(), [
+            \Log::error('Astrologer API creation failed: ' . $e->getMessage(), [
                 'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
+                'request' => $request->all(),
+                'files' => $request->allFiles(),
             ]);
             return response()->json([
                 'success' => false,

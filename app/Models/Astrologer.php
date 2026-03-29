@@ -22,6 +22,21 @@ class Astrologer extends Model implements HasMedia
         'education',
         'aadhar_number',
         'pan_number',
+        'display_name',
+        'short_intro',
+        'details_bio',
+        'address',
+        'state_id',
+        'city_id',
+        'pin_code',
+        'consultation_mode',
+        'ac_holder_name',
+        'bank_name',
+        'ac_number',
+        'ifsc_code',
+        'branch_name',
+        'upi_id',
+        'applicant_name',
     ];
 
     protected $casts = [
@@ -40,6 +55,7 @@ class Astrologer extends Model implements HasMedia
         $this->addMediaCollection('education_documents');
         $this->addMediaCollection('aadhar_document')->singleFile();
         $this->addMediaCollection('pan_document')->singleFile();
+        $this->addMediaCollection('signature')->singleFile();
     }
 
     public function user()
@@ -60,5 +76,15 @@ class Astrologer extends Model implements HasMedia
     public function skills()
     {
         return $this->belongsToMany(Skill::class, 'astrologer_skill');
+    }
+
+    public function state()
+    {
+        return $this->belongsTo(State::class, 'state_id');
+    }
+
+    public function city()
+    {
+        return $this->belongsTo(City::class, 'city_id');
     }
 }
