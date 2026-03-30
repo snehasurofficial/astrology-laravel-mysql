@@ -21,10 +21,14 @@ use App\Models\ProductVariation;
 use App\Models\ProductVariationOption;
 use App\Models\RattiCarat;
 
+use Livewire\Attributes\On;
+use Illuminate\Support\Facades\Storage;
+
 
 class ProductCreate extends Component
 {
     use WithSweetAlert, WithTinyMCE, WithFileUploads;
+
     /** Step Control */
     public $currentStep = 1;
     public $totalSteps = 6;
@@ -150,60 +154,60 @@ class ProductCreate extends Component
         $this->video_links = array_values($this->video_links);
     }
 
-    public function updatedImages()
-    {
-        // Reset previews when new images are selected
-        $this->previews = [];
+    // public function updatedImages()
+    // {
+    //     // Reset previews when new images are selected
+    //     $this->previews = [];
 
-        // Validate files as soon as they are selected
-        $this->validate([
-            'images.*' => [
-                'required',
-                'image',
-                'mimes:jpg,jpeg,png,webp',
-                'max:5120',
-                //'dimensions:min_width=130,min_height=100,max_width=1500,max_height=1200',
-            ],
-        ]);
+    //     // Validate files as soon as they are selected
+    //     $this->validate([
+    //         'images.*' => [
+    //             'required',
+    //             'image',
+    //             'mimes:jpg,jpeg,png,webp',
+    //             'max:5120',
+    //             //'dimensions:min_width=130,min_height=100,max_width=1500,max_height=1200',
+    //         ],
+    //     ]);
 
-        foreach ($this->images as $image) {
-            $this->previews[] = [
-                'file' => $image,
-                'is_main' => false,
-            ];
-        }
+    //     foreach ($this->images as $image) {
+    //         $this->previews[] = [
+    //             'file' => $image,
+    //             'is_main' => false,
+    //         ];
+    //     }
 
-        // set first image as main automatically
-        if ($this->mainIndex === null && count($this->previews)) {
-            $this->setMain(0);
-        }
-    }
+    //     // set first image as main automatically
+    //     if ($this->mainIndex === null && count($this->previews)) {
+    //         $this->setMain(0);
+    //     }
+    // }
 
-    public function setMain($index)
-    {
-        foreach ($this->previews as $key => $preview) {
-            $this->previews[$key]['is_main'] = false;
-        }
+    // public function setMain($index)
+    // {
+    //     foreach ($this->previews as $key => $preview) {
+    //         $this->previews[$key]['is_main'] = false;
+    //     }
 
-        $this->previews[$index]['is_main'] = true;
-        $this->mainIndex = $index;
-    }
+    //     $this->previews[$index]['is_main'] = true;
+    //     $this->mainIndex = $index;
+    // }
 
-    public function removeImage($index)
-    {
-        unset($this->previews[$index]);
-        unset($this->images[$index]);
+    // public function removeImage($index)
+    // {
+    //     unset($this->previews[$index]);
+    //     unset($this->images[$index]);
 
-        $this->previews = array_values($this->previews);
-        $this->images = array_values($this->images);
+    //     $this->previews = array_values($this->previews);
+    //     $this->images = array_values($this->images);
 
-        if ($this->mainIndex === $index) {
-            $this->mainIndex = null;
-            if (count($this->previews)) {
-                $this->setMain(0);
-            }
-        }
-    }
+    //     if ($this->mainIndex === $index) {
+    //         $this->mainIndex = null;
+    //         if (count($this->previews)) {
+    //             $this->setMain(0);
+    //         }
+    //     }
+    // }
 
     public $manual_price_mode = false;
 
@@ -372,15 +376,15 @@ class ProductCreate extends Component
                 'stock' => 'required',
             ],
             6 => [
-                'images' => 'required|array|min:1',
-                'images.*' => [
-                    'required',
-                    'image',
-                    'mimes:jpg,jpeg,png,webp',
-                    'max:5120',
+                // 'images' => 'required|array|min:1',
+                // 'images.*' => [
+                //     'required',
+                //     'image',
+                //     'mimes:jpg,jpeg,png,webp',
+                //     'max:5120',
                   // 'dimensions:min_width=1300,min_height=1000,max_width=1500,max_height=1200',
                 ],
-            ],
+            // ],
         };
     }
 
@@ -399,9 +403,29 @@ class ProductCreate extends Component
         }
     }
 
+    public $pendingSave = false;
+    public $pendingPreviews = null;
+
+    #[On('imagesReadyForCreate')]
+    public function setUploadedImages($previews)
+    {
+        $this->pendingPreviews = $previews;
+        if ($this->pendingSave) {
+            $this->doSave();
+        }
+    }
+
     public function save()
     {
-         //dd($this->all());
+        // Ask child to emit previews, then wait for event
+        $this->pendingSave = true;
+        $this->dispatch('emitImagesForCreate');
+    }
+
+    public function doSave()
+    {
+         $this->pendingSave = false;
+
         if($this->product_type == 'attribute'){
             $this->price = 0;
             $this->discount_rate = 0;
@@ -410,7 +434,12 @@ class ProductCreate extends Component
             $this->gst_amount = 0;
             $this->total_price = 0;
         }
+       foreach (range(1, 5) as $step) {
+        $savedStep = $this->currentStep;
+        $this->currentStep = $step;
         $this->validate($this->stepRules());
+        $this->currentStep = $savedStep;
+    }
 
         $product = new Product();
         $product->name = $this->name;
@@ -434,7 +463,7 @@ class ProductCreate extends Component
         $product->is_featured = $this->is_featured;
         $product->is_visible = $this->is_visible;
         $product->sku = $this->sku;
-        $product->stock	= $this->stock ?? 0;
+        $product->stock = $this->stock ?? 0;
         $product->save();
 
         if($this->selected_category){
@@ -466,16 +495,32 @@ class ProductCreate extends Component
             }
         }
 
-        foreach ($this->previews as $img) {
-            if ($img['file']) {
-                $product->addMedia($img['file']->getRealPath())
-                    ->usingFileName($img['file']->getClientOriginalName())
-                    ->withCustomProperties([
-                        'is_main' => $img['is_main'] == 1
-                    ])
-                    ->toMediaCollection('product_image');
-            }
+        // Use pendingPreviews for images
+        $previews = $this->pendingPreviews ?? [];
+        $safeTmpDir = storage_path('app'.DIRECTORY_SEPARATOR.'tmp'.DIRECTORY_SEPARATOR.'spatie-safe');
+        if (!is_dir($safeTmpDir)) {
+            mkdir($safeTmpDir, 0777, true);
         }
+        foreach ($previews as $i => $img) {
+            if (empty($img['tmp']) || !\Storage::exists($img['tmp'])) {
+                continue;
+            }
+            $originalPath = \Storage::path($img['tmp']);
+            if (!file_exists($originalPath)) {
+                \Log::warning('ProductCreate: Tmp file missing', ['path' => $originalPath]);
+                continue;
+            }
+            $filename = uniqid('product_', true).'.webp';
+            $safePath = $safeTmpDir.DIRECTORY_SEPARATOR.$filename;
+            copy($originalPath, $safePath);
+            $product->addMedia($safePath)
+                ->usingFileName($filename)
+                ->withCustomProperties(['is_main' => $img['is_main'] == 1])
+                ->toMediaCollection('product_image');
+            \Storage::delete($img['tmp']);
+            $previews[$i]['tmp'] = null;
+        }
+        $this->pendingPreviews = null;
 
         if($this->product_type == 'attribute')
         {

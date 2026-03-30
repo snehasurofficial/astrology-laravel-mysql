@@ -9,21 +9,19 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 use App\Traits\WithSweetAlert;
 use App\Traits\WithTinyMCE;
+use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\On;
+
 class ProductImageUpload extends Component
 {
     use WithFileUploads, WithSweetAlert, WithTinyMCE;
-    public int $productId;
+    public $productId = null; // nullable for create
 
     public $newImage = null;
-
     public array $previews = [];
-
     public array $existingPreviews = [];
-
     public int $mainIndex = 0;
-
     public int $maxImages = 10;
-
     protected ImageService $imageService;
 
     // boot() runs on every Livewire request — inject here, not mount()
@@ -32,14 +30,17 @@ class ProductImageUpload extends Component
         $this->imageService = $imageService;
     }
 
-    public function mount(int $productId): void
+    public function mount($productId = null): void
     {
         $this->productId = $productId;
-        $this->loadExistingImages();
+        if ($this->productId) {
+            $this->loadExistingImages();
+        }
     }
 
     protected function loadExistingImages(): void
     {
+        if (!$this->productId) return;
         $this->existingPreviews = Product::findOrFail($this->productId)
             ->getMedia('product_image')
             ->map(fn ($m) => [
@@ -78,7 +79,7 @@ class ProductImageUpload extends Component
             $this->dispatch('image-upload-complete');
 
         } catch (\Throwable $e) {
-            \Log::error('Image processing failed', ['error' => $e->getMessage()]);
+            Log::error('Image processing failed', ['error' => $e->getMessage()]);
             $this->addError('newImage', 'Image processing failed: '.$e->getMessage());
             $this->dispatch('image-upload-error');
         } finally {
@@ -131,83 +132,75 @@ class ProductImageUpload extends Component
 
     public function setMainExisting(int $mediaId): void
     {
+        if (!$this->productId) return;
         Product::findOrFail($this->productId)
             ->getMedia('product_image')
             ->each(function ($media) use ($mediaId) {
                 $media->setCustomProperty('is_main', $media->id === $mediaId);
                 $media->save();
             });
-
         $this->loadExistingImages();
-
         $this->toast('Success', 'Main image updated successfully', 'success');
-
     }
 
     public function removeExistingImage(int $mediaId): void
     {
+        if (!$this->productId) return;
         Product::findOrFail($this->productId)
             ->getMedia('product_image')
             ->firstWhere('id', $mediaId)
             ?->delete();
-
         $this->loadExistingImages();
-
         $this->toast('Success', 'Image removed successfully', 'success');
-
     }
 
     // -------------------------------------------------------------------------
     // Persist
     // -------------------------------------------------------------------------
 
+    #[On('emitImagesForCreate')]
+    public function emitImagesForCreate()
+    {
+        $this->dispatch('imagesReadyForCreate', previews: $this->previews);
+    }
+
     public function save(): void
     {
         if (empty($this->previews)) {
             $this->addError('newImage', 'Please upload at least one image.');
-
             return;
         }
 
-        $product = Product::findOrFail($this->productId);
-        $safeTmpDir = storage_path('app'.DIRECTORY_SEPARATOR.'tmp'.DIRECTORY_SEPARATOR.'spatie-safe');
-
-        if (! is_dir($safeTmpDir)) {
-            mkdir($safeTmpDir, 0777, true);
-        }
-
-        foreach ($this->previews as $i => $img) {
-            if (empty($img['tmp']) || ! Storage::exists($img['tmp'])) {
-                continue;
+        if ($this->productId) {
+            // Edit mode: save to product
+            $product = Product::findOrFail($this->productId);
+            $safeTmpDir = storage_path('app'.DIRECTORY_SEPARATOR.'tmp'.DIRECTORY_SEPARATOR.'spatie-safe');
+            if (! is_dir($safeTmpDir)) {
+                mkdir($safeTmpDir, 0777, true);
             }
-
-            $originalPath = Storage::path($img['tmp']);
-
-            if (! file_exists($originalPath)) {
-                \Log::warning('Tmp file missing', ['path' => $originalPath]);
-
-                continue;
+            foreach ($this->previews as $i => $img) {
+                if (empty($img['tmp']) || ! Storage::exists($img['tmp'])) {
+                    continue;
+                }
+                $originalPath = Storage::path($img['tmp']);
+                if (! file_exists($originalPath)) {
+                    Log::warning('Tmp file missing', ['path' => $originalPath]);
+                    continue;
+                }
+                $filename = uniqid('product_', true).'.webp';
+                $safePath = $safeTmpDir.DIRECTORY_SEPARATOR.$filename;
+                copy($originalPath, $safePath);
+                $product->addMedia($safePath)
+                    ->usingFileName($filename)
+                    ->withCustomProperties(['is_main' => $img['is_main'] == 1])
+                    ->toMediaCollection('product_image');
+                Storage::delete($img['tmp']);
+                $this->previews[$i]['tmp'] = null;
             }
-
-            $filename = uniqid('product_', true).'.webp';
-            $safePath = $safeTmpDir.DIRECTORY_SEPARATOR.$filename;
-
-            copy($originalPath, $safePath);
-
-            $product->addMedia($safePath)
-                ->usingFileName($filename)          // filename ends in .webp ✅
-                ->withCustomProperties(['is_main' => $img['is_main'] == 1])
-                ->toMediaCollection('product_image');
-
-            Storage::delete($img['tmp']);
-            $this->previews[$i]['tmp'] = null;
+            $this->previews = [];
+            $this->loadExistingImages();
+            $this->toast('Success', 'Images saved successfully', 'success');
         }
-
-        $this->previews = [];
-        $this->loadExistingImages();
-
-       // session()->flash('message', 'Images saved successfully!');
-        $this->toast('Success', 'Images saved successfully', 'success');
     }
 
     public function discardTempFiles(): void
