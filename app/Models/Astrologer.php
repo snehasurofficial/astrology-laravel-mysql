@@ -23,6 +23,7 @@ class Astrologer extends Model implements HasMedia
         'aadhar_number',
         'pan_number',
         'display_name',
+        'slug',
         'short_intro',
         'details_bio',
         'address',

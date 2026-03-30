@@ -8,23 +8,22 @@ return new class extends Migration {
     public function up(): void
     {
         Schema::table('astrologers', function (Blueprint $table) {
-            $table->string('first_name')->nullable();
-            $table->string('last_name')->nullable();
-            $table->string('display_name')->nullable();
-            $table->string('short_intro')->nullable();
-            $table->text('details_bio')->nullable();
-            $table->string('address')->nullable();
-            $table->unsignedBigInteger('state_id')->nullable();
-            $table->unsignedBigInteger('city_id')->nullable();
-            $table->string('pin_code')->nullable();
-            $table->string('consultation_mode')->nullable();
-            $table->string('ac_holder_name')->nullable();
-            $table->string('bank_name')->nullable();
-            $table->string('ac_number')->nullable();
-            $table->string('ifsc_code')->nullable();
-            $table->string('branch_name')->nullable();
-            $table->string('upi_id')->nullable();
-            $table->string('applicant_name')->nullable();
+            $table->string('display_name')->nullable()->after('name');
+            $table->string('slug')->nullable()->unique()->after('display_name');
+            $table->string('short_intro')->nullable()->after('slug');
+            $table->text('details_bio')->nullable()->after('short_intro');
+            $table->string('address')->nullable()->after('details_bio');
+            $table->unsignedBigInteger('state_id')->nullable()->after('address');
+            $table->unsignedBigInteger('city_id')->nullable()->after('state_id');
+            $table->string('pin_code')->nullable()->after('city_id');
+            $table->string('consultation_mode')->nullable()->after('pin_code');
+            $table->string('ac_holder_name')->nullable()->after('consultation_mode');
+            $table->string('bank_name')->nullable()->after('ac_holder_name');
+            $table->string('ac_number')->nullable()->after('bank_name');
+            $table->string('ifsc_code')->nullable()->after('ac_number');
+            $table->string('branch_name')->nullable()->after('ifsc_code');
+            $table->string('upi_id')->nullable()->after('branch_name');
+            $table->string('applicant_name')->nullable()->after('upi_id');
         });
     }
 
@@ -35,6 +34,7 @@ return new class extends Migration {
                 'first_name',
                 'last_name',
                 'display_name',
+                'slug',
                 'short_intro',
                 'details_bio',
                 'address',

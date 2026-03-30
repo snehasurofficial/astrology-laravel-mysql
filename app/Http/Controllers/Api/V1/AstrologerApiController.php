@@ -316,11 +316,20 @@ class AstrologerApiController extends Controller
                 'first_name' => $request->first_name,
                 'education' => $educationData,
             ]);
+            // Generate slug from display_name or name
+            $baseSlug = \Str::slug($request->display_name ?: trim($request->first_name . ' ' . $request->last_name));
+            $slug = $baseSlug;
+            $counter = 1;
+            while (Astrologer::where('slug', $slug)->exists()) {
+                $slug = $baseSlug . '-' . $counter++;
+            }
+
             $astrologer = Astrologer::create([
                 'user_id' => $user->id,
                 'first_name' => $request->first_name,
                 'last_name' => $request->last_name,
                 'display_name' => $request->display_name,
+                'slug' => $slug,
                 'name' => trim($request->first_name . ' ' . $request->last_name),
                 'short_intro' => $request->short_intro,
                 'details_bio' => $request->details_bio,
