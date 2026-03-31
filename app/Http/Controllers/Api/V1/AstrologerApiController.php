@@ -241,7 +241,7 @@ class AstrologerApiController extends Controller
             'aadhar_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'pan_document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'photo' => ['nullable', 'image', 'max:5120'],
-            'signature' => ['nullable', 'image', 'max:2048'],
+          // 'signature' => ['nullable', 'image', 'max:2048'],
 
             // Step 4: Availability
             'availabilities' => ['nullable', 'array'],
@@ -356,7 +356,32 @@ class AstrologerApiController extends Controller
                 'education' => $educationData,
             ]);
             // Upload signature using Spatie Media Library
-            if ($request->hasFile('signature')) {
+            // Handle base64 signature image
+            if ($request->filled('astrologer_signature_image')) {
+                $base64Image = $request->input('astrologer_signature_image');
+                $imageData = null;
+                $fileName = 'signature_' . uniqid() . '.png';
+                if (preg_match('/^data:image\/(\w+);base64,/', $base64Image, $type)) {
+                    $base64Image = substr($base64Image, strpos($base64Image, ',') + 1);
+                    $fileExt = strtolower($type[1]);
+                    $fileName = 'signature_' . uniqid() . '.' . $fileExt;
+                } else {
+                    $fileExt = 'png';
+                }
+                $imageData = base64_decode($base64Image);
+                if ($imageData === false) {
+                    \Log::error('Astrologer registration: Invalid base64 signature image');
+                } else {
+                    $tmpFilePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . $fileName;
+                    file_put_contents($tmpFilePath, $imageData);
+                    \Log::info('Astrologer registration: Uploading signature from base64', ['file' => $fileName]);
+                    $astrologer->addMedia($tmpFilePath)
+                        ->usingFileName($fileName)
+                        ->toMediaCollection('signature');
+                    // Optionally delete temp file
+                    @unlink($tmpFilePath);
+                }
+            } else if ($request->hasFile('signature')) {
                 \Log::info('Astrologer registration: Uploading signature', ['file' => $request->file('signature')->getClientOriginalName()]);
                 $astrologer->addMedia($request->file('signature')->getRealPath())
                     ->usingFileName($request->file('signature')->getClientOriginalName())
