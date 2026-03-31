@@ -46,13 +46,18 @@ class BookingController extends Controller
      */
     public function astrologers()
     {
+
         $astrologers = Astrologer::select([
             'id',
             'name',
             'rate',
             'duration',
             'experience'
-        ])->with(['skills:id,name', 'languages:id,name'])->get();
+        ])
+            ->where('is_active', 1)
+            ->where('kyc_status', 'approved')
+            ->with(['skills:id,name', 'languages:id,name'])
+            ->get();
 
         $data = $astrologers->map(function ($astrologer) {
             return [
