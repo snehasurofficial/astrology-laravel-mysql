@@ -1,5 +1,3 @@
-
-
 <div class="nxl-content">
 
     <!-- [ page-header ] start -->
@@ -41,6 +39,10 @@
                     <option value="offline">Offline</option>
                 </select>
 
+                <a href="{{ route('astrologers.kyc-pending') }}" class="btn btn-light-warning btn-sm" wire:navigate>
+                    <i class="feather-clock me-1"></i> KYC Pending
+                </a>
+
                 <!-- Add Button -->
                 <a href="{{ route('astrologers.create') }}" class="btn btn-primary btn-sm" wire:navigate>
                     <i class="feather-plus me-1"></i> Add Astrologer
@@ -77,12 +79,12 @@
                                         <tr>
                                             <td>
                                                 @if($astrologer->getFirstMediaUrl('photo'))
-                                                    <img src="{{ $astrologer->getFirstMediaUrl('photo') }}" 
-                                                         alt="{{ $astrologer->name }}" 
-                                                         class="rounded-circle" 
+                                                    <img src="{{ $astrologer->getFirstMediaUrl('photo') }}"
+                                                         alt="{{ $astrologer->name }}"
+                                                         class="rounded-circle"
                                                          style="width: 40px; height: 40px; object-fit: cover;">
                                                 @else
-                                                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white" 
+                                                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center text-white"
                                                          style="width: 40px; height: 40px; font-size: 1rem; font-weight: 600;">
                                                         {{ strtoupper(substr($astrologer->name, 0, 1)) }}
                                                     </div>
@@ -143,6 +145,12 @@
                                                        title="Edit">
                                                         <i class="feather-edit"></i>
                                                     </a>
+                                                    {{-- <a href="{{ route('astrologers.profile', $astrologer->slug) }}"
+                                                       class="btn btn-sm btn-light-success"
+                                                       target="_blank"
+                                                       title="Public Profile">
+                                                        <i class="feather-user"></i>
+                                                    </a> --}}
                                                     <button type="button"
                                                         wire:click="confirmDelete({{ $astrologer->id }})"
                                                         class="btn btn-sm btn-light-danger"

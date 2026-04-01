@@ -3,6 +3,7 @@
 use App\Livewire\Dashboard;
 use App\Livewire\AstrologerManagement\CreateAstrologer;
 use App\Livewire\AstrologerManagement\EditAstrologer;
+use App\Livewire\AstrologerManagement\KycPendingAstrologers;
 use App\Livewire\AstrologerManagement\ListAstrologers;
 use App\Livewire\AstrologerManagement\ShowAstrologer;
 use App\Livewire\BookingManagement\ListBookings;
@@ -91,6 +92,9 @@ use App\Livewire\SupportTicket\SupportTickets;
 use App\Livewire\SupportTicket\SupportTicketView;
 use App\Livewire\ProductCategory\CategoryEdit;
 use App\Livewire\ProductBrand\BrandEdit;
+// Public Astrologer Profile Page
+use App\Livewire\AstrologerManagement\AstrologerProfilePage;
+
 // Route::get('/course-categories', function () {
 //     return view('pages.course-categories');
 // })->name('course-categories');
@@ -317,9 +321,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/course-categories', ListCategories::class)->name('course.categories');
     // Admin routes for astrologer management
     Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
+    Route::get('/astrologers/kyc-pending', KycPendingAstrologers::class)->name('astrologers.kyc-pending');
     Route::get('/astrologers/create', CreateAstrologer::class)->name('astrologers.create');
     Route::get('/astrologers/{astrologer}', ShowAstrologer::class)->name('astrologers.show');
     Route::get('/astrologers/{astrologer}/edit', EditAstrologer::class)->name('astrologers.edit');
+    Route::get('/astrologers/profile/{identifier}', AstrologerProfilePage::class)
+    ->name('astrologers.profile');
 
     // Admin routes for booking and slot management
         // Placeholder route for astrologer appointment start

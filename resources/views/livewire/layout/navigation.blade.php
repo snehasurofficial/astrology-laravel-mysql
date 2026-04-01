@@ -240,8 +240,8 @@
     <label>Astrology Management</label>
 </li>
 
-<li class="nxl-item nxl-hasmenu">
-    <a href="javascript:void(0);" class="nxl-link">
+<li class="nxl-item nxl-hasmenu {{ request()->routeIs('astrologers.*') ? 'active' : '' }}">
+    <a href="javascript:void(0);" class="nxl-link {{ request()->routeIs('astrologers.*') ? 'active' : '' }}">
         <span class="nxl-micon bg-teal bg-opacity-10 rounded p-1">
             <i class="feather-star text-white"></i>
         </span>
@@ -252,14 +252,20 @@
     <ul class="nxl-submenu">
 
         {{-- Astrologers --}}
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('astrologers.list') }}" wire:navigate>
+        <li class="nxl-item {{ request()->routeIs('astrologers.list') ? 'active' : '' }}">
+            <a class="nxl-link {{ request()->routeIs('astrologers.list') ? 'active' : '' }}" href="{{ route('astrologers.list') }}" wire:navigate>
                 <i class="feather-users text-primary me-1"></i> All Astrologers
             </a>
         </li>
 
-        <li class="nxl-item">
-            <a class="nxl-link" href="{{ route('astrologers.create') }}" wire:navigate>
+        <li class="nxl-item {{ request()->routeIs('astrologers.kyc-pending') ? 'active' : '' }}">
+            <a class="nxl-link {{ request()->routeIs('astrologers.kyc-pending') ? 'active' : '' }}" href="{{ route('astrologers.kyc-pending') }}" wire:navigate>
+                <i class="feather-alert-circle text-warning me-1"></i> KYC Pending
+            </a>
+        </li>
+
+        <li class="nxl-item {{ request()->routeIs('astrologers.create') ? 'active' : '' }}">
+            <a class="nxl-link {{ request()->routeIs('astrologers.create') ? 'active' : '' }}" href="{{ route('astrologers.create') }}" wire:navigate>
                 <i class="feather-user-plus text-success me-1"></i> Add Astrologer
             </a>
         </li>
