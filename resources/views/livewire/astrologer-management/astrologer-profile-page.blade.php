@@ -6,7 +6,7 @@
                     <div class="d-flex flex-column flex-md-row align-items-start gap-4">
                         <div class="flex-shrink-0 text-center">
                             @if($astrologer->getFirstMediaUrl('photo'))
-                                <img src="{{ $astrologer->getFirstMediaUrl('photo') }}" alt="{{ $astrologer->name }}" class="rounded-circle border border-4 border-white shadow-sm" style="width: 152px; height: 152px; object-fit: cover;">
+                                <img src="{{ $astrologer->getFirstMediaUrl('photo') }}" alt="{{ $astrologer->name }}" class="border border-4 border-white shadow-sm" style="width: 152px; height: 152px; object-fit: cover;">
                             @else
                                 <div class="avatar-text avatar-xxl bg-white text-primary border border-4 border-white shadow-sm mx-auto" style="width: 152px; height: 152px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; font-weight: 700;">
                                     {{ strtoupper(substr($astrologer->name, 0, 1)) }}
