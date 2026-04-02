@@ -55,6 +55,24 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'company' => env('APP_COMPANY', env('APP_NAME', 'Laravel')),
+
+    'address' => env('APP_ADDRESS', ''),
+
+    'email_logo_url' => env('EMAIL_LOGO_URL', ''),
+
+    'email_logo_alt' => env('EMAIL_LOGO_ALT', env('APP_COMPANY', env('APP_NAME', 'Laravel'))),
+
+    'email_social_facebook' => env('EMAIL_SOCIAL_FACEBOOK', ''),
+
+    'email_social_instagram' => env('EMAIL_SOCIAL_INSTAGRAM', ''),
+
+    'email_social_linkedin' => env('EMAIL_SOCIAL_LINKEDIN', ''),
+
+    'email_social_youtube' => env('EMAIL_SOCIAL_YOUTUBE', ''),
+
+    'email_tracking_pixel_url' => env('EMAIL_TRACKING_PIXEL_URL', ''),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

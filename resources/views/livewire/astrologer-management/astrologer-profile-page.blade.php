@@ -1,7 +1,7 @@
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-10">
-            <div class="card shadow-lg border-0 mb-4 overflow-hidden">
+            <div class="card border-0 mb-4 overflow-hidden">
                 <div class="p-4 p-md-5" style="background: linear-gradient(135deg, #f8fafc 0%, #eef6ff 55%, #fdfdfd 100%);">
                     <div class="d-flex flex-column flex-md-row align-items-start gap-4">
                         <div class="flex-shrink-0 text-center">

@@ -5,7 +5,9 @@ namespace App\Livewire\AstrologerManagement;
 use Livewire\Component;
 use App\Models\Astrologer;
 use App\Services\NotificationService;
+use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class AstrologerProfilePage extends Component
@@ -78,7 +80,10 @@ class AstrologerProfilePage extends Component
         $this->resetModerationState();
     }
 
-    public function submitModeration(NotificationService $notificationService): void
+    public function submitModeration(
+        NotificationService $notificationService,
+        TemplateMailService $templateMailService
+    ): void
     {
         $this->authorizeModeration();
 
@@ -103,6 +108,13 @@ class AstrologerProfilePage extends Component
         $this->astrologer->refresh();
 
         if ($this->astrologer->user) {
+            $fieldLabels = collect($this->selectedIssueFields)
+                ->map(fn (string $field) => $this->issueFieldOptions[$field] ?? $field)
+                ->values()
+                ->all();
+
+            $moderationNote = trim($this->moderationNote);
+
             if ($this->moderationAction === 'approve') {
                 $notificationService->notifySystem(
                     $this->astrologer->user,
@@ -113,20 +125,17 @@ class AstrologerProfilePage extends Component
                         'status' => 'approved',
                     ]
                 );
-            } else {
-                $fieldLabels = collect($this->selectedIssueFields)
-                    ->map(fn (string $field) => $this->issueFieldOptions[$field] ?? $field)
-                    ->values()
-                    ->all();
 
+                $this->sendModerationEmail($templateMailService, 'astrologer-kyc-approved', $fieldLabels, $moderationNote);
+            } else {
                 $message = 'Your astrologer profile requires some changes before approval.';
 
                 if (!empty($fieldLabels)) {
                     $message .= ' Please review and update: ' . implode(', ', $fieldLabels) . '.';
                 }
 
-                if (trim($this->moderationNote) !== '') {
-                    $message .= ' Note: ' . trim($this->moderationNote);
+                if ($moderationNote !== '') {
+                    $message .= ' Note: ' . $moderationNote;
                 }
 
                 $notificationService->notifySystem(
@@ -137,9 +146,11 @@ class AstrologerProfilePage extends Component
                         'astrologer_id' => $this->astrologer->id,
                         'status' => 'rejected',
                         'issue_fields' => $fieldLabels,
-                        'note' => trim($this->moderationNote),
+                        'note' => $moderationNote,
                     ]
                 );
+
+                $this->sendModerationEmail($templateMailService, 'astrologer-kyc-rejected', $fieldLabels, $moderationNote);
             }
         }
 
@@ -156,7 +167,9 @@ class AstrologerProfilePage extends Component
 
     protected function authorizeModeration(): void
     {
-        abort_unless(auth()->check() && auth()->user()->hasAnyRole(['admin', 'Super Admin']), 403);
+        $user = Auth::user();
+
+        abort_unless($user instanceof \App\Models\User && $user->hasAnyRole(['admin', 'Super Admin']), 403);
     }
 
     public function canModerateProfile(): bool
@@ -171,6 +184,35 @@ class AstrologerProfilePage extends Component
         $this->moderationAction = '';
         $this->selectedIssueFields = [];
         $this->moderationNote = '';
+    }
+
+    protected function sendModerationEmail(
+        TemplateMailService $templateMailService,
+        string $templateName,
+        array $fieldLabels,
+        string $moderationNote
+    ): void {
+        $user = $this->astrologer->user;
+
+        if (! $user || blank($user->email)) {
+            return;
+        }
+
+        $recipientName = trim($user->full_name ?: ($this->astrologer->display_name ?: $this->astrologer->name));
+
+        $templateMailService->send(
+            $templateName,
+            $user->email,
+            $recipientName !== '' ? $recipientName : null,
+            [
+                'recipient_name' => $recipientName !== '' ? $recipientName : 'Astrologer',
+                'astrologer_name' => $this->astrologer->display_name ?: $this->astrologer->name,
+                'issue_fields' => empty($fieldLabels) ? 'Please review your submitted profile details.' : implode(', ', $fieldLabels),
+                'moderation_note' => $moderationNote !== '' ? $moderationNote : 'No additional note was provided.',
+                'reviewed_at' => now()->format('d M Y, h:i A'),
+                'app_name' => config('app.name'),
+            ]
+        );
     }
 
     public function render()

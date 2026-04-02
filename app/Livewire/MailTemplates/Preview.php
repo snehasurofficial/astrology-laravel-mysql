@@ -5,7 +5,7 @@ namespace App\Livewire\MailTemplates;
 use Livewire\Component;
 use App\Models\MailTemplate;
 use Illuminate\Support\Facades\Mail;
-use App\Mail\GenericTemplateMail;
+use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
 
 class Preview extends Component
@@ -25,42 +25,26 @@ class Preview extends Component
 
     public function renderTemplate()
     {
-        $t = MailTemplate::findOrFail($this->templateId);
-        $data = json_decode($this->dataJson, true) ?: [];
+        $renderedTemplate = $this->buildRenderedTemplate();
 
-        $html = $t->html_template;
-        $subject = $t->subject;
-
-        foreach ($data as $k => $v) {
-            $html = str_replace(['{{ '.$k.' }}','{{'.$k.'}}','{'.$k.'}'], $v, $html);
-            $subject = str_replace(['{{ '.$k.' }}','{{'.$k.'}}','{'.$k.'}'], $v, $subject);
-        }
-
-        $this->renderedHtml = $html;
-        $this->renderedSubject = $subject;
+        $this->renderedHtml = $renderedTemplate['html'] ?? '';
+        $this->renderedSubject = $renderedTemplate['subject'] ?? '';
     }
 
     public function testSend()
-{
-    $t = MailTemplate::findOrFail($this->templateId);
+    {
+        $renderedTemplate = $this->buildRenderedTemplate();
 
-    $data = json_decode($this->dataJson, true) ?: [];
+        if (! $renderedTemplate) {
+            return;
+        }
 
-    $html = $t->html_template;
-    $subject = $t->subject;
+        Mail::html($renderedTemplate['html'], function ($message) use ($renderedTemplate) {
+            $message->to($this->to)->subject($renderedTemplate['subject']);
+        });
 
-    foreach ($data as $k => $v) {
-        $html = str_replace(['{{ '.$k.' }}','{{'.$k.'}}'], $v, $html);
-        $subject = str_replace(['{{ '.$k.' }}','{{'.$k.'}}'], $v, $subject);
+        $this->toast('Success!', 'Test email sent to ' . $this->to, 'success');
     }
-
-    Mail::html($html, function ($message) use ($subject) {
-        $message->to($this->to)->subject($subject);
-    });
-
-    $this->toast('Success!', 'Test email sent to '.$this->to, 'success');
-
-}
 
 
 
@@ -79,21 +63,39 @@ class Preview extends Component
 
 public function loadSample()
 {
+    $appName = config('app.name');
+    $company = config('app.company', $appName);
+
     $sample = [
         "name" => "John",
-        "company" => "Acme",
-        "email" => "john@example.com",
+        "company" => $company,
+        "app_name" => $appName,
+        "tracking_pixel_url" => config('app.email_tracking_pixel_url', ''),
+        "email" => config('mail.from.address'),
         "phone" => "+911234567890",
-        "address" => "Delhi",
+        "address" => config('app.address', ''),
         "date" => now()->format('Y-m-d'),
         "otp" => "123456",
-        "link" => "https://app.example.com"
+        "link" => config('app.url'),
+        "recipient_name" => "John",
+        "astrologer_name" => "Astro John",
+        "issue_fields" => "Profile Photo, PAN Document",
+        "moderation_note" => "Please upload a clearer document and review your profile details.",
+        "reviewed_at" => now()->format('d M Y, h:i A'),
     ];
 
     $this->dataJson = json_encode($sample, JSON_PRETTY_PRINT);
 
     $this->renderTemplate();
 }
+
+    protected function buildRenderedTemplate(): ?array
+    {
+        $template = MailTemplate::findOrFail($this->templateId);
+        $data = json_decode($this->dataJson, true) ?: [];
+
+        return app(TemplateMailService::class)->render($template, $data);
+    }
 
 
 

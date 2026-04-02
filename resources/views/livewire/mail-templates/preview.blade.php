@@ -117,7 +117,15 @@
                         <h6 class="fw-bold mt-3">Quick Variable Examples</h6>
                         <p class="text-muted small">
                             Use JSON like:
-                            <code>{"name":"John","company":"Acme","email":"john@example.com","date":"2025-11-02"}</code>
+                            <code>{"name":"John","company":"Astrologer Raju Maharaj","email":"john@example.com","date":"2025-11-02"}</code>
+                        </p>
+
+                        <p class="text-muted small mb-0">
+                            Wrapper settings are configured on the template form. Full HTML documents bypass the shared wrapper; body-only templates inherit it automatically.
+                        </p>
+
+                        <p class="text-muted small mt-2 mb-0">
+                            The master layout can show a global logo, footer social links, and an optional tracking pixel from your env-backed app config.
                         </p>
 
                         <!-- Insert Sample Button -->
