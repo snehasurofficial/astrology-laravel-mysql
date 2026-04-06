@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\ProductReviewController;
+use App\Http\Controllers\Api\V1\ReviewController;
 use App\Http\Controllers\Api\V1\ProductSearchController;
 
 Route::prefix('v1')->group(function () {
@@ -90,6 +91,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/orders/track/{orderNumber}', [OrderController::class, 'track']);
         Route::post('/orders/return-refund/submit', [OrderController::class, 'return_refund_submit']);
 
+        Route::post('/reviews', [ReviewController::class, 'store']);
+        Route::get('/reviews/summary', [ReviewController::class, 'summary']);
         Route::post('/products/reviews', [ProductReviewController::class, 'store']);
     });
 });

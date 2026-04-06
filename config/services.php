@@ -85,13 +85,13 @@ return [
 
 
     'shared_auth' => [
-    'cookie_name' => env('SHARED_AUTH_COOKIE', 'shared_api_token'),
-    'cookie_domain' => '.astrorajumaharaj.com', // Hardcoded with leading dot
-    'cookie_path' => env('SESSION_PATH', '/'),
-    'cookie_secure' => env('SESSION_SECURE_COOKIE', true),
-    'cookie_same_site' => env('SESSION_SAME_SITE', 'none'),
-    'cookie_ttl' => (int) env('SHARED_AUTH_COOKIE_TTL', 60 * 24 * 30),
-],
+        'cookie_name' => env('SHARED_AUTH_COOKIE', 'shared_api_token'),
+        'cookie_domain' => env('SHARED_AUTH_COOKIE_DOMAIN', env('SESSION_DOMAIN')),
+        'cookie_path' => env('SESSION_PATH', '/'),
+        'cookie_secure' => env('SHARED_AUTH_COOKIE_SECURE', env('SESSION_SECURE_COOKIE', false)),
+        'cookie_same_site' => env('SHARED_AUTH_COOKIE_SAME_SITE', env('SESSION_SAME_SITE', 'lax')),
+        'cookie_ttl' => (int) env('SHARED_AUTH_COOKIE_TTL', 60 * 24 * 30),
+    ],
 
     'authkey' => [
         'base_url' => env('AUTHKEY_BASE_URL', 'https://console.authkey.io/restapi/requestjson.php'),

@@ -4,7 +4,9 @@ namespace App\Livewire\AstrologerManagement;
 
 use App\Models\Astrologer;
 use App\Traits\WithSweetAlert;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
+use Livewire\Attributes\On;
 use Livewire\WithPagination;
 
 class KycPendingAstrologers extends Component
@@ -15,6 +17,7 @@ class KycPendingAstrologers extends Component
     public $filterStatus = '';
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
+    public $deleteId = null;
 
     public function updatingSearch(): void
     {
@@ -28,6 +31,8 @@ class KycPendingAstrologers extends Component
 
     public function confirmDelete($astrologerId): void
     {
+        $this->deleteId = $astrologerId;
+
         $this->js("
             Swal.fire({
                 title: 'Are you sure?',
@@ -40,22 +45,34 @@ class KycPendingAstrologers extends Component
                 cancelButtonText: 'Cancel'
             }).then((result) => {
                 if (result.isConfirmed) {
-                    \$wire.delete({$astrologerId});
+                    Livewire.dispatch('deleteConfirmed');
                 }
             });
         ");
     }
 
-    public function delete($astrologerId): void
+    #[On('deleteConfirmed')]
+    public function deleteConfirmed(): void
     {
+        if (! $this->deleteId) {
+            return;
+        }
+
         try {
-            $astrologer = Astrologer::findOrFail($astrologerId);
+            $astrologer = Astrologer::findOrFail($this->deleteId);
             $astrologer->delete();
 
             $this->toast('Deleted!', 'Astrologer deleted successfully.', 'success');
             $this->resetPage();
         } catch (\Throwable $exception) {
+            Log::error('Failed to delete pending astrologer', [
+                'astrologer_id' => $this->deleteId,
+                'message' => $exception->getMessage(),
+            ]);
+
             $this->toast('Error', 'Failed to delete astrologer.', 'error');
+        } finally {
+            $this->deleteId = null;
         }
     }
 

@@ -82,6 +82,7 @@ use App\Livewire\Wallet\WalletTransactions;
 use App\Livewire\Refund\UserRefunds;
 use App\Livewire\Refund\AdminRefunds;
 use App\Livewire\Reports\Dashboard as ReportsDashboard;
+use App\Livewire\Reviews\CreateReview;
 use Illuminate\Support\Facades\Route;
 use App\Livewire\ProductRattiCaratManagement\RattiCarats;
 use App\Livewire\ProductRattiCaratManagement\RattiCaratCreate;
@@ -132,6 +133,8 @@ Route::middleware(['auth'])->group(function () {
 
     // Reviews
     Route::prefix('reviews')->name('reviews.')->group(function () {
+        Route::get('/', fn () => redirect()->route('reviews.manage'))->name('index')->middleware('role:admin|Super Admin');
+        Route::get('/create/{reviewableType}/{reviewableId}', CreateReview::class)->name('create');
         Route::get('/manage', \App\Livewire\Reviews\ManageReviews::class)->name('manage')->middleware('role:admin|Super Admin');
     });
 

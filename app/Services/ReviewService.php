@@ -110,7 +110,7 @@ class ReviewService
         app(NotificationService::class)->send(
             userId: $review->user_id,
             title: $status === 'approved' ? 'Review Approved' : 'Review Rejected',
-            message: $status === 'approved' 
+            message: $status === 'approved'
                 ? 'Your review has been approved and is now visible to others'
                 : 'Your review was not approved' . ($adminResponse ? ": {$adminResponse}" : ''),
             type: 'review',
@@ -250,7 +250,10 @@ class ReviewService
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->where('orders.user_id', $userId)
             ->where('order_items.product_id', $productId)
-            ->where('orders.payment_status', 'completed')
+            ->where(function ($query) {
+                $query->whereIn('orders.payment_status', ['completed', 'paid', 'success'])
+                    ->orWhereIn('orders.order_status', ['delivered', 'completed', 'paid']);
+            })
             ->exists();
     }
 

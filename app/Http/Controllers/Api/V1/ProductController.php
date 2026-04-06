@@ -39,7 +39,7 @@ class ProductController extends Controller
 
         $perPage = $request->input('show', 8);
         $products = $query->paginate($perPage)->withQueryString();
-        
+
         $products->getCollection()->transform(function ($product) {
 
             $mediaCollection = $product->getMedia('product_image');
@@ -69,7 +69,7 @@ class ProductController extends Controller
 
         $userId = Auth::user()->id ?? null;
         $productQuery = Product::with([
-            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media',
+            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media', 'specifications',
             'wishlists' => function ($q) use ($userId) {
                 $q->where('user_id', $userId);
             }
@@ -92,7 +92,7 @@ class ProductController extends Controller
         $product->is_wishlisted = $product->wishlists->isNotEmpty();
 
         $categoryIds = $product->categories->pluck('id');
-        
+
         $relatedProducts = Product::with(['media', 'variations','categories',
                                     'wishlists' => function ($q) use ($userId) {
                                         $q->where('user_id', $userId);
@@ -137,15 +137,16 @@ class ProductController extends Controller
 
         $ratingDistribution = $this->getRatingDistribution($product);
         $averageRating = $product->reviews()->where('is_approved', true)->avg('rating');
-                                    
+
 
         return response()->json([
-            'status'=>true, 
+            'status'=>true,
             'message'=> 'product details fetched successfully.',
             'product'=>$product,
+            'product_specifications' => $product->specifications,
             'relatedProducts'=>$relatedProducts,
-            'reviews'=>$reviews, 
-            'ratingDistribution'=>$ratingDistribution, 
+            'reviews'=>$reviews,
+            'ratingDistribution'=>$ratingDistribution,
             'averageRating'=>$averageRating
         ]);
     }
@@ -223,15 +224,15 @@ class ProductController extends Controller
 
         $reviews = $product->reviews()
             ->where('is_approved', true)
-            ->select('rating', \DB::raw('count(*) as count'))
+            ->select('rating', DB::raw('count(*) as count'))
             ->groupBy('rating')
             ->get();
 
         $totalReviews = $reviews->sum('count');
 
         foreach ($reviews as $review) {
-            $distribution[$review->rating] = $totalReviews > 0 
-                ? round(($review->count / $totalReviews) * 100) 
+            $distribution[$review->rating] = $totalReviews > 0
+                ? round(($review->count / $totalReviews) * 100)
                 : 0;
         }
 
@@ -262,7 +263,7 @@ class ProductController extends Controller
 
         $perPage = $request->input('show', 4);
         $query->where('is_visible',1);
-        
+
         $brands = $query->paginate($perPage)->withQueryString();
         return response()->json(['status'=>true, 'message'=>'Brands fetched successfully.','data'=>$brands]);
     }
@@ -272,8 +273,8 @@ class ProductController extends Controller
         if($brand){
             $userId = Auth::user()->id ?? null;
             $query = Product::query();
-    
-            if ($request->has('sort_by')) {   
+
+            if ($request->has('sort_by')) {
                 switch ($request->sort_by) {
                     case 'name_desc':
                         $query->orderBy('name', 'desc');
@@ -288,12 +289,12 @@ class ProductController extends Controller
                         $query->orderBy('name', 'asc');
                 }
             }
-    
+
             $perPage = $request->input('show', 4);
-    
+
             $query->where('is_visible',1);
             $query->where('brand_id',$brand->id);
-            
+
             $products = $query->paginate($perPage)->withQueryString();
             return response()->json(['status'=>true, 'message'=>'Brand Wise Products fetched successfully.','data'=>$products]);
         }else{
@@ -491,7 +492,7 @@ class ProductController extends Controller
             return $product;
         });
         return response()->json([
-            'status'=>true, 
+            'status'=>true,
             'message'=>'Catagory Wise Products fetched successfully.',
             'products'=>$products,
             'category' => $category
@@ -524,7 +525,7 @@ class ProductController extends Controller
 
         $perPage = $request->input('show', 8);
         $products = $query->paginate($perPage)->withQueryString();
-        
+
         $products->getCollection()->transform(function ($product) {
 
             $mediaCollection = $product->getMedia('product_image');
@@ -574,7 +575,7 @@ class ProductController extends Controller
 
         $perPage = $request->input('show', 8);
         $products = $query->paginate($perPage)->withQueryString();
-        
+
         $products->getCollection()->transform(function ($product) {
 
             $mediaCollection = $product->getMedia('product_image');
@@ -624,7 +625,7 @@ class ProductController extends Controller
 
         $perPage = $request->input('show', 8);
         $products = $query->paginate($perPage)->withQueryString();
-        
+
         $products->getCollection()->transform(function ($product) {
 
             $mediaCollection = $product->getMedia('product_image');

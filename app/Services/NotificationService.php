@@ -6,6 +6,7 @@ use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class NotificationService
 {
@@ -106,8 +107,8 @@ class NotificationService
      */
     public function notifyDonation(User $user, $donation, $campaign = null): Notification
     {
-        $message = $campaign 
-            ? "Thank you for your donation to {$campaign->title}." 
+        $message = $campaign
+            ? "Thank you for your donation to {$campaign->title}."
             : "Thank you for your generous donation.";
 
         return $this->create(
@@ -220,7 +221,7 @@ class NotificationService
         ?string $actionUrl = null
     ): Notification {
         $user = User::findOrFail($userId);
-        
+
         return $this->create(
             notifiable: $user,
             type: $type,
@@ -245,10 +246,26 @@ class NotificationService
         ?string $relatedType = null,
         ?string $actionUrl = null
     ): int {
-        $admins = User::role(['admin', 'Super Admin'])->get();
+        $roleTable = config('permission.table_names.roles', 'roles');
+        $modelHasRolesTable = config('permission.table_names.model_has_roles', 'model_has_roles');
+        $modelMorphKey = config('permission.column_names.model_morph_key', 'model_id');
+
+        $adminIds = DB::table($modelHasRolesTable)
+            ->join($roleTable, $roleTable.'.id', '=', $modelHasRolesTable.'.role_id')
+            ->where($modelHasRolesTable.'.model_type', User::class)
+            ->whereIn($roleTable.'.name', ['Admin', 'admin', 'Super Admin'])
+            ->distinct()
+            ->pluck($modelHasRolesTable.'.'.$modelMorphKey);
+
+        $admins = User::whereIn('id', $adminIds)->get();
+
         $count = 0;
 
         foreach ($admins as $admin) {
+            if (! $admin instanceof User) {
+                continue;
+            }
+
             $this->create(
                 notifiable: $admin,
                 type: $type,

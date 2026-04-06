@@ -363,6 +363,8 @@
                 style="display:none; background:rgba(0,0,0,0.5);"
                 class="modal position-fixed top-0 start-0 w-100 h-100 p-3"
                 tabindex="-1"
+                data-bs-backdrop="static"
+                data-bs-keyboard="false"
                 aria-modal="true"
                 role="dialog"
             >
@@ -387,7 +389,7 @@
             </div>
 
             @if($showModerationModal)
-                <div class="modal fade show d-block" tabindex="-1" aria-modal="true" role="dialog" style="background:rgba(0,0,0,0.5);">
+                <div class="modal fade show d-block" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-modal="true" role="dialog" style="background:rgba(0,0,0,0.5);">
                     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
                         <div class="modal-content border-0 shadow-lg">
                             <div class="modal-header bg-white">
@@ -518,16 +520,5 @@
             resetPreview();
         };
 
-        modal.addEventListener('click', function (event) {
-            if (event.target === modal) {
-                window.closeDocumentPreviewModal();
-            }
-        });
-
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && modal.style.display !== 'none') {
-                window.closeDocumentPreviewModal();
-            }
-        });
     })();
 </script>
