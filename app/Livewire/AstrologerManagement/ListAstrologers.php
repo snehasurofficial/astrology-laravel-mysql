@@ -2,10 +2,12 @@
 
 namespace App\Livewire\AstrologerManagement;
 
-use Livewire\Component;
-use Livewire\WithPagination;
 use App\Models\Astrologer;
 use App\Traits\WithSweetAlert;
+use Illuminate\Support\Facades\Log;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Livewire\WithPagination;
 
 class ListAstrologers extends Component
 {
@@ -24,6 +26,7 @@ class ListAstrologers extends Component
     public $rate = '';
     public $kyc_status = 'pending';
     public $online_status = 'offline';
+    public $deleteId = null;
 
     protected function rules(): array
     {
@@ -82,37 +85,55 @@ class ListAstrologers extends Component
 
     public function confirmDelete($astrologerId): void
     {
-        $this->js("
-            Swal.fire({
-                title: 'Are you sure?',
-                text: 'This astrologer and all related data will be permanently deleted!',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    \$wire.delete({$astrologerId});
-                }
-            });
-        ");
+          $astrologer = Astrologer::findOrFail($astrologerId);
+            $astrologer->delete();
+
+            $this->toast('Deleted!', 'Astrologer deleted successfully.', 'success');
+        // dd($astrologerId);
+        // $this->deleteId = $astrologerId;
+
+        // $this->js("
+        //     Swal.fire({
+        //         title: 'Are you sure?',
+        //         text: 'This astrologer and all related data will be permanently deleted!',
+        //         icon: 'warning',
+        //         showCancelButton: true,
+        //         confirmButtonColor: '#d33',
+        //         cancelButtonColor: '#3085d6',
+        //         confirmButtonText: 'Yes, delete it!',
+        //         cancelButtonText: 'Cancel'
+        //     }).then((result) => {
+        //         if (result.isConfirmed) {
+        //             \$wire.call('deleteConfirmed');
+        //         }
+        //     });
+        // ");
     }
 
-    public function delete($astrologerId): void
+    // No #[On] attribute needed
+    public function deleteConfirmed(): void
     {
+        if (! $this->deleteId) {
+            return;
+        }
+
         try {
-            $astrologer = Astrologer::findOrFail($astrologerId);
+            $astrologer = Astrologer::findOrFail($this->deleteId);
             $astrologer->delete();
-            
+
             $this->toast('Deleted!', 'Astrologer deleted successfully.', 'success');
             $this->resetPage();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::error('Failed to delete astrologer from list', [
+                'astrologer_id' => $this->deleteId,
+                'message' => $e->getMessage(),
+            ]);
+
             $this->toast('Error', 'Failed to delete astrologer.', 'error');
+        } finally {
+            $this->deleteId = null;
         }
     }
-
     public function render()
     {
         $query = Astrologer::with(['languages', 'skills']);

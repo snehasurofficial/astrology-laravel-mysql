@@ -151,12 +151,14 @@
                                                        title="Public Profile">
                                                         <i class="feather-user"></i>
                                                     </a> --}}
-                                                    <button type="button"
+                                                    {{-- <button type="button"
                                                         wire:click="confirmDelete({{ $astrologer->id }})"
                                                         class="btn btn-sm btn-light-danger"
                                                         title="Delete">
                                                         <i class="feather-trash-2"></i>
-                                                    </button>
+                                                    </button> --}}
+
+                                                     <button type="button" class="btn btn-sm btn-danger" wire:click="confirmDelete({{ $astrologer->id }})" onclick="if(!confirm('Are you sure you want to delete this astrologer?')) return false;">Delete</button>
                                                 </div>
                                             </td>
                                         </tr>
