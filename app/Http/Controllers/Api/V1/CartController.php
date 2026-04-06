@@ -334,10 +334,23 @@ class CartController extends Controller
             }
 
         }elseif($product->product_type == 'gems'){
-
             $selectedCarat = $request->carat;
             $totalPrice = $product->total_price;
             $totalCarat = $product->carat;
+
+            // Prevent division by zero
+            if (!$totalCarat || $totalCarat == 0) {
+                \Log::error('Add to cart failed: Division by zero for gems product', [
+                    'userId' => $userId,
+                    'product_id' => $product->id,
+                    'totalCarat' => $totalCarat,
+                    'request' => $request->all()
+                ]);
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Invalid product data: carat value is zero or missing for this gem.'
+                ], 422);
+            }
 
             $perCaratPrice = $totalPrice / $totalCarat;
             $amount = $perCaratPrice * $selectedCarat;
