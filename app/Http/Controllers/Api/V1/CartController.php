@@ -206,24 +206,30 @@ class CartController extends Controller
 
     public function add_to_cart(Request $request)
     {
-        // return response()->json($request);
+        // Log the incoming request for debugging
+        \Log::info('Add to cart request received', ['request' => $request->all()]);
+
         $validator = Validator::make($request->all(), [
             'product_id' => 'required|integer|exists:products,id',
             'quantity' => 'required|integer|min:1',
         ]);
 
         if ($validator->fails()) {
+            \Log::warning('Add to cart validation failed', ['errors' => $validator->errors(), 'request' => $request->all()]);
             return response()->json(['status'=>false, 'message'=>'validation error!','error' => $validator->errors()]);
         }
+
 
         $userId = $this->resolveUserId($request);
 
         if (! $userId) {
+            \Log::warning('Add to cart failed: user or guest user id not found', ['request' => $request->all()]);
             return response()->json([
                 'status' => false,
                 'message' => 'User or guest user id not found',
             ], 401);
         }
+
 
         // Check if product has variations and if a variation is selected
         $product = Product::find($request->product_id);
@@ -232,6 +238,7 @@ class CartController extends Controller
 
         // If the product is an attribute product, ensure variation_id is provided
         if ($isAttributeProduct && !$request->has('variation_id')) {
+            \Log::info('Add to cart failed: attribute product, no variation selected', ['product_id' => $product->id, 'user_id' => $userId]);
             return response()->json(['status'=>false,'message' => 'Please select a variation before adding to cart.']);
         }
 
@@ -250,6 +257,7 @@ class CartController extends Controller
         if ($isAttributeProduct && $request->has('variation_id')) {
             $variation = ProductVariationOption::find($request->variation_id);
             if (!$variation) {
+                \Log::warning('Add to cart failed: selected variation is invalid', ['variation_id' => $request->variation_id, 'product_id' => $product->id]);
                 return response()->json([
                     'status' => false,
                     'message' => 'Selected variation is invalid.'
@@ -261,11 +269,19 @@ class CartController extends Controller
 
         // Check if stock is available
         if ($availableStock < $request->quantity) {
+            \Log::info('Add to cart failed: not enough stock', [
+                'product_id' => $product->id,
+                'variation_id' => $request->variation_id ?? null,
+                'requested_quantity' => $request->quantity,
+                'available_stock' => $availableStock,
+                'user_id' => $userId
+            ]);
             return response()->json([
                 'status' => false,
                 'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
             ]);
         }
+
 
         // Check for an existing cart item (either based on product_id or product_id + variation_id)
         $existingCartItem = Cart::where('user_id', $userId)
@@ -275,9 +291,16 @@ class CartController extends Controller
                                 ->first();
 
         if ($existingCartItem) {
-
             // Check if total quantity exceeds stock before updating
             if ($existingCartItem->quantity + $request->quantity > $availableStock) {
+                \Log::info('Add to cart failed: update would exceed stock', [
+                    'product_id' => $product->id,
+                    'variation_id' => $request->variation_id ?? null,
+                    'requested_quantity' => $request->quantity,
+                    'existing_quantity' => $existingCartItem->quantity,
+                    'available_stock' => $availableStock,
+                    'user_id' => $userId
+                ]);
                 return response()->json([
                     'status' => false,
                     'message' => 'Only ' . $availableStock . ' left in stock for ' . $product->name . ($variationName ? ' (' . $variationName . ')' : '') . '.'
@@ -288,11 +311,20 @@ class CartController extends Controller
             $existingCartItem->quantity += $request->quantity;
             $existingCartItem->save();
 
+            \Log::info('Cart item updated', [
+                'cart_id' => $existingCartItem->id,
+                'user_id' => $userId,
+                'product_id' => $product->id,
+                'variation_id' => $request->variation_id ?? null,
+                'new_quantity' => $existingCartItem->quantity
+            ]);
+
             return response()->json([
                 'status' => true,
                 'message' => $existingCartItem->product->name . ($variationName ? ' (' . $variationName . ')' : '') . ' updated in cart successfully'
             ]);
         }
+
 
         $amount = 0;
         if($product->product_type == 'attribute'){
@@ -314,6 +346,15 @@ class CartController extends Controller
             $amount = $product->total_price;
         }
 
+        \Log::info('Creating new cart item', [
+            'user_id' => $userId,
+            'product_id' => $request->product_id,
+            'variation_ids' => $variationIds,
+            'quantity' => $request->quantity,
+            'carat' => $request->carat,
+            'amount' => $amount * $request->quantity
+        ]);
+
         // Create  new cart item if no existing item is found
         $cartItem = Cart::create([
             'user_id' => $userId,
@@ -321,6 +362,16 @@ class CartController extends Controller
             'product_variation_options_id' => $variationIds,
             'quantity' => $request->quantity,
             'carat'=> $request->carat,
+            'amount' => $amount * $request->quantity
+        ]);
+
+        \Log::info('Cart item created', [
+            'cart_id' => $cartItem->id,
+            'user_id' => $userId,
+            'product_id' => $request->product_id,
+            'variation_ids' => $variationIds,
+            'quantity' => $request->quantity,
+            'carat' => $request->carat,
             'amount' => $amount * $request->quantity
         ]);
 
