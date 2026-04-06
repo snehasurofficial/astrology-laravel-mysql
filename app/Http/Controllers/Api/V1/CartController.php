@@ -352,9 +352,9 @@ class CartController extends Controller
                 ], 422);
             }
 
-            $perCaratPrice = $totalPrice / $totalCarat;
-            $amount = $perCaratPrice * $selectedCarat;
-
+            // $perCaratPrice = $totalPrice / $totalCarat;
+            // $amount = $perCaratPrice * $selectedCarat;
+            $amount = $product->total_price;
         }else{
             $amount = $product->total_price;
         }
