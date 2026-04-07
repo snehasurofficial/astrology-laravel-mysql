@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SupportTicketController extends Controller
 {
@@ -95,7 +96,7 @@ class SupportTicketController extends Controller
 
         $validated = $request->validate([
             'context' => 'required|in:user,student,astrologer',
-            'category' => 'required|in:return,refund,cancellation,payment_issue,delivery_issue,other',
+            'category' => ['required', Rule::in(SupportTicket::categoryOptions())],
             'subject' => 'required|string|max:255',
             'description' => 'nullable|string|max:2000',
             'reason' => 'nullable|string|max:255',

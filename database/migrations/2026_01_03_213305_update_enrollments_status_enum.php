@@ -1,8 +1,6 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
@@ -12,6 +10,10 @@ return new class extends Migration
      */
     public function up(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::statement("ALTER TABLE `enrollments` MODIFY COLUMN `status` ENUM('active', 'completed', 'suspended', 'cancelled') NOT NULL DEFAULT 'active'");
     }
 
@@ -20,6 +22,10 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (DB::getDriverName() === 'sqlite') {
+            return;
+        }
+
         DB::statement("ALTER TABLE `enrollments` MODIFY COLUMN `status` ENUM('active', 'cancelled') NOT NULL DEFAULT 'active'");
     }
 };

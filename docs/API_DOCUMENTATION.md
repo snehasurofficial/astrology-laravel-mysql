@@ -336,7 +336,7 @@ Returns support tickets created by the authenticated user.
 
 **Query Parameters:**
 - `status` - Optional ticket status filter
-- `category` - Optional category filter
+- `category` - Optional category filter. Allowed values: `return`, `refund`, `cancellation`, `payment_issue`, `delivery_issue`, `consultation`, `account`, `payments`, `technical`, `other`
 - `context` - Optional context filter: `user`, `student`, `astrologer`
 - `per_page` - Optional page size, max `100`
 
@@ -378,11 +378,23 @@ Returns one support ticket if it belongs to the authenticated user.
 
 Creates a general help and support ticket for a `user`, `student`, or `astrologer` context.
 
+**Allowed categories:**
+- `return`
+- `refund`
+- `cancellation`
+- `payment_issue`
+- `delivery_issue`
+- `consultation`
+- `account`
+- `payments`
+- `technical`
+- `other`
+
 **Request:**
 ```json
 {
   "context": "astrologer",
-  "category": "other",
+  "category": "consultation",
   "subject": "Need help with consultation issue",
   "description": "I need support regarding a consultation workflow issue.",
   "reason": "Consultation support"
@@ -399,7 +411,7 @@ Creates a general help and support ticket for a `user`, `student`, or `astrologe
   "message": "Support ticket submitted successfully.",
   "data": {
     "id": 16,
-    "category": "other",
+    "category": "consultation",
     "subject": "Need help with consultation issue",
     "description": "I need support regarding a consultation workflow issue.",
     "reason": "Consultation support",

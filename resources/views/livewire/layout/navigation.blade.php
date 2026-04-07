@@ -387,6 +387,17 @@
                     </a>
                 </li>
 
+                @if(auth()->user()->hasAnyRole(['Admin','Super Admin']))
+                    <li class="nxl-item">
+                        <a href="{{ route('astrologer-abuse-reports.index') }}" class="nxl-link" wire:navigate>
+                            <span class="nxl-micon bg-warning bg-opacity-10 rounded p-1">
+                                <i class="feather-alert-triangle text-white"></i>
+                            </span>
+                            <span class="nxl-mtext">Abuse Reports</span>
+                        </a>
+                    </li>
+                @endif
+
                 {{-- ================= DONATION ================= --}}
                 <li class="nxl-item nxl-caption"><label>Donation Management</label></li>
 

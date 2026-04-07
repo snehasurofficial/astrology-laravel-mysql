@@ -114,7 +114,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"context\": \"user\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with my account\",\n  \"description\": \"I need support with updating my profile details.\",\n  \"reason\": \"Profile support\"\n}"
+              "raw": "{\n  \"context\": \"user\",\n  \"category\": \"account\",\n  \"subject\": \"Need help with my account\",\n  \"description\": \"I need support with updating my profile details.\",\n  \"reason\": \"Profile support\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/support-tickets",
@@ -154,7 +154,7 @@
                 },
                 {
                   "key": "category",
-                  "value": "other",
+                  "value": "account",
                   "type": "text"
                 },
                 {
@@ -218,7 +218,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"context\": \"student\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with my enrolled course\",\n  \"description\": \"I cannot access one of my purchased lessons.\",\n  \"reason\": \"Course access issue\"\n}"
+              "raw": "{\n  \"context\": \"student\",\n  \"category\": \"technical\",\n  \"subject\": \"Need help with my enrolled course\",\n  \"description\": \"I cannot access one of my purchased lessons.\",\n  \"reason\": \"Course access issue\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/support-tickets",
@@ -258,7 +258,7 @@
                 },
                 {
                   "key": "category",
-                  "value": "other",
+                  "value": "technical",
                   "type": "text"
                 },
                 {
@@ -322,7 +322,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"context\": \"astrologer\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with consultation issue\",\n  \"description\": \"I need support regarding a consultation workflow issue.\",\n  \"reason\": \"Consultation support\"\n}"
+              "raw": "{\n  \"context\": \"astrologer\",\n  \"category\": \"consultation\",\n  \"subject\": \"Need help with consultation issue\",\n  \"description\": \"I need support regarding a consultation workflow issue.\",\n  \"reason\": \"Consultation support\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/api/v1/support-tickets",
@@ -362,7 +362,7 @@
                 },
                 {
                   "key": "category",
-                  "value": "other",
+                  "value": "consultation",
                   "type": "text"
                 },
                 {

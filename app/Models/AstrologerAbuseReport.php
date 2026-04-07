@@ -10,6 +10,13 @@ class AstrologerAbuseReport extends Model
 {
     use HasFactory;
 
+    public const STATUS_OPTIONS = [
+        'submitted',
+        'under_review',
+        'resolved',
+        'dismissed',
+    ];
+
     protected $fillable = [
         'appointment_id',
         'astrologer_id',
@@ -23,6 +30,9 @@ class AstrologerAbuseReport extends Model
         'reason',
         'details',
         'status',
+        'admin_notes',
+        'resolved_by',
+        'resolved_at',
         'reported_at',
     ];
 
@@ -30,7 +40,13 @@ class AstrologerAbuseReport extends Model
     {
         return [
             'reported_at' => 'datetime',
+            'resolved_at' => 'datetime',
         ];
+    }
+
+    public static function statusOptions(): array
+    {
+        return self::STATUS_OPTIONS;
     }
 
     public function appointment(): BelongsTo
@@ -46,5 +62,10 @@ class AstrologerAbuseReport extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
     }
 }

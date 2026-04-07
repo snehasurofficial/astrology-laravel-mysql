@@ -11,8 +11,23 @@ class SupportTicket extends Model implements HasMedia
 {
     use InteractsWithMedia;
 
+    public const CATEGORY_OPTIONS = [
+        'return',
+        'refund',
+        'cancellation',
+        'payment_issue',
+        'delivery_issue',
+        'consultation',
+        'account',
+        'payments',
+        'technical',
+        'other',
+    ];
+
     protected $casts = [
         'custom_properties' => 'array',
+        'approved_at' => 'datetime',
+        'closed_at' => 'datetime',
     ];
 
 
@@ -30,6 +45,11 @@ class SupportTicket extends Model implements HasMedia
         'approved_at',
         'closed_at',
     ];
+
+    public static function categoryOptions(): array
+    {
+        return self::CATEGORY_OPTIONS;
+    }
 
     public function model(): MorphTo
     {
@@ -55,8 +75,11 @@ class SupportTicket extends Model implements HasMedia
     */
     public function orderItems()
     {
-        return $this->hasMany(OrderItems::class, 'order_id', 'model_id')->whereIn('id', array_keys($this->custom_properties[Product::class] ?? []
-    ));
+        $productSelections = $this->custom_properties[Product::class] ?? [];
+
+        return OrderItems::query()
+            ->where('order_id', $this->model_id)
+            ->whereIn('id', array_keys($productSelections));
     }
 
     public function user()

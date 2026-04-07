@@ -18,9 +18,8 @@ class SupportTickets extends Component
     public $perPage = 10;
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
-
-    public $selected = [];
-    public $selectAll = false;
+    public $filterStatus = 'all';
+    public $filterCategory = 'all';
 
     public $confirmingDeleteId = null;
 
@@ -28,6 +27,8 @@ class SupportTickets extends Component
         'search'        => ['except' => ''],
         'sortField'     => ['except' => 'created_at'],
         'sortDirection' => ['except' => 'desc'],
+        'filterStatus'  => ['except' => 'all'],
+        'filterCategory'=> ['except' => 'all'],
         'perPage'       => ['except' => 10],
     ];
 
@@ -39,32 +40,64 @@ class SupportTickets extends Component
         $this->resetPage();
     }
 
+    public function updatingFilterStatus()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterCategory()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingPerPage()
+    {
+        $this->resetPage();
+    }
+
     /* -------------------------
      |  Query Builder
      |-------------------------*/
     protected function query()
     {
-        $q = SupportTicket::with('order');
+        $q = SupportTicket::query()->with(['user', 'assignedAdmin', 'order']);
 
-        // 🔍 Search
         if ($this->search) {
             $q->where(function ($sub) {
-                $sub->where('subject', 'like', "%{$this->search}%")
-                    ->orWhere('reason', 'like', "%{$this->search}%")
-                    ->orWhere('category', 'like', "%{$this->search}%")
-                    ->orWhere('status', 'like', "%{$this->search}%")
-                    ->orWhereHas('order', function ($order) {
-                        $order->where('order_number', 'like', "%{$this->search}%");
+                $search = "%{$this->search}%";
+
+                $sub->where('id', 'like', $search)
+                    ->orWhere('subject', 'like', $search)
+                    ->orWhere('description', 'like', $search)
+                    ->orWhere('reason', 'like', $search)
+                    ->orWhere('category', 'like', $search)
+                    ->orWhere('status', 'like', $search)
+                    ->orWhereHas('user', function ($user) use ($search) {
+                        $user->where('first_name', 'like', $search)
+                            ->orWhere('last_name', 'like', $search)
+                            ->orWhere('email', 'like', $search);
+                    })
+                    ->orWhereHas('order', function ($order) use ($search) {
+                        $order->where('order_number', 'like', $search);
                     });
             });
         }
 
-        // 🔃 Allowed sorting fields
+        if ($this->filterStatus !== 'all') {
+            $q->where('status', $this->filterStatus);
+        }
+
+        if ($this->filterCategory !== 'all') {
+            $q->where('category', $this->filterCategory);
+        }
+
         $allowedSorts = [
             'id',
             'created_at',
+            'updated_at',
             'status',
             'category',
+            'subject',
         ];
 
         if (!in_array($this->sortField, $allowedSorts)) {
@@ -90,21 +123,6 @@ class SupportTickets extends Component
     }
 
     /* -------------------------
-     |  Select All
-     |-------------------------*/
-    public function updatedSelectAll($value)
-    {
-        if ($value) {
-            $this->selected = $this->query()
-                ->pluck('id')
-                ->map(fn ($id) => (string) $id)
-                ->toArray();
-        } else {
-            $this->selected = [];
-        }
-    }
-
-    /* -------------------------
      |  Delete Ticket
      |-------------------------*/
     public function confirmDelete($id)
@@ -121,13 +139,6 @@ class SupportTickets extends Component
 
         $this->confirmingDeleteId = null;
         $this->toast('Success', 'Support ticket deleted', 'success');
-        $this->resetSelection();
-    }
-
-    protected function resetSelection()
-    {
-        $this->selected = [];
-        $this->selectAll = false;
     }
 
     /* -------------------------
@@ -137,6 +148,7 @@ class SupportTickets extends Component
     {
         return view('livewire.support-tickets.index', [
             'tickets' => $this->query()->paginate($this->perPage),
+            'ticketCategories' => SupportTicket::categoryOptions(),
         ]);
     }
 }

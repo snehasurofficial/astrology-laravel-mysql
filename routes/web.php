@@ -88,6 +88,8 @@ use App\Livewire\ProductRattiCaratManagement\RattiCarats;
 use App\Livewire\ProductRattiCaratManagement\RattiCaratCreate;
 use App\Livewire\ProductRattiCaratManagement\RattiCaratEdit;
 use App\Livewire\OrderManagement\OrderView;
+use App\Livewire\AstrologerAbuseReports\Index as AstrologerAbuseReportsIndex;
+use App\Livewire\AstrologerAbuseReports\View as AstrologerAbuseReportsView;
 
 use App\Livewire\SupportTicket\SupportTickets;
 use App\Livewire\SupportTicket\SupportTicketView;
@@ -378,6 +380,11 @@ Route::middleware(['auth'])->group(function () {
     // Orders
     Route::get('/orders', Orders::class)->name('orders');
     Route::get('/orders/{order}', OrderView::class)->name('admin.orders.view');
+
+    Route::prefix('astrologer-abuse-reports')->name('astrologer-abuse-reports.')->middleware('role:Admin|Super Admin')->group(function () {
+        Route::get('/', AstrologerAbuseReportsIndex::class)->name('index');
+        Route::get('/{report}', AstrologerAbuseReportsView::class)->name('view');
+    });
 
     // Orders
     Route::get('/support-tickets', SupportTickets::class)->name('support.tickets');

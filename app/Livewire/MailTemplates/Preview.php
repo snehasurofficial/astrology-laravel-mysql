@@ -54,7 +54,7 @@ class Preview extends Component
                 'message' => $exception->getMessage(),
             ]);
 
-            $this->toast('Mail Error', 'SMTP authentication failed. Verify the configured mail username and password, or switch to the log mailer for local testing.', 'error');
+            $this->toast('Mail Error', $this->resolveMailErrorMessage($exception), 'error');
         } catch (\Throwable $exception) {
             Log::error('Unexpected mail template test send failure', [
                 'template_id' => $this->templateId,
@@ -62,7 +62,7 @@ class Preview extends Component
                 'message' => $exception->getMessage(),
             ]);
 
-            $this->toast('Mail Error', 'Unable to send the test email right now.', 'error');
+            $this->toast('Mail Error', $this->resolveMailErrorMessage($exception), 'error');
         }
     }
 
@@ -115,6 +115,29 @@ public function loadSample()
         $data = json_decode($this->dataJson, true) ?: [];
 
         return app(TemplateMailService::class)->render($template, $data);
+    }
+
+    protected function resolveMailErrorMessage(\Throwable $exception): string
+    {
+        $message = $exception->getMessage();
+
+        if (str_contains($message, 'The "tls" scheme is not supported')) {
+            return 'The SMTP encryption setting is invalid for this mailer. Use MAIL_ENCRYPTION=tls on port 587 or MAIL_ENCRYPTION=ssl on port 465, then clear the config cache.';
+        }
+
+        if (str_contains($message, 'SmtpClientAuthentication is disabled for the Mailbox')) {
+            return 'Microsoft 365 rejected the login because SMTP AUTH is disabled for this mailbox. Enable authenticated SMTP for the mailbox or switch to the log mailer for local testing.';
+        }
+
+        if (str_contains($message, 'Expected response code "235" but got code "535"')) {
+            return 'SMTP authentication failed. Verify the configured mail username and password, or switch to the log mailer for local testing.';
+        }
+
+        if (str_contains($message, 'Connection could not be established with host')) {
+            return 'The SMTP server could not be reached. Verify the mail host, port, encryption, and firewall settings.';
+        }
+
+        return 'Unable to send the test email right now. Check the mail configuration and server response in the application log.';
     }
 
 

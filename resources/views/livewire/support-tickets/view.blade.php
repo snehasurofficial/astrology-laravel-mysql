@@ -1,8 +1,4 @@
 <div class="nxl-content">
-
-    {{-- =======================
-        PAGE HEADER
-    ======================== --}}
     <div class="page-header mb-4">
         <div class="page-header-left">
             <h5 class="m-b-10">Support Ticket Details</h5>
@@ -18,23 +14,18 @@
     </div>
 
     @php
-        /** Resolve order safely */
         $order = ($ticket->model_type === \App\Models\Order::class)
             ? $ticket->order
             : null;
 
-        /** Ensure history exists */
         $history = $history ?? collect();
+        $adminUpdates = $adminUpdates ?? collect();
+        $attachments = $attachments ?? collect();
+        $selectedItems = $selectedItems ?? collect();
     @endphp
 
     <div class="row">
-
-        {{-- =======================
-            LEFT SIDE
-        ======================== --}}
         <div class="col-lg-8">
-
-            {{-- Ticket Summary --}}
             <div class="card mb-4">
                 <div class="card-body">
                     <h6 class="mb-3">Ticket Summary</h6>
@@ -42,7 +33,9 @@
                     <div class="row">
                         <div class="col-md-6">
                             <p><strong>Ticket ID:</strong> #{{ $ticket->id }}</p>
+                            <p><strong>Subject:</strong> {{ $ticket->subject }}</p>
                             <p><strong>Category:</strong> {{ ucfirst($ticket->category ?? '-') }}</p>
+                            <p><strong>Reason:</strong> {{ $ticket->reason ?: '-' }}</p>
                             <p>
                                 <strong>Status:</strong>
                                 <span class="badge bg-info text-uppercase">
@@ -56,8 +49,9 @@
                                 <strong>Created At:</strong>
                                 {{ optional($ticket->created_at)->format('d M Y, h:i A') ?? '-' }}
                             </p>
-                            <p><strong>Customer:</strong> {{ $ticket->user?->name ?? '-' }}</p>
-                            <p><strong>Assigned To:</strong> {{ $ticket->assignedAdmin?->name ?? 'Not Assigned' }}</p>
+                            <p><strong>Customer:</strong> {{ $ticket->user?->full_name ?: trim(($ticket->user?->first_name ?? '') . ' ' . ($ticket->user?->last_name ?? '')) ?: '-' }}</p>
+                            <p><strong>Email:</strong> {{ $ticket->user?->email ?? '-' }}</p>
+                            <p><strong>Assigned To:</strong> {{ $ticket->assignedAdmin?->full_name ?: $ticket->assignedAdmin?->first_name ?: 'Not Assigned' }}</p>
                         </div>
                     </div>
 
@@ -69,7 +63,6 @@
                 </div>
             </div>
 
-            {{-- Order Summary --}}
             @if($order)
             <div class="card mb-4">
                 <div class="card-body">
@@ -105,11 +98,10 @@
             </div>
             @endif
 
-            {{-- Products --}}
-            @if($order && $order->items?->count())
+            @if($selectedItems->isNotEmpty())
             <div class="card mb-4">
                 <div class="card-body">
-                    <h6 class="mb-3">Products Related to Issue</h6>
+                    <h6 class="mb-3">Selected Order Items</h6>
 
                     <div class="table-responsive">
                         <table class="table table-bordered">
@@ -123,7 +115,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($order->items as $index => $item)
+                                @foreach($selectedItems as $index => $item)
                                 <tr>
                                     <td>{{ $index + 1 }}</td>
                                     <td>
@@ -144,7 +136,52 @@
             </div>
             @endif
 
-            {{-- Ticket History --}}
+            @if($attachments->isNotEmpty())
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="mb-3">Attachments</h6>
+
+                    <div class="row g-3">
+                        @foreach($attachments as $attachment)
+                            <div class="col-md-6">
+                                <div class="border rounded p-3 d-flex justify-content-between align-items-center">
+                                    <div class="me-3">
+                                        <div class="fw-semibold text-break">{{ $attachment->file_name }}</div>
+                                        <div class="small text-muted">{{ strtoupper($attachment->mime_type ?? 'file') }}</div>
+                                    </div>
+                                    <a href="{{ $attachment->getUrl() }}" target="_blank" class="btn btn-sm btn-light">View</a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            @endif
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="mb-3">Admin Activity</h6>
+
+                    <ul class="list-group">
+                        @forelse($adminUpdates->reverse() as $update)
+                        <li class="list-group-item">
+                            <div class="d-flex justify-content-between gap-3">
+                                <div>
+                                    <strong>{{ str_replace('_', ' ', $update['status'] ?? 'updated') }}</strong>
+                                    @if(!empty($update['remark']))
+                                        <div class="text-muted mt-1">{{ $update['remark'] }}</div>
+                                    @endif
+                                </div>
+                                <small class="text-muted text-nowrap">{{ $update['updated_at'] ?? '-' }}</small>
+                            </div>
+                        </li>
+                        @empty
+                        <li class="list-group-item text-center">No admin updates yet</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+
             <div class="card mb-4">
                 <div class="card-body">
                     <h6 class="mb-3">Order Status History</h6>
@@ -179,14 +216,8 @@
                     </ul>
                 </div>
             </div>
-
         </div>
-
-        {{-- =======================
-            RIGHT SIDE
-        ======================== --}}
         <div class="col-lg-4">
-
             @if($order)
             <div class="card mb-4">
                 <div class="card-body">
@@ -202,13 +233,24 @@
             </div>
             @endif
 
-            {{-- Manage Ticket --}}
             <div class="card">
                 <div class="card-body">
                     <h6 class="mb-3">Manage Ticket</h6>
 
+                    <label class="form-label">Assign To</label>
+                    <select class="form-control mb-3" wire:model="assigned_to">
+                        <option value="">Unassigned</option>
+                        @foreach($admins as $admin)
+                            <option value="{{ $admin->id }}">{{ $admin->full_name ?: trim($admin->first_name . ' ' . $admin->last_name) ?: $admin->email }}</option>
+                        @endforeach
+                    </select>
+
+                    @error('assigned_to')
+                        <div class="text-danger small mb-2">{{ $message }}</div>
+                    @enderror
+
+                    <label class="form-label">Status</label>
                     <select class="form-control mb-2" wire:model="newStatus">
-                        <option value="">-- Select Status --</option>
                         <option value="open">Open</option>
                         <option value="under_review">Under Review</option>
                         <option value="approved">Approved</option>
@@ -216,10 +258,24 @@
                         <option value="closed">Closed</option>
                     </select>
 
+                    @error('newStatus')
+                        <div class="text-danger small mb-2">{{ $message }}</div>
+                    @enderror
+
                     <textarea
                         class="form-control mb-2"
-                        placeholder="Remark (optional)"
+                        rows="4"
+                        placeholder="Internal remark (optional)"
                         wire:model="remark"></textarea>
+
+                    @error('remark')
+                        <div class="text-danger small mb-2">{{ $message }}</div>
+                    @enderror
+
+                    <div class="small text-muted mb-3">
+                        Approved at: {{ $ticket->approved_at?->format('d M Y, h:i A') ?? 'Not approved' }}<br>
+                        Closed at: {{ $ticket->closed_at?->format('d M Y, h:i A') ?? 'Not closed' }}
+                    </div>
 
                     <button class="btn btn-primary w-100" wire:click="updateStatus">
                         Update Ticket
