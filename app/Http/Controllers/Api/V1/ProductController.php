@@ -16,7 +16,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $userId = Auth::user()->id ?? null;
-        $query = Product::with(['media', 'variations', 'categories','variations.options',
+        $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
             $q->where('user_id', $userId);
         }])->where('is_visible', 1);
@@ -41,25 +41,7 @@ class ProductController extends Controller
         $products = $query->paginate($perPage)->withQueryString();
 
         $products->getCollection()->transform(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-
-                $minVariation = $product->variations->sortBy('price')->first();
-
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-            $product->is_wishlisted = $product->wishlists->isNotEmpty();
-
-            return $product;
+            return $this->hydrateProductForApi($product, true);
         });
         return response()->json(['status'=>true, 'message'=>'products fetched successfully.','data'=>$products]);
     }
@@ -69,7 +51,7 @@ class ProductController extends Controller
 
         $userId = Auth::user()->id ?? null;
         $productQuery = Product::with([
-            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media', 'specifications',
+            'categories', 'media', 'reviews', 'reviews.media', 'reviews.user', 'variations', 'variations.options', 'variations.options.media', 'specifications', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
                 $q->where('user_id', $userId);
             }
@@ -90,10 +72,11 @@ class ProductController extends Controller
         }
 
         $product->is_wishlisted = $product->wishlists->isNotEmpty();
+        $product = $this->hydrateProductForApi($product, true);
 
         $categoryIds = $product->categories->pluck('id');
 
-        $relatedProducts = Product::with(['media', 'variations','categories',
+        $relatedProducts = Product::with(['media', 'variations', 'categories', 'originCountry',
                                     'wishlists' => function ($q) use ($userId) {
                                         $q->where('user_id', $userId);
                                     }
@@ -107,22 +90,7 @@ class ProductController extends Controller
                                     ->take(4)
                                     ->get()
                                     ->transform(function ($p) {
-
-                                    $mediaCollection = $p->getMedia('product_image');
-                                    $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-                                    $p->image_url = $media?->getUrl();
-
-                                    $p->final_price = $p->price;
-                                    $p->variation_name = '';
-
-                                    if ($p->variations->count()) {
-                                        $minVariation = $p->variations->sortBy('price')->first();
-                                        $p->final_price = $minVariation->price;
-                                        $p->variation_name = $minVariation->variation_name;
-                                    }
-                                    $p->is_wishlisted = $p->wishlists->isNotEmpty();
-
-                                    return $p;
+                                    return $this->hydrateProductForApi($p, true);
                                 });
 
         $relatedProducts = $relatedProducts->reject(function ($relatedProduct) use ($product) {
@@ -158,7 +126,7 @@ class ProductController extends Controller
     public function relatedProducts($product)
     {
         $userId = Auth::user()->id ?? null;
-        $productQuery = Product::with(['categories', 'brand']);
+        $productQuery = Product::with(['categories', 'brand', 'originCountry']);
         $productObj = is_numeric($product)
             ? $productQuery->where('id', $product)->first()
             : $productQuery->where('slug', $product)->first();
@@ -174,7 +142,7 @@ class ProductController extends Controller
         $categoryIds = $productObj->categories->pluck('id');
         $brandId = $productObj->brand_id;
 
-        $relatedProducts = Product::with(['media', 'variations', 'categories', 'variations.options',
+        $relatedProducts = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
                 $q->where('user_id', $userId);
             }
@@ -191,18 +159,7 @@ class ProductController extends Controller
         ->take(8)
         ->get()
         ->transform(function ($p) {
-            $mediaCollection = $p->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-            $p->image_url = $media?->getUrl();
-            $p->final_price = $p->price;
-            $p->variation_name = '';
-            if ($p->variations->count()) {
-                $minVariation = $p->variations->sortBy('price')->first();
-                $p->final_price = $minVariation->price;
-                $p->variation_name = $minVariation->variation_name;
-            }
-            $p->is_wishlisted = $p->wishlists->isNotEmpty();
-            return $p;
+            return $this->hydrateProductForApi($p, true);
         });
 
         return response()->json([
@@ -272,7 +229,11 @@ class ProductController extends Controller
         $brand = Brand::where('slug',$slug)->first();
         if($brand){
             $userId = Auth::user()->id ?? null;
-            $query = Product::query();
+            $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
+                'wishlists' => function ($q) use ($userId) {
+                    $q->where('user_id', $userId);
+                }
+            ]);
 
             if ($request->has('sort_by')) {
                 switch ($request->sort_by) {
@@ -296,6 +257,9 @@ class ProductController extends Controller
             $query->where('brand_id',$brand->id);
 
             $products = $query->paginate($perPage)->withQueryString();
+            $products->getCollection()->transform(function ($product) {
+                return $this->hydrateProductForApi($product, true);
+            });
             return response()->json(['status'=>true, 'message'=>'Brand Wise Products fetched successfully.','data'=>$products]);
         }else{
             return response()->json(['status'=>false, 'message'=>'Brand not found.','data'=>'']);
@@ -419,7 +383,7 @@ class ProductController extends Controller
     {
         $category = Category::with('filterAttributes.values')->where('slug', $slug)->first();
 
-        $query = Product::with(['media', 'variations', 'categories','variations.options']);
+        $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry']);
 
         if ($slug != 'all') {
             $query->whereHas('categories', function ($q) use ($category) {
@@ -472,24 +436,7 @@ class ProductController extends Controller
         $products = $query->paginate($perPage)->withQueryString();
 
         $products->getCollection()->transform(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-
-                $minVariation = $product->variations->sortBy('price')->first();
-
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-
-            return $product;
+            return $this->hydrateProductForApi($product);
         });
         return response()->json([
             'status'=>true,
@@ -502,7 +449,7 @@ class ProductController extends Controller
     public function specialProducts(Request $request)
     {
         $userId = Auth::user()->id ?? null;
-        $query = Product::with(['media', 'variations','categories','variations.options',
+        $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
             $q->where('user_id', $userId);
         }])->where('is_visible', 1)->where('is_special', 1);
@@ -527,24 +474,7 @@ class ProductController extends Controller
         $products = $query->paginate($perPage)->withQueryString();
 
         $products->getCollection()->transform(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-
-                $minVariation = $product->variations->sortBy('price')->first();
-
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-
-            return $product;
+            return $this->hydrateProductForApi($product, true);
         });
         return response()->json(['status'=>true, 'message'=>'is special products fetched successfully.','data'=>$products]);
     }
@@ -552,7 +482,7 @@ class ProductController extends Controller
     public function homeProducts(Request $request)
     {
         $userId = Auth::user()->id ?? null;
-        $query = Product::with(['media', 'variations','categories','variations.options',
+        $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
             $q->where('user_id', $userId);
         }])->where('is_visible', 1)->where('is_home', 1);
@@ -577,24 +507,7 @@ class ProductController extends Controller
         $products = $query->paginate($perPage)->withQueryString();
 
         $products->getCollection()->transform(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-
-                $minVariation = $product->variations->sortBy('price')->first();
-
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-
-            return $product;
+            return $this->hydrateProductForApi($product, true);
         });
         return response()->json(['status'=>true, 'message'=>'Is Home products fetched successfully.','data'=>$products]);
     }
@@ -602,7 +515,7 @@ class ProductController extends Controller
     public function featuredProducts(Request $request)
     {
         $userId = Auth::user()->id ?? null;
-        $query = Product::with(['media', 'variations', 'categories','variations.options',
+        $query = Product::with(['media', 'variations', 'categories', 'variations.options', 'originCountry',
             'wishlists' => function ($q) use ($userId) {
             $q->where('user_id', $userId);
         }])->where('is_visible', 1)->where('is_featured', 1);
@@ -627,24 +540,7 @@ class ProductController extends Controller
         $products = $query->paginate($perPage)->withQueryString();
 
         $products->getCollection()->transform(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-
-                $minVariation = $product->variations->sortBy('price')->first();
-
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-
-            return $product;
+            return $this->hydrateProductForApi($product, true);
         });
         return response()->json(['status'=>true, 'message'=>'is featured products fetched successfully.','data'=>$products]);
     }
@@ -667,6 +563,7 @@ class ProductController extends Controller
                 'media',
                 'variations',
                 'categories',
+                'originCountry',
                 'variations.options',
                 'wishlists' => function ($q) use ($userId) {
                     $q->where('user_id', $userId);
@@ -681,23 +578,7 @@ class ProductController extends Controller
         })->filter()->values();
 
         $products = $products->map(function ($product) {
-
-            $mediaCollection = $product->getMedia('product_image');
-            $media = $mediaCollection->firstWhere('custom_properties.is_main', true)
-                ?? $mediaCollection->first();
-
-            $product->image_url = $media?->getUrl();
-            $product->final_price = $product->price;
-
-            if ($product->variations && $product->variations->count()) {
-                $minVariation = $product->variations->sortBy('price')->first();
-                $product->final_price = $minVariation->price;
-                $product->variation_name = $minVariation->variation_name;
-            } else {
-                $product->variation_name = '';
-            }
-
-            return $product;
+            return $this->hydrateProductForApi($product, true);
         });
 
         return response()->json([
@@ -705,6 +586,33 @@ class ProductController extends Controller
             'message' => 'Best selling products fetched successfully.',
             'data' => $products
         ]);
+    }
+
+    private function hydrateProductForApi($product, bool $includeWishlist = false)
+    {
+        if (! $product instanceof Product) {
+            return $product;
+        }
+
+        $mediaCollection = $product->getMedia('product_image');
+        $media = $mediaCollection->firstWhere('custom_properties.is_main', true) ?? $mediaCollection->first();
+
+        $product->image_url = $media?->getUrl();
+        $product->final_price = $product->price;
+        $product->variation_name = '';
+        $product->origin_name = $product->originCountry?->name;
+
+        if ($product->variations && $product->variations->count()) {
+            $minVariation = $product->variations->sortBy('price')->first();
+            $product->final_price = $minVariation->price;
+            $product->variation_name = $minVariation->variation_name;
+        }
+
+        if ($includeWishlist && $product->relationLoaded('wishlists')) {
+            $product->is_wishlisted = $product->wishlists->isNotEmpty();
+        }
+
+        return $product;
     }
 
 }

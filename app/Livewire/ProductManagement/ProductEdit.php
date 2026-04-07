@@ -4,6 +4,7 @@ namespace App\Livewire\ProductManagement;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Country;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductSpecification;
@@ -51,6 +52,8 @@ class ProductEdit extends Component
     public $slug;
 
     public $brand_id;
+
+    public $origin;
 
     public $product_type = 'simple';
 
@@ -121,6 +124,8 @@ class ProductEdit extends Component
 
     public $brands = [];
 
+    public $countries = [];
+
     public $deletedVariations = [];
 
     public $deletedOptions = [];
@@ -140,6 +145,7 @@ class ProductEdit extends Component
         $this->fill([
             'name' => $this->product->name,
             'brand_id' => $this->product->brand_id,
+            'origin' => $this->product->origin,
             'product_grade_id' => $this->product->product_grade_id,
             'product_type' => $this->product->product_type,
             'ratti' => (float) $this->product->ratti,
@@ -175,6 +181,7 @@ class ProductEdit extends Component
             }])
             ->get();
         $this->brands = Brand::where('is_visible', 1)->get();
+        $this->countries = Country::where('is_visible', 1)->orderBy('name')->get();
 
         $this->selected_category = $this->product->categories()->pluck('categories.id')->toArray();
 
@@ -790,6 +797,7 @@ class ProductEdit extends Component
             1 => [
                 'name' => 'required',
                 'brand_id' => 'nullable',
+                'origin' => 'nullable|exists:countries,id',
                 'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'nullable|array',
                 'selected_category.*' => 'exists:categories,id',
@@ -887,6 +895,8 @@ class ProductEdit extends Component
 
     private function persist()
     {
+        //dd($this->ratti, $this->carat, $this->price);
+
         if ($this->product_type == 'attribute') {
             $this->price = 0;
             $this->discount_rate = 0;
@@ -900,6 +910,7 @@ class ProductEdit extends Component
         $this->product->name = $this->name;
         $this->product->slug = createSlug($this->name, Product::class);
         $this->product->brand_id = $this->brand_id;
+        $this->product->origin = $this->origin;
         $this->product->product_grade_id = $this->product_grade_id;
         $this->product->product_type = $this->product_type ?? 'simple';
         $this->product->ratti = $this->ratti;

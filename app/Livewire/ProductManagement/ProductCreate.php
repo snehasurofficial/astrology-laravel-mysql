@@ -36,6 +36,7 @@ class ProductCreate extends Component
     public $name;
     public $slug;
     public $brand_id;
+    public $origin;
     public $product_type = 'simple';
     public $short_description = '';
     public $long_description = '';
@@ -80,6 +81,7 @@ class ProductCreate extends Component
     public $carat = 0;
 
     public $product_grades = [];
+    public $countries = [];
 
     public function mount()
     {
@@ -91,6 +93,7 @@ class ProductCreate extends Component
         ];
         $this->video_links = $this->video_links ? $this->video_links : [''];
         $this->product_grades = ProductGrade::all();
+        $this->countries = Country::where('is_visible', 1)->orderBy('name')->get();
     }
 
     public function updatedPrice()
@@ -349,6 +352,7 @@ class ProductCreate extends Component
             1 => [
                 'name' => 'required',
                 'brand_id' => 'nullable',
+                'origin' => 'nullable|exists:countries,id',
                 'product_grade_id' => 'nullable|exists:product_grades,id',
                 'selected_category' => 'required|array|min:1',
                 'selected_category.*' => 'exists:categories,id',
@@ -445,6 +449,7 @@ class ProductCreate extends Component
         $product->name = $this->name;
         $product->slug = createSlug($this->name, Product::class);
         $product->brand_id = $this->brand_id;
+        $product->origin = $this->origin;
         $product->product_grade_id = $this->product_grade_id;
         $product->product_type = $this->product_type ?? 'simple';
         $product->ratti = $this->ratti;
@@ -502,12 +507,12 @@ class ProductCreate extends Component
             mkdir($safeTmpDir, 0777, true);
         }
         foreach ($previews as $i => $img) {
-            if (empty($img['tmp']) || !\Storage::exists($img['tmp'])) {
+            if (empty($img['tmp']) || ! Storage::exists($img['tmp'])) {
                 continue;
             }
-            $originalPath = \Storage::path($img['tmp']);
+            $originalPath = Storage::path($img['tmp']);
             if (!file_exists($originalPath)) {
-                \Log::warning('ProductCreate: Tmp file missing', ['path' => $originalPath]);
+                Log::warning('ProductCreate: Tmp file missing', ['path' => $originalPath]);
                 continue;
             }
             $filename = uniqid('product_', true).'.webp';
@@ -517,7 +522,7 @@ class ProductCreate extends Component
                 ->usingFileName($filename)
                 ->withCustomProperties(['is_main' => $img['is_main'] == 1])
                 ->toMediaCollection('product_image');
-            \Storage::delete($img['tmp']);
+            Storage::delete($img['tmp']);
             $previews[$i]['tmp'] = null;
         }
         $this->pendingPreviews = null;
@@ -581,6 +586,7 @@ class ProductCreate extends Component
         return view('livewire.product-management.create', [
             'categorys' => $categorys,
             'brands' => $brands,
+            'countries' => $this->countries,
             'product_grades' => $this->product_grades,
         ]);
     }

@@ -1,16 +1,93 @@
 # Review API Examples
 
-## Endpoint
+## List Reviews Endpoint
 
-- Method: `POST`
+- Method: `GET`
 - URL: `/api/v1/reviews`
-- Auth: required via the existing `auth:api` middleware
+- Auth: not required
 
 Base local URL:
 
 ```text
 http://127.0.0.1:8000/api/v1/reviews
 ```
+
+## List Reviews Query Parameters
+
+- `reviewable_type` - Required. `product`, `course`, or `astrologer`
+- `reviewable_id` - Required. Target item ID
+- `sort_by` - Optional. `recent`, `helpful`, `rating_high`, `rating_low`
+- `rating` - Optional. Exact rating from `1` to `5`
+- `verified_only` - Optional. `true` or `false`
+- `per_page` - Optional. Between `1` and `50`
+
+## List Reviews cURL Examples
+
+### Product Reviews
+
+```bash
+curl --request GET "http://127.0.0.1:8000/api/v1/reviews?reviewable_type=product&reviewable_id=12" \
+  --header "Accept: application/json"
+```
+
+### Course Reviews Sorted By Highest Rating
+
+```bash
+curl --request GET "http://127.0.0.1:8000/api/v1/reviews?reviewable_type=course&reviewable_id=5&sort_by=rating_high" \
+  --header "Accept: application/json"
+```
+
+### Verified Astrologer Reviews Only
+
+```bash
+curl --request GET "http://127.0.0.1:8000/api/v1/reviews?reviewable_type=astrologer&reviewable_id=9&verified_only=1&per_page=20" \
+  --header "Accept: application/json"
+```
+
+## List Reviews Success Response
+
+```json
+{
+  "status": true,
+  "message": "Reviews fetched successfully.",
+  "data": [
+    {
+      "id": 10,
+      "rating": 5,
+      "title": "Excellent product",
+      "comment": "Very good experience with the product quality, packaging, and delivery time.",
+      "is_verified_purchase": true,
+      "helpful_count": 8,
+      "not_helpful_count": 1,
+      "helpfulness_score": 88.9,
+      "created_at": "2026-04-07T10:30:00.000000Z",
+      "user": {
+        "id": 5,
+        "name": "John Doe"
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 10,
+    "total": 1
+  },
+  "filters": {
+    "reviewable_type": "product",
+    "reviewable_id": 12,
+    "sort_by": "recent",
+    "rating": null,
+    "verified_only": false
+  }
+}
+```
+
+## Submit Review Endpoint
+
+- Method: `POST`
+- URL: `/api/v1/reviews`
+- Auth: required via the existing `auth:api` middleware
 
 ## Headers
 
@@ -123,10 +200,10 @@ curl --request POST "http://127.0.0.1:8000/api/v1/reviews" \
 ```json
 {
   "status": false,
-  "message": "Validation failed.",
+  "message": "The comment must be at least 20 characters.",
   "errors": {
     "comment": [
-      "The comment field is required."
+      "The comment must be at least 20 characters."
     ]
   }
 }

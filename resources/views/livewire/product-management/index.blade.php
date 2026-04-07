@@ -77,6 +77,7 @@
                                     <tr>
                                         <th>Sl.no</th>
                                         <th style="width:200px;">Title</th>
+                                        <th>Origin</th>
                                         <th style="cursor:pointer" wire:click="sortBy('price')">
                                             Price
                                             @if($sortField === 'price')
@@ -109,6 +110,8 @@
                                         <td class="fw-semibold text-truncate" style="max-width:200px;">
                                             {{ $product->name }}
                                         </td>
+
+                                        <td>{{ $product->originCountry?->name ?? '—' }}</td>
 
 
                                         <!-- Price -->

@@ -183,6 +183,19 @@
                                                     @enderror
                                                 </div>
 
+                                                <div class="mb-3">
+                                                    <label class="form-label">Origin Country</label>
+                                                    <select class="form-select" wire:model="origin">
+                                                        <option value="">Select Country</option>
+                                                        @foreach($countries as $country)
+                                                            <option value="{{ $country->id }}">{{ $country->name }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    @error('origin')
+                                                        <small class="text-danger">{{ $message }}</small>
+                                                    @enderror
+                                                </div>
+
                                                 <!-- Product Grade -->
                                                 <div class="mb-3">
                                                     <label class="form-label">

@@ -23,7 +23,7 @@ class Products extends Component
     public function updatingFilterNew() { $this->resetPage(); }
     public function updatingFilterStatus() { $this->resetPage(); }
     public function updatingPerPage() { $this->resetPage(); }
- 
+
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
 
@@ -56,7 +56,7 @@ class Products extends Component
      |-------------------------*/
     protected function query()
     {
-        $q = Product::query();
+        $q = Product::query()->with('originCountry');
 
         if ($this->search) {
             $q->where('name', 'like', '%'.$this->search.'%');

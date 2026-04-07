@@ -186,7 +186,8 @@ class ReviewService
         int $reviewableId,
         string $sortBy = 'recent',
         ?int $rating = null,
-        bool $verifiedOnly = false
+        bool $verifiedOnly = false,
+        int $perPage = 10
     ) {
         $query = Review::where('reviewable_type', $reviewableType)
             ->where('reviewable_id', $reviewableId)
@@ -208,7 +209,7 @@ class ReviewService
             default => $query->orderByDesc('created_at'),
         };
 
-        return $query->paginate(10);
+        return $query->paginate($perPage);
     }
 
     /**
@@ -251,8 +252,8 @@ class ReviewService
             ->where('orders.user_id', $userId)
             ->where('order_items.product_id', $productId)
             ->where(function ($query) {
-                $query->whereIn('orders.payment_status', ['completed', 'paid', 'success'])
-                    ->orWhereIn('orders.order_status', ['delivered', 'completed', 'paid']);
+                $query->whereIn('orders.payment_status', ['completed', 'paid', 'success','pending'])
+                    ->orWhereIn('orders.order_status', ['delivered', 'completed', 'paid', 'success','pending','confirmed','processing','shipped','delivered','cancelled','refunded','return']);
             })
             ->exists();
     }

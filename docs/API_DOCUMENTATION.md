@@ -270,6 +270,107 @@ Accept: application/json
 }
 ```
 
+---
+
+## Reviews
+
+### Get Reviews For An Item
+**GET** `/reviews`
+
+Public endpoint for fetching approved reviews for a product, course, or astrologer.
+
+**Query Parameters:**
+- `reviewable_type` - Required. One of `product`, `course`, `astrologer`
+- `reviewable_id` - Required. Target item ID
+- `sort_by` - Optional. One of `recent`, `helpful`, `rating_high`, `rating_low`
+- `rating` - Optional. Filter by exact rating from `1` to `5`
+- `verified_only` - Optional. Filter verified purchase reviews only
+- `per_page` - Optional. Items per page, `1` to `50`
+
+**Example:** `/reviews?reviewable_type=product&reviewable_id=12&sort_by=helpful&verified_only=1`
+
+**Response (200):**
+```json
+{
+  "status": true,
+  "message": "Reviews fetched successfully.",
+  "data": [
+    {
+      "id": 10,
+      "rating": 5,
+      "title": "Excellent product",
+      "comment": "Very good experience with the product quality, packaging, and delivery time.",
+      "is_verified_purchase": true,
+      "helpful_count": 8,
+      "not_helpful_count": 1,
+      "helpfulness_score": 88.9,
+      "created_at": "2026-04-07T10:30:00.000000Z",
+      "user": {
+        "id": 5,
+        "name": "John Doe"
+      }
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 10,
+    "total": 1
+  },
+  "filters": {
+    "reviewable_type": "product",
+    "reviewable_id": 12,
+    "sort_by": "helpful",
+    "rating": null,
+    "verified_only": true
+  }
+}
+```
+
+### Get Review Summary
+**GET** `/reviews/summary` 🔒
+
+Returns total approved reviews and average rating for a product, course, or astrologer.
+
+**Query Parameters:**
+- `reviewable_type` - Required. One of `product`, `course`, `astrologer`
+- `reviewable_id` - Required. Target item ID
+
+### Submit Review
+**POST** `/reviews` 🔒
+
+Creates a new review for a product, course, or astrologer after eligibility checks.
+
+**Request:**
+```json
+{
+  "reviewable_type": "product",
+  "reviewable_id": 12,
+  "rating": 5,
+  "title": "Excellent product",
+  "comment": "Very good experience with the product quality, packaging, and delivery time."
+}
+```
+
+**Response (201):**
+```json
+{
+  "status": true,
+  "message": "Review submitted successfully and is pending approval.",
+  "data": {
+    "id": 1,
+    "user_id": 5,
+    "reviewable_type": "App\\Models\\Product",
+    "reviewable_id": 12,
+    "rating": 5,
+    "title": "Excellent product",
+    "comment": "Very good experience with the product quality, packaging, and delivery time.",
+    "is_verified_purchase": true,
+    "status": "pending"
+  }
+}
+```
+
 ### Create Order
 **POST** `/orders` 🔒
 

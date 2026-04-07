@@ -34,7 +34,7 @@ class ProductSearchController extends Controller
         $results = Cache::remember($cacheKey, 300, function () use ($q, $categoryIds, $brandId, $minPrice, $maxPrice, $inStock, $sort, $perPage, $ratti, $carat, $minRatti, $maxRatti, $minCarat, $maxCarat, $gradeId, $gradeName) {
             $query = Product::query()
                 ->select('products.*')
-                ->with(['categories', 'brand', 'tags', 'media', 'productGrade'])
+                ->with(['categories', 'brand', 'tags', 'media', 'productGrade', 'originCountry'])
                 ->where('products.is_visible', 1);
 
             if ($q !== '') {
@@ -121,7 +121,7 @@ class ProductSearchController extends Controller
             }
 
             $products = $query->paginate($perPage);
-            
+
             $products->getCollection()->transform(function ($product) {
                 $media = $product->getMedia('product_image')->first();
                 $product->image_url = $media?->getUrl();

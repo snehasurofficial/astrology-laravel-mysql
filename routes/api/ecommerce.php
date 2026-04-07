@@ -30,6 +30,7 @@ Route::prefix('v1')->group(function () {
     // Route::post('login', [ProductController::class, 'login']);
 
     Route::middleware('jwt.optional')->group(function () {
+        Route::get('/reviews', [ReviewController::class, 'index']);
         Route::post('delete-wishlist', [CartController::class, 'delete_from_wishlist']);
         Route::get('products',[ProductController::class,'index']);
         Route::get('special-products',[ProductController::class,'specialProducts']);

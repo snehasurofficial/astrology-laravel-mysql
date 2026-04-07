@@ -18,6 +18,8 @@ class ProductSearchResource extends JsonResource
             'categories' => $this->categories->pluck('name')->values(),
             'grade' => $this->productGrade?->name,
             'product_grade_id' => $this->product_grade_id,
+            'origin' => $this->originCountry?->name,
+            'origin_id' => $this->origin,
             'ratti' => $this->ratti,
             'carat' => $this->carat,
             'brand' => $this->brand?->name,
