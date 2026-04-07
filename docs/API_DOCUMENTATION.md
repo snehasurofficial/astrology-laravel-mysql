@@ -238,11 +238,179 @@ Accept: application/json
 ### Cancel Booking
 **POST** `/bookings/{id}/cancel` 🔒
 
+### List Astrologer Abuse Reports
+**GET** `/astrologer-abuse-reports` 🔒
+
+For authenticated astrologers only. Returns the abuse reports submitted by the logged-in astrologer.
+
+**Query Parameters:**
+- `status` - Optional status filter such as `submitted`
+- `per_page` - Optional page size, max `100`
+
+**Response (200):**
+```json
+{
+  "status": true,
+  "message": "Abuse reports fetched successfully.",
+  "data": [
+    {
+      "id": 1,
+      "appointment_id": 123,
+      "astrologer_id": 10,
+      "customer_id": 45,
+      "appointment_status": "completed",
+      "astrologer_name": "Astro John",
+      "customer_name": "Jane Doe",
+      "customer_email": "jane@example.com",
+      "customer_phone": "+911234567890",
+      "customer_user_code": "CUS001",
+      "reason": "Abusive language",
+      "details": "Customer used abusive language during the call.",
+      "status": "submitted",
+      "reported_at": "2026-04-07T12:00:00.000000Z"
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1
+  },
+  "filters": {
+    "status": "submitted"
+  }
+}
+```
+
+### Submit Astrologer Abuse Report
+**POST** `/astrologer-abuse-reports` 🔒
+
+For authenticated astrologers only. The appointment must belong to the logged-in astrologer.
+
+**Request:**
+```json
+{
+  "appointment_id": 123,
+  "reason": "Abusive language",
+  "details": "Customer used repeated abusive language during the consultation."
+}
+```
+
+**Response (201):**
+```json
+{
+  "status": true,
+  "message": "Abuse report submitted successfully.",
+  "data": {
+    "id": 1,
+    "appointment_id": 123,
+    "astrologer_id": 10,
+    "customer_id": 45,
+    "reason": "Abusive language",
+    "details": "Customer used repeated abusive language during the consultation.",
+    "status": "submitted",
+    "reported_at": "2026-04-07T12:00:00.000000Z"
+  }
+}
+```
+
+**Possible Errors:**
+- `403` when the authenticated user is not an astrologer
+- `403` when the appointment belongs to another astrologer
+- `422` when the appointment was already reported
+
 ### Get Astrologers
 **GET** `/astrologers`
 
 ### Get Astrologer Details
 **GET** `/astrologers/{id}`
+
+---
+
+## Help And Support
+
+### List Support Tickets
+**GET** `/support-tickets` 🔒
+
+Returns support tickets created by the authenticated user.
+
+**Query Parameters:**
+- `status` - Optional ticket status filter
+- `category` - Optional category filter
+- `context` - Optional context filter: `user`, `student`, `astrologer`
+- `per_page` - Optional page size, max `100`
+
+**Response (200):**
+```json
+{
+  "status": true,
+  "message": "Support tickets fetched successfully.",
+  "data": [
+    {
+      "id": 15,
+      "category": "other",
+      "subject": "Need help with my account",
+      "description": "I need assistance with my profile settings.",
+      "reason": "Profile issue",
+      "status": "open",
+      "context": "user",
+      "model_type": "App\\Models\\User",
+      "model_id": 7,
+      "attachments": []
+    }
+  ],
+  "meta": {
+    "current_page": 1,
+    "last_page": 1,
+    "per_page": 15,
+    "total": 1
+  }
+}
+```
+
+### Get Support Ticket Details
+**GET** `/support-tickets/{supportTicket}` 🔒
+
+Returns one support ticket if it belongs to the authenticated user.
+
+### Create Support Ticket
+**POST** `/support-tickets` 🔒
+
+Creates a general help and support ticket for a `user`, `student`, or `astrologer` context.
+
+**Request:**
+```json
+{
+  "context": "astrologer",
+  "category": "other",
+  "subject": "Need help with consultation issue",
+  "description": "I need support regarding a consultation workflow issue.",
+  "reason": "Consultation support"
+}
+```
+
+**Multipart attachments:**
+- `attachments[]` optional files, up to 5 files
+
+**Response (201):**
+```json
+{
+  "status": true,
+  "message": "Support ticket submitted successfully.",
+  "data": {
+    "id": 16,
+    "category": "other",
+    "subject": "Need help with consultation issue",
+    "description": "I need support regarding a consultation workflow issue.",
+    "reason": "Consultation support",
+    "status": "open",
+    "context": "astrologer",
+    "model_type": "App\\Models\\Astrologer",
+    "model_id": 3,
+    "attachments": []
+  }
+}
+```
 
 ---
 

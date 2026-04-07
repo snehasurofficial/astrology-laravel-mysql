@@ -10,6 +10,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 class SupportTicket extends Model implements HasMedia
 {
     use InteractsWithMedia;
+
     protected $casts = [
         'custom_properties' => 'array',
     ];
@@ -30,9 +31,14 @@ class SupportTicket extends Model implements HasMedia
         'closed_at',
     ];
 
-    public function related(): MorphTo
+    public function model(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public function related(): MorphTo
+    {
+        return $this->morphTo(__FUNCTION__, 'model_type', 'model_id');
     }
 
     /**

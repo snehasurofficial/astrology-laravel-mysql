@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 // Astrologer/Consultant API routes
 
 use App\Http\Controllers\Api\V1\AstrologerApiController;
+use App\Http\Controllers\Api\V1\AstrologerAbuseReportController;
 use App\Http\Controllers\Api\V1\BookingController;
 
 
@@ -27,6 +28,8 @@ Route::prefix('v1')->group(function () {
 
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/booking-by-id/{id}', [BookingController::class, 'getBookingById']);
+		Route::get('/astrologer-abuse-reports', [AstrologerAbuseReportController::class, 'index']);
+		Route::post('/astrologer-abuse-reports', [AstrologerAbuseReportController::class, 'store']);
 		Route::patch('/bookings/{id}/astrologer-note', [BookingController::class, 'updateAstrologerNote']);
 		Route::patch('/bookings/{id}/astrologer-note-status', [BookingController::class, 'updateAstrologerNoteStatus']);
 		Route::patch('/booking-by-id/{id}', [BookingController::class, 'updateBookingById']);

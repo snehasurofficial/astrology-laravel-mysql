@@ -1,0 +1,412 @@
+{
+  "info": {
+    "_postman_id": "6c4e3b7b-67d8-4c69-a1eb-2b0b2cc66791",
+    "name": "Support Ticket API",
+    "description": "Postman collection for testing the authenticated help and support ticket endpoints for user, student, and astrologer contexts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "auth_token",
+      "value": "YOUR_SANCTUM_TOKEN"
+    },
+    {
+      "key": "support_ticket_id",
+      "value": "1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Support Tickets",
+      "item": [
+        {
+          "name": "List Support Tickets",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets?context=astrologer&status=open&per_page=15",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ],
+              "query": [
+                {
+                  "key": "context",
+                  "value": "astrologer"
+                },
+                {
+                  "key": "status",
+                  "value": "open"
+                },
+                {
+                  "key": "per_page",
+                  "value": "15"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Support Ticket Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets/{{support_ticket_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets",
+                "{{support_ticket_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create User Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"context\": \"user\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with my account\",\n  \"description\": \"I need support with updating my profile details.\",\n  \"reason\": \"Profile support\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create User Support Ticket With Attachments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "context",
+                  "value": "user",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "other",
+                  "type": "text"
+                },
+                {
+                  "key": "subject",
+                  "value": "Need help with my account",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "I need support with updating my profile details and I have attached screenshots.",
+                  "type": "text"
+                },
+                {
+                  "key": "reason",
+                  "value": "Profile support",
+                  "type": "text"
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Student Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"context\": \"student\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with my enrolled course\",\n  \"description\": \"I cannot access one of my purchased lessons.\",\n  \"reason\": \"Course access issue\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Student Support Ticket With Attachments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "context",
+                  "value": "student",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "other",
+                  "type": "text"
+                },
+                {
+                  "key": "subject",
+                  "value": "Need help with my enrolled course",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "I cannot access one of my purchased lessons and I have attached screenshots.",
+                  "type": "text"
+                },
+                {
+                  "key": "reason",
+                  "value": "Course access issue",
+                  "type": "text"
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Astrologer Support Ticket",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"context\": \"astrologer\",\n  \"category\": \"other\",\n  \"subject\": \"Need help with consultation issue\",\n  \"description\": \"I need support regarding a consultation workflow issue.\",\n  \"reason\": \"Consultation support\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Astrologer Support Ticket With Attachments",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "context",
+                  "value": "astrologer",
+                  "type": "text"
+                },
+                {
+                  "key": "category",
+                  "value": "other",
+                  "type": "text"
+                },
+                {
+                  "key": "subject",
+                  "value": "Need help with consultation issue",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "I need support regarding a consultation workflow issue and I have attached screenshots.",
+                  "type": "text"
+                },
+                {
+                  "key": "reason",
+                  "value": "Consultation support",
+                  "type": "text"
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                },
+                {
+                  "key": "attachments[]",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/support-tickets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "support-tickets"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

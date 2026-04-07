@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\WalletController;
 use App\Http\Controllers\Api\V1\PaymentGatewayController;
 use App\Http\Controllers\Api\V1\BlogPostController;
+use App\Http\Controllers\Api\V1\SupportTicketController;
 
 // Webhooks and campaign
 Route::post('/paypal/webhook', [PayPalWebhookController::class, 'handle']);
@@ -42,6 +43,9 @@ Route::prefix('v1')->group(function () {
 
 	// Orders
 	Route::middleware('auth:sanctum')->group(function () {
+		Route::get('/support-tickets', [SupportTicketController::class, 'index']);
+		Route::get('/support-tickets/{supportTicket}', [SupportTicketController::class, 'show']);
+		Route::post('/support-tickets', [SupportTicketController::class, 'store']);
 		Route::get('/orders', [OrderController::class, 'index']);
 		Route::post('/orders', [OrderController::class, 'store']);
 		Route::get('/orders/{id}', [OrderController::class, 'show']);
