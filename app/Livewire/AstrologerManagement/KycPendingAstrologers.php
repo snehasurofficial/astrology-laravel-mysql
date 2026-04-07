@@ -6,7 +6,6 @@ use App\Models\Astrologer;
 use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
-use Livewire\Attributes\On;
 use Livewire\WithPagination;
 
 class KycPendingAstrologers extends Component
@@ -17,7 +16,6 @@ class KycPendingAstrologers extends Component
     public $filterStatus = '';
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
-    public $deleteId = null;
 
     public function updatingSearch(): void
     {
@@ -31,48 +29,44 @@ class KycPendingAstrologers extends Component
 
     public function confirmDelete($astrologerId): void
     {
-        $this->deleteId = $astrologerId;
+        $astrologerId = (int) $astrologerId;
+        if ($astrologerId <= 0) {
+            return;
+        }
 
-        $this->js("
-            Swal.fire({
-                title: 'Are you sure?',
-                text: 'This astrologer and all related data will be permanently deleted!',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#d33',
-                cancelButtonColor: '#3085d6',
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Livewire.dispatch('deleteConfirmed');
-                }
-            });
-        ");
+        $this->js(
+            "Swal.fire({".
+            "title: 'Are you sure?',".
+            "text: 'This astrologer and all related data will be permanently deleted!',".
+            "icon: 'warning',".
+            "showCancelButton: true,".
+            "confirmButtonColor: '#d33',".
+            "cancelButtonColor: '#3085d6',".
+            "confirmButtonText: 'Yes, delete it!',".
+            "cancelButtonText: 'Cancel'".
+            "}).then((result) => { if (result.isConfirmed) { \$wire.call('delete', {$astrologerId}); } });"
+        );
     }
 
-    #[On('deleteConfirmed')]
-    public function deleteConfirmed(): void
+    public function delete(int $id): void
     {
-        if (! $this->deleteId) {
+        if ($id <= 0) {
             return;
         }
 
         try {
-            $astrologer = Astrologer::findOrFail($this->deleteId);
+            $astrologer = Astrologer::findOrFail($id);
             $astrologer->delete();
 
             $this->toast('Deleted!', 'Astrologer deleted successfully.', 'success');
             $this->resetPage();
         } catch (\Throwable $exception) {
             Log::error('Failed to delete pending astrologer', [
-                'astrologer_id' => $this->deleteId,
+                'astrologer_id' => $id,
                 'message' => $exception->getMessage(),
             ]);
 
             $this->toast('Error', 'Failed to delete astrologer.', 'error');
-        } finally {
-            $this->deleteId = null;
         }
     }
 
