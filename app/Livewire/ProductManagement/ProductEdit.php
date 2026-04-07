@@ -666,22 +666,14 @@ class ProductEdit extends Component
 
             return;
         }
+
+        $numericValue = (float) $value;
         // Only use the helper for price, and use the same conversion logic as updatedCarat
         $rattiPrice = getFirstRattiPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
-        $this->price = $rattiPrice ? round($value * $rattiPrice, 2) : 0;
-        // For carat conversion, use the first valid RattiCarat conversion rate
-        $rate = null;
-        if (! empty($this->selected_category)) {
-            foreach ($this->selected_category as $catId) {
-                if ($catId) {
-                    $rate = RattiCarat::where('category_id', $catId)->first();
-                    if ($rate && $rate->carat) {
-                        break;
-                    }
-                }
-            }
-        }
-        $this->carat = ($rate && $rate->carat) ? round($value * $rate->carat, 3) : 0;
+        $this->price = $rattiPrice ? round($numericValue * $rattiPrice, 2) : 0;
+
+        $conversionRatio = $this->resolveRattiCaratRatio();
+        $this->carat = $conversionRatio ? round($numericValue * $conversionRatio, 3) : $this->carat;
         $this->calculatePrice();
     }
 
@@ -694,23 +686,39 @@ class ProductEdit extends Component
 
             return;
         }
+
+        $numericValue = (float) $value;
         // Only use the helper for price, and use the same conversion logic as before
         $caratPrice = getFirstCaratPriceFromCategories($this->selected_category, (int) $this->product_grade_id);
-        $this->price = $caratPrice ? round($value * $caratPrice, 2) : 0;
-        // For ratti conversion, use the first valid RattiCarat conversion rate
-        $rate = null;
-        if (! empty($this->selected_category)) {
-            foreach ($this->selected_category as $catId) {
-                if ($catId) {
-                    $rate = RattiCarat::where('category_id', $catId)->first();
-                    if ($rate && $rate->carat) {
-                        break;
-                    }
-                }
-            }
-        }
-        $this->ratti = ($rate && $rate->carat) ? round($value / $rate->carat, 3) : 0;
+        $this->price = $caratPrice ? round($numericValue * $caratPrice, 2) : 0;
+
+        $conversionRatio = $this->resolveRattiCaratRatio();
+        $this->ratti = $conversionRatio ? round($numericValue / $conversionRatio, 3) : $this->ratti;
         $this->calculatePrice();
+    }
+
+    protected function resolveRattiCaratRatio(): ?float
+    {
+        $conversion = null;
+
+        if (! empty($this->selected_category)) {
+            $conversion = RattiCarat::whereIn('category_id', array_filter($this->selected_category))
+                ->where('ratti', '>', 0)
+                ->where('carat', '>', 0)
+                ->first();
+        }
+
+        if (! $conversion) {
+            $conversion = RattiCarat::where('ratti', '>', 0)
+                ->where('carat', '>', 0)
+                ->first();
+        }
+
+        if (! $conversion) {
+            return null;
+        }
+
+        return round(((float) $conversion->carat) / ((float) $conversion->ratti), 6);
     }
 
     /**
