@@ -138,12 +138,10 @@
                                                        title="Edit">
                                                         <i class="feather-edit"></i>
                                                     </a>--}}
-                                                    <button type="button"
-                                                        wire:click="confirmDelete({{ $astrologer->id }})"
-                                                        class="btn btn-sm btn-light-danger"
-                                                        title="Delete">
-                                                        <i class="feather-trash-2"></i>
-                                                    </button>
+                                                                                            <button type="button" class="btn btn-sm btn-danger"
+                                                                                                onclick="if(confirm('Delete this astrologer?')) { @this.call('deleteConfirmed', {{ $astrologer->id }}) }">
+                                                                                                Delete
+                                                                                            </button>
                                                 </div>
                                             </td>
                                         </tr>

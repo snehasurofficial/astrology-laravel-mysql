@@ -48,7 +48,7 @@ class KycPendingAstrologers extends Component
         );
     }
 
-    public function delete(int $id): void
+    public function deleteConfirmed(int $id): void
     {
         if ($id <= 0) {
             return;

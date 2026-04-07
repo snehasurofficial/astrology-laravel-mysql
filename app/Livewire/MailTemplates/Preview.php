@@ -4,9 +4,11 @@ namespace App\Livewire\MailTemplates;
 
 use Livewire\Component;
 use App\Models\MailTemplate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class Preview extends Component
 {
@@ -39,11 +41,29 @@ class Preview extends Component
             return;
         }
 
-        Mail::html($renderedTemplate['html'], function ($message) use ($renderedTemplate) {
-            $message->to($this->to)->subject($renderedTemplate['subject']);
-        });
+        try {
+            Mail::html($renderedTemplate['html'], function ($message) use ($renderedTemplate) {
+                $message->to($this->to)->subject($renderedTemplate['subject']);
+            });
 
-        $this->toast('Success!', 'Test email sent to ' . $this->to, 'success');
+            $this->toast('Success!', 'Test email sent to ' . $this->to, 'success');
+        } catch (TransportExceptionInterface $exception) {
+            Log::error('Mail template test send failed', [
+                'template_id' => $this->templateId,
+                'to' => $this->to,
+                'message' => $exception->getMessage(),
+            ]);
+
+            $this->toast('Mail Error', 'SMTP authentication failed. Verify the configured mail username and password, or switch to the log mailer for local testing.', 'error');
+        } catch (\Throwable $exception) {
+            Log::error('Unexpected mail template test send failure', [
+                'template_id' => $this->templateId,
+                'to' => $this->to,
+                'message' => $exception->getMessage(),
+            ]);
+
+            $this->toast('Mail Error', 'Unable to send the test email right now.', 'error');
+        }
     }
 
 
