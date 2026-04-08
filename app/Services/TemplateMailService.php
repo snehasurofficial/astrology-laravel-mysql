@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\MailTemplate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 
 class TemplateMailService
 {
@@ -99,9 +98,13 @@ class TemplateMailService
         }
 
         try {
-            Mail::html($renderedTemplate['html'], function ($message) use ($toEmail, $toName, $renderedTemplate) {
-                $message->to($toEmail, $toName)->subject($renderedTemplate['subject']);
-            });
+            app(BrevoEmailService::class)->sendHtml(
+                $toEmail,
+                $toName,
+                $renderedTemplate['subject'],
+                $renderedTemplate['html'],
+                $renderedTemplate['text'] ?: null,
+            );
 
             return true;
         } catch (\Throwable $exception) {

@@ -22,6 +22,13 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'brevo' => [
+        'use_api' => env('BREVO_USE_API', false),
+        'api_key' => env('BREVO_API_KEY'),
+        'base_url' => env('BREVO_API_BASE_URL', 'https://api.brevo.com/v3'),
+        'timeout' => (int) env('BREVO_API_TIMEOUT', 15),
+    ],
+
     'ses' => [
         'key' => env('AWS_ACCESS_KEY_ID'),
         'secret' => env('AWS_SECRET_ACCESS_KEY'),

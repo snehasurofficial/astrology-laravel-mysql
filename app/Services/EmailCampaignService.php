@@ -7,7 +7,6 @@ use App\Models\CampaignSubscriber;
 use App\Models\CampaignRecipient;
 use App\Models\EmailTemplate;
 use App\Models\User;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
 
 class EmailCampaignService
@@ -45,7 +44,7 @@ class EmailCampaignService
             if (!CampaignRecipient::where('campaign_id', $campaign->id)
                 ->where('subscriber_id', $subscriberId)
                 ->exists()) {
-                
+
                 CampaignRecipient::create([
                     'campaign_id' => $campaign->id,
                     'subscriber_id' => $subscriberId,
@@ -147,10 +146,12 @@ class EmailCampaignService
         $content = $this->prepareContent($campaign, $recipient, $subscriber);
         $subject = $this->prepareSubject($campaign, $subscriber);
 
-        Mail::html($content, function ($message) use ($subscriber, $subject) {
-            $message->to($subscriber->email, $subscriber->name)
-                    ->subject($subject);
-        });
+        app(BrevoEmailService::class)->sendHtml(
+            $subscriber->email,
+            $subscriber->name,
+            $subject,
+            $content,
+        );
 
         $recipient->markAsSent();
     }
@@ -276,7 +277,7 @@ class EmailCampaignService
 
         foreach ($users as $user) {
             $exists = CampaignSubscriber::where('email', $user->email)->exists();
-            
+
             if (!$exists) {
                 CampaignSubscriber::create([
                     'email' => $user->email,

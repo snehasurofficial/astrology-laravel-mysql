@@ -106,6 +106,7 @@ class AstrologerProfilePage extends Component
         ]);
 
         $this->astrologer->refresh();
+        $emailSent = false;
 
         if ($this->astrologer->user) {
             $fieldLabels = collect($this->selectedIssueFields)
@@ -126,7 +127,7 @@ class AstrologerProfilePage extends Component
                     ]
                 );
 
-                $this->sendModerationEmail($templateMailService, 'astrologer-kyc-approved', $fieldLabels, $moderationNote);
+                $emailSent = $this->sendModerationEmail($templateMailService, 'astrologer-kyc-approved', $fieldLabels, $moderationNote);
             } else {
                 $message = 'Your astrologer profile requires some changes before approval.';
 
@@ -150,15 +151,19 @@ class AstrologerProfilePage extends Component
                     ]
                 );
 
-                $this->sendModerationEmail($templateMailService, 'astrologer-kyc-rejected', $fieldLabels, $moderationNote);
+                $emailSent = $this->sendModerationEmail($templateMailService, 'astrologer-kyc-rejected', $fieldLabels, $moderationNote);
             }
         }
 
         $this->toast(
             $this->moderationAction === 'approve' ? 'Profile approved' : 'Revision request sent',
             $this->moderationAction === 'approve'
-                ? 'The astrologer has been approved and notified.'
-                : 'The astrologer has been notified about the required changes.',
+                ? ($emailSent
+                    ? 'The astrologer has been approved and notified by email.'
+                    : 'The astrologer has been approved, but the email could not be sent. Check the mail logs or Brevo configuration.')
+                : ($emailSent
+                    ? 'The astrologer has been notified about the required changes by email.'
+                    : 'The revision request was saved, but the email could not be sent. Check the mail logs or Brevo configuration.'),
             $this->moderationAction === 'approve' ? 'success' : 'warning'
         );
 
@@ -191,16 +196,16 @@ class AstrologerProfilePage extends Component
         string $templateName,
         array $fieldLabels,
         string $moderationNote
-    ): void {
+    ): bool {
         $user = $this->astrologer->user;
 
         if (! $user || blank($user->email)) {
-            return;
+            return false;
         }
 
         $recipientName = trim($user->full_name ?: ($this->astrologer->display_name ?: $this->astrologer->name));
 
-        $templateMailService->send(
+        return $templateMailService->send(
             $templateName,
             $user->email,
             $recipientName !== '' ? $recipientName : null,

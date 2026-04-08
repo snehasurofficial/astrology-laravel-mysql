@@ -5,8 +5,8 @@ namespace App\Livewire\MailTemplates;
 use Livewire\Component;
 use App\Models\MailTemplate;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Auth;
+use App\Services\BrevoEmailService;
 use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -54,11 +54,15 @@ class Preview extends Component
         }
 
         try {
-            Mail::html($renderedTemplate['html'], function ($message) use ($renderedTemplate) {
-                $message->to($this->to)->subject($renderedTemplate['subject']);
-            });
+            app(BrevoEmailService::class)->sendHtml(
+                $this->to,
+                null,
+                $renderedTemplate['subject'],
+                $renderedTemplate['html'],
+                $renderedTemplate['text'] ?? null,
+            );
 
-            $this->toast('Success!', 'The SMTP server accepted the test email for ' . $this->to . '. If it does not arrive, check the spam folder and Brevo activity logs.', 'success');
+            $this->toast('Success!', 'The email request was accepted for ' . $this->to . '. If it does not arrive, check the spam folder and Brevo activity logs.', 'success');
         } catch (TransportExceptionInterface $exception) {
             Log::error('Mail template test send failed', [
                 'template_id' => $this->templateId,
@@ -154,6 +158,10 @@ public function loadSample()
 
         if (str_contains($message, 'Connection could not be established with host')) {
             return 'The SMTP server could not be reached. Verify the mail host, port, encryption, and firewall settings.';
+        }
+
+        if (str_contains(strtolower($message), 'brevo api request failed')) {
+            return 'Brevo rejected the email API request. Verify BREVO_API_KEY, the sender setup in Brevo, and the response in Brevo transactional logs.';
         }
 
         return 'Unable to send the test email right now. Check the mail configuration and server response in the application log.';
