@@ -135,23 +135,41 @@
                                                     </div>
 
                                                     <div class="rounded-4 overflow-hidden border" style="background:#fff7f0; border-color:#ffe0cc !important;">
-                                                        <div style="background:linear-gradient(135deg, #ff9800 0%, #f57c00 62%, #d96b00 100%); padding:28px 24px; color:#fff;">
-                                                            @if(config('app.email_logo_url'))
-                                                                <img src="{{ config('app.email_logo_url') }}"
-                                                                     alt="{{ config('app.email_logo_alt', config('app.company', config('app.name'))) }}"
-                                                                     style="max-height:44px; width:auto; display:block; margin-bottom:14px; background:rgba(255,255,255,0.15); padding:10px 12px; border-radius:16px;">
-                                                            @else
-                                                                <div class="badge bg-white text-warning border px-3 py-2 mb-3">No Logo Configured</div>
-                                                            @endif
+                                                        <div style="background:linear-gradient(135deg, #ff9800 0%, #f57c00 62%, #d96b00 100%); padding:0; color:#fff; position:relative;">
+                                                            <div style="padding:16px 22px; color:#ffffff; background:linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);">
+                                                                <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
+                                                                    <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width:0;">
+                                                                        @if(config('app.email_logo_url'))
+                                                                            <img src="{{ config('app.email_logo_url') }}"
+                                                                                 alt="{{ config('app.email_logo_alt', config('app.company', config('app.name'))) }}"
+                                                                                 style="max-height:40px; max-width:40px; width:auto; display:block; border-radius:14px; background:rgba(255,255,255,0.14); padding:8px; box-sizing:content-box; flex-shrink:0;">
+                                                                        @else
+                                                                            <div class="d-inline-flex align-items-center justify-content-center"
+                                                                                 style="width:40px; height:40px; border-radius:14px; background:rgba(255,255,255,0.14); color:#ffffff; font-size:18px; font-weight:700; flex-shrink:0;">
+                                                                                {{ strtoupper(substr(config('app.name'), 0, 1)) }}
+                                                                            </div>
+                                                                        @endif
 
-                                                            <div style="font-size:12px; letter-spacing:2px; text-transform:uppercase; opacity:0.9; margin-bottom:10px;">
-                                                                {{ config('app.name') }}
-                                                            </div>
-                                                            <div style="font-size:26px; font-weight:700; line-height:1.3; margin-bottom:10px;">
-                                                                Shared Email Header
-                                                            </div>
-                                                            <div style="font-size:14px; line-height:1.8; opacity:0.95; max-width:520px;">
-                                                                Wrapper-based templates inherit this global brand chrome, including logo, footer, social links, and tracking defaults.
+                                                                        <div style="min-width:0;">
+                                                                            <div style="font-size:20px; line-height:1.2; font-weight:700; margin:0; color:#ffffff;">
+                                                                                Profile Update Required
+                                                                            </div>
+                                                                            <div style="font-size:12px; line-height:1.55; max-width:420px; opacity:0.92; margin-top:4px;">
+                                                                                Action required to complete verification
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+
+                                                                    <div class="text-md-end" style="white-space:nowrap;">
+                                                                        <span class="badge rounded-pill border-0"
+                                                                              style="display:inline-block; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.16); color:#ffffff; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">
+                                                                            Attention Required
+                                                                        </span>
+                                                                        <div style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase; opacity:0.82; margin-top:6px;">
+                                                                            {{ config('app.name') }}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
                                                             </div>
                                                         </div>
 
