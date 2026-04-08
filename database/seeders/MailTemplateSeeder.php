@@ -108,44 +108,44 @@ HTML,
         MailTemplate::updateOrCreate(['name' => 'astrologer-kyc-rejected'], [
             'subject' => 'Changes required for your astrologer profile',
             'html_template' => <<<'HTML'
-<!--mail-template-meta:{"email_title":"Profile Update Required","email_intro":"Action required to complete verification","email_badge":"Attention Required","email_footer":"This is an automated message from {{ app_name }}.","use_wrapper":false}-->
-<div class="tm-fragment" style="padding:20px; font-family:Segoe UI, sans-serif;">
-    <div class="tm-card" style="max-width:600px; margin:auto; background:#fff; border-radius:16px; overflow:hidden; border:1px solid #ffe0cc;">
-        <div style="padding:25px; text-align:center;">
-            <h2 class="tm-title" style="margin:0; color:#f88300;">Action Required</h2>
-        </div>
-        <div style="padding:30px;">
-            <p class="tm-copy" style="font-size:16px; margin:0 0 16px 0;">Hi <strong>{{ recipient_name }}</strong>,</p>
-            <p class="tm-copy" style="color:#555; margin:0 0 18px 0;">
-                Your astrologer profile <strong>{{ astrologer_name }}</strong> needs some updates before approval.
-            </p>
-            <div class="tm-panel tm-panel-danger" style="background:#fff3f3; border:1px solid #ffcdd2; padding:20px; border-radius:12px; margin:20px 0 16px 0;">
-                <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 8px 0; border-collapse:collapse;">
-                    <tr>
-                        <td style="padding:0 10px 0 0; vertical-align:middle;">
-                            <span class="tm-chip" style="display:inline-block; width:30px; height:30px; border-radius:999px; background:#fde7e7; border:1px solid #ffcdd2; color:#d32f2f; text-align:center; font-size:18px; font-weight:700; line-height:30px;">!</span>
-                        </td>
-                        <td style="vertical-align:middle;">
-                            <h3 class="tm-heading" style="margin:0; color:#d32f2f; font-size:22px;">Issues Found</h3>
-                        </td>
-                    </tr>
-                </table>
-                <p class="tm-copy" style="margin:0; color:#555; word-break:break-word;">{{ issue_fields }}</p>
-            </div>
-            <div class="tm-panel tm-panel-warning" style="background:#fff7f0; border:1px solid #ffe0cc; padding:20px; border-radius:12px; margin:0 0 20px 0;">
-                <h4 class="tm-heading" style="margin:0 0 10px 0; color:#f57c00; font-size:18px;">Admin Note</h4>
-                <p class="tm-copy" style="margin:0; color:#555; word-break:break-word;">{{ moderation_note }}</p>
-            </div>
-            <p class="tm-copy" style="color:#555; margin:0 0 12px 0;">
-                Please update your details and resubmit your profile.
-            </p>
-            <p class="tm-meta" style="margin:0; color:#777;">Reviewed on {{ reviewed_at }}</p>
-        </div>
-    </div>
-</div>
+<!--mail-template-meta:{"email_title":"Profile Update Required","email_intro":"Action required to complete verification","email_badge":"Attention Required","email_footer":"This is an automated message from {{ app_name }}.","use_wrapper":true}-->
+<p class="tm-copy" style="margin:0 0 16px 0; font-size:16px;">Hi <strong>{{ recipient_name }}</strong>,</p>
+<p class="tm-copy" style="margin:0 0 18px 0; color:#555;">
+    Your astrologer profile <strong>{{ astrologer_name }}</strong> needs some updates before approval.
+</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="tm-panel tm-panel-danger" style="width:100%; border-collapse:separate; background:#fff3f3; border:1px solid #ffcdd2; border-radius:12px; margin:0 0 16px 0;">
+    <tr>
+        <td style="padding:18px 16px;">
+            <table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse; margin:0 0 8px 0;">
+                <tr>
+                    <td style="padding:0 10px 0 0; vertical-align:middle;">
+                        <span class="tm-chip" style="display:inline-block; width:30px; height:30px; border-radius:999px; background:#fde7e7; border:1px solid #ffcdd2; color:#d32f2f; text-align:center; font-size:18px; font-weight:700; line-height:30px;">!</span>
+                    </td>
+                    <td style="vertical-align:middle;">
+                        <h3 class="tm-heading" style="margin:0; color:#d32f2f; font-size:20px;">Issues Found</h3>
+                    </td>
+                </tr>
+            </table>
+            <p class="tm-copy" style="margin:0; color:#555; word-break:break-word;">{{ issue_fields }}</p>
+        </td>
+    </tr>
+</table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="tm-panel tm-panel-warning" style="width:100%; border-collapse:separate; background:#fff7f0; border:1px solid #ffe0cc; border-radius:12px; margin:0 0 20px 0;">
+    <tr>
+        <td style="padding:18px 16px;">
+            <h4 class="tm-heading" style="margin:0 0 10px 0; color:#f57c00; font-size:18px;">Admin Note</h4>
+            <p class="tm-copy" style="margin:0; color:#555; word-break:break-word;">{{ moderation_note }}</p>
+        </td>
+    </tr>
+</table>
+<p class="tm-copy" style="margin:0 0 18px 0; color:#555;">
+    Please update your details and resubmit your profile.
+</p>
+<p style="margin:0 0 20px 0; text-align:center;"><a href="{{ link }}" class="email-button" style="display:inline-block; background:#f57c00; color:#ffffff; text-decoration:none; padding:12px 26px; border-radius:10px; font-size:14px; font-weight:700;">Update My Profile</a></p>
+<p class="tm-meta" style="margin:0; color:#777; font-size:13px;">Reviewed on {{ reviewed_at }}</p>
 HTML,
             'text_template' => 'Hi {{ recipient_name }}, your astrologer profile for {{ astrologer_name }} requires updates before approval. Fields to review: {{ issue_fields }}. Admin note: {{ moderation_note }}. Reviewed on: {{ reviewed_at }}. Please update the requested details and submit again on {{ app_name }}.',
-            'available_variables' => ['recipient_name', 'astrologer_name', 'issue_fields', 'moderation_note', 'reviewed_at', 'app_name'],
+            'available_variables' => ['recipient_name', 'astrologer_name', 'issue_fields', 'moderation_note', 'reviewed_at', 'app_name', 'link'],
         ]);
     }
 }

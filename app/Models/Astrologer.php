@@ -88,4 +88,9 @@ class Astrologer extends Model implements HasMedia
     {
         return $this->belongsTo(City::class, 'city_id');
     }
+
+    public function moderationHistories()
+    {
+        return $this->hasMany(AstrologerModerationHistory::class)->latest();
+    }
 }

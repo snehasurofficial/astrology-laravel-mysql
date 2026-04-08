@@ -4,10 +4,12 @@ namespace App\Livewire\AstrologerManagement;
 
 use Livewire\Component;
 use App\Models\Astrologer;
+use App\Models\AstrologerModerationHistory;
 use App\Services\NotificationService;
 use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class AstrologerProfilePage extends Component
@@ -51,6 +53,7 @@ class AstrologerProfilePage extends Component
             'user',
             'state',
             'city',
+            'moderationHistories.changedBy',
         ]);
 
         $this->astrologer = is_numeric($identifier)
@@ -101,9 +104,25 @@ class AstrologerProfilePage extends Component
             ]);
         }
 
-        $this->astrologer->update([
-            'kyc_status' => $this->moderationAction === 'approve' ? 'approved' : 'rejected',
-        ]);
+        $oldStatus = $this->astrologer->kyc_status;
+        $newStatus = $this->moderationAction === 'approve' ? 'approved' : 'rejected';
+
+        DB::transaction(function () use ($oldStatus, $newStatus): void {
+            $this->astrologer->update([
+                'kyc_status' => $newStatus,
+            ]);
+
+            AstrologerModerationHistory::create([
+                'astrologer_id' => $this->astrologer->id,
+                'old_status' => $oldStatus,
+                'new_status' => $newStatus,
+                'action' => $this->moderationAction,
+                'changed_by' => Auth::id(),
+                'changed_role' => Auth::user()?->getRoleNames()->implode(', '),
+                'issue_fields' => $this->selectedIssueFields,
+                'moderation_note' => trim($this->moderationNote) !== '' ? trim($this->moderationNote) : null,
+            ]);
+        });
 
         $this->astrologer->refresh();
         $emailSent = false;
@@ -191,11 +210,52 @@ class AstrologerProfilePage extends Component
         $this->moderationNote = '';
     }
 
+    public function resendModerationEmail(int $historyId, TemplateMailService $templateMailService): void
+    {
+        $this->authorizeModeration();
+
+        $history = $this->astrologer->moderationHistories()
+            ->whereKey($historyId)
+            ->first();
+
+        if (! $history) {
+            $this->toast('Not found', 'The selected moderation history entry could not be found.', 'error');
+
+            return;
+        }
+
+        $templateName = $history->action === 'approve'
+            ? 'astrologer-kyc-approved'
+            : 'astrologer-kyc-rejected';
+
+        $fieldLabels = collect($history->issue_fields ?? [])
+            ->map(fn (string $field) => $this->issueFieldOptions[$field] ?? $field)
+            ->values()
+            ->all();
+
+        $emailSent = $this->sendModerationEmail(
+            $templateMailService,
+            $templateName,
+            $fieldLabels,
+            $history->moderation_note ?? '',
+            $history->created_at?->format('d M Y, h:i A')
+        );
+
+        $this->toast(
+            $emailSent ? 'Email resent' : 'Email failed',
+            $emailSent
+                ? 'The moderation email has been resent successfully.'
+                : 'The moderation email could not be resent. Check the mail logs or Brevo configuration.',
+            $emailSent ? 'success' : 'error'
+        );
+    }
+
     protected function sendModerationEmail(
         TemplateMailService $templateMailService,
         string $templateName,
         array $fieldLabels,
-        string $moderationNote
+        string $moderationNote,
+        ?string $reviewedAt = null
     ): bool {
         $user = $this->astrologer->user;
 
@@ -214,8 +274,9 @@ class AstrologerProfilePage extends Component
                 'astrologer_name' => $this->astrologer->display_name ?: $this->astrologer->name,
                 'issue_fields' => empty($fieldLabels) ? 'Please review your submitted profile details.' : implode(', ', $fieldLabels),
                 'moderation_note' => $moderationNote !== '' ? $moderationNote : 'No additional note was provided.',
-                'reviewed_at' => now()->format('d M Y, h:i A'),
+                'reviewed_at' => $reviewedAt ?: now()->format('d M Y, h:i A'),
                 'app_name' => config('app.name'),
+                'link' => route('login'),
             ]
         );
     }

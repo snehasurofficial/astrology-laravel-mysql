@@ -354,6 +354,84 @@
                                     </div>
                                 @endif
                             </div>
+
+                            @if(auth()->check() && auth()->user()->hasAnyRole(['admin', 'Super Admin']))
+                                <div class="border rounded-3 p-3 bg-light-subtle">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <h6 class="mb-0 fw-bold">Moderation History</h6>
+                                        <i class="feather-clock text-primary"></i>
+                                    </div>
+
+                                    @if($astrologer->moderationHistories->isNotEmpty())
+                                        <div class="d-flex flex-column gap-3">
+                                            @foreach($astrologer->moderationHistories as $history)
+                                                <div class="border rounded-3 bg-white p-3">
+                                                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2 flex-wrap">
+                                                        <div>
+                                                            <div class="fw-semibold text-dark">
+                                                                {{ ucfirst($history->action) }}
+                                                                <span class="text-muted fw-normal">{{ $history->old_status ? ucfirst($history->old_status) : 'N/A' }} -> {{ ucfirst($history->new_status) }}</span>
+                                                            </div>
+                                                            <div class="small text-muted">
+                                                                {{ $history->changedBy?->full_name ?: 'System' }}
+                                                                @if($history->changed_role)
+                                                                    · {{ $history->changed_role }}
+                                                                @endif
+                                                                · {{ $history->created_at?->format('d M Y, h:i A') }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                                                            <span class="badge {{ $history->action === 'approve' ? 'bg-success' : 'bg-danger' }} px-3 py-2">
+                                                                {{ ucfirst($history->action) }}
+                                                            </span>
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-sm btn-outline-primary px-3"
+                                                                wire:click="resendModerationEmail({{ $history->id }})"
+                                                                wire:loading.attr="disabled"
+                                                                wire:target="resendModerationEmail({{ $history->id }})"
+                                                            >
+                                                                <span wire:loading.remove wire:target="resendModerationEmail({{ $history->id }})">
+                                                                    <i class="feather-mail me-1"></i>Resend Email
+                                                                </span>
+                                                                <span wire:loading wire:target="resendModerationEmail({{ $history->id }})">
+                                                                    <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                                                    Sending...
+                                                                </span>
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    @if(!empty($history->issue_fields))
+                                                        <div class="mb-2">
+                                                            <div class="small text-muted text-uppercase fw-semibold mb-1">Issue Fields</div>
+                                                            <div class="d-flex flex-wrap gap-2">
+                                                                @foreach($history->issue_fields as $field)
+                                                                    <span class="badge bg-light text-dark border px-3 py-2">
+                                                                        {{ $issueFieldOptions[$field] ?? $field }}
+                                                                    </span>
+                                                                @endforeach
+                                                            </div>
+                                                        </div>
+                                                    @endif
+
+                                                    @if($history->moderation_note)
+                                                        <div>
+                                                            <div class="small text-muted text-uppercase fw-semibold mb-1">Admin Note</div>
+                                                            <div class="small text-dark">{{ $history->moderation_note }}</div>
+                                                        </div>
+                                                    @endif
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="text-center py-3 border rounded-3 bg-white">
+                                            <i class="feather-clock text-muted" style="font-size: 1.75rem;"></i>
+                                            <p class="text-muted mt-2 mb-0 small">No moderation history recorded yet.</p>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 </div>

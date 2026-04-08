@@ -172,11 +172,11 @@ class TemplateMailService
         $address = $this->replaceVariables((string) ($data['address'] ?? ''), $data);
 
         $introBlock = $intro !== ''
-            ? '<div class="email-intro" style="font-size:14px; line-height:1.7; max-width:480px; opacity:0.94;">' . $intro . '</div>'
+            ? '<div class="email-intro" style="font-size:12px; line-height:1.55; max-width:420px; opacity:0.92; margin-top:4px;">' . $intro . '</div>'
             : '';
 
         $badgeBlock = $badge !== ''
-            ? '<div style="margin-top:12px;"><span class="email-badge" style="display:inline-block; padding:7px 12px; border-radius:999px; background:rgba(255,255,255,0.16); color:#ffffff; font-size:11px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;">' . $badge . '</span></div>'
+            ? '<span class="email-badge" style="display:inline-block; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,0.16); color:#ffffff; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase;">' . $badge . '</span>'
             : '';
 
         $logoBlock = $this->buildLogoBlock($data);
@@ -201,15 +201,31 @@ class TemplateMailService
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="email-shell" style="width:100%; background:radial-gradient(circle at top, #fff8f1 0%, {$data['theme_background']} 48%, #fff3e8 100%); margin:0; padding:28px 12px;">
         <tr>
             <td align="center">
-                <table role="presentation" width="680" cellspacing="0" cellpadding="0" class="email-card" style="width:680px; max-width:680px; background:{$data['theme_surface']}; border-radius:28px; overflow:hidden; box-shadow:0 24px 70px rgba(245, 124, 0, 0.18); border:1px solid {$data['theme_border']};">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="email-card" style="width:100%; max-width:680px; background:{$data['theme_surface']}; border-radius:28px; overflow:hidden; box-shadow:0 24px 70px rgba(245, 124, 0, 0.18); border:1px solid {$data['theme_border']};">
                     <tr>
                         <td class="email-header" style="padding:0; background:linear-gradient(135deg, {$data['theme_primary']} 0%, {$data['theme_secondary']} 62%, #d96b00 100%); position:relative;">
-                            <div class="email-header-inner" style="padding:24px 28px 22px 28px; color:#ffffff; background:linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);">
-                                {$logoBlock}
-                                <div class="email-eyebrow" style="font-size:11px; letter-spacing:2.2px; text-transform:uppercase; opacity:0.86; margin-bottom:10px;">{$eyebrow}</div>
-                                <div class="email-title" style="font-size:28px; line-height:1.18; font-weight:700; margin-bottom:10px;">{$title}</div>
-                                {$introBlock}
-                                {$badgeBlock}
+                            <div class="email-header-inner" style="padding:16px 22px; color:#ffffff; background:linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 100%);">
+                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%; border-collapse:collapse;">
+                                    <tr>
+                                        <td class="email-header-main" style="vertical-align:middle; padding:0 12px 0 0;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+                                                <tr>
+                                                    <td class="email-header-logo-cell" style="vertical-align:middle; padding-right:12px;">
+                                                        {$logoBlock}
+                                                    </td>
+                                                    <td style="vertical-align:middle;">
+                                                        <div class="email-title" style="font-size:20px; line-height:1.2; font-weight:700; margin:0; color:#ffffff;">{$title}</div>
+                                                        {$introBlock}
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td class="email-header-aside" align="right" style="vertical-align:top; white-space:nowrap;">
+                                            {$badgeBlock}
+                                            <div class="email-eyebrow" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase; opacity:0.82; margin-top:6px;">{$eyebrow}</div>
+                                        </td>
+                                    </tr>
+                                </table>
                             </div>
                         </td>
                     </tr>
@@ -390,6 +406,58 @@ HTML;
         font-weight: 700;
         letter-spacing: 0.5px;
         text-transform: uppercase;
+    }
+
+    @media only screen and (max-width: 640px) {
+        .email-shell {
+            padding: 16px 8px !important;
+        }
+
+        .email-card {
+            border-radius: 18px !important;
+        }
+
+        .email-header-inner,
+        .email-body,
+        .email-footer {
+            padding-left: 16px !important;
+            padding-right: 16px !important;
+        }
+
+        .email-body {
+            padding-top: 24px !important;
+            padding-bottom: 18px !important;
+        }
+
+        .email-footer {
+            padding-top: 0 !important;
+            padding-bottom: 24px !important;
+        }
+
+        .email-header-main,
+        .email-header-aside {
+            display: block !important;
+            width: 100% !important;
+            text-align: left !important;
+        }
+
+        .email-header-aside {
+            padding-top: 10px !important;
+            white-space: normal !important;
+        }
+
+        .email-header-logo-cell {
+            padding-right: 10px !important;
+        }
+
+        .email-title {
+            font-size: 18px !important;
+        }
+
+        .email-intro {
+            font-size: 12px !important;
+            line-height: 1.5 !important;
+        }
     }
 
     .tm-otp-box {
@@ -709,7 +777,7 @@ HTML;
         $logoAlt = e((string) ($data['email_logo_alt'] ?? $data['company'] ?? $data['app_name'] ?? 'Logo'));
         $escapedUrl = e($this->resolveAssetUrl($logoUrl));
 
-        return '<div class="email-logo-wrap" style="margin-bottom:14px; display:inline-block; padding:8px 12px; border-radius:16px; background:#ffffff; box-shadow:0 10px 22px rgba(122, 45, 18, 0.12);"><img src="' . $escapedUrl . '" alt="' . $logoAlt . '" style="max-height:40px; max-width:180px; width:auto; display:block; border:0; object-fit:contain;" /></div>';
+        return '<div class="email-logo-wrap" style="margin-bottom:0; display:inline-block; padding:8px 12px; border-radius:16px; background:#ffffff; box-shadow:0 10px 22px rgba(122, 45, 18, 0.12);"><img src="' . $escapedUrl . '" alt="' . $logoAlt . '" style="max-height:40px; max-width:180px; width:auto; display:block; border:0; object-fit:contain;" /></div>';
     }
 
     protected function buildSocialLinks(array $data): string
