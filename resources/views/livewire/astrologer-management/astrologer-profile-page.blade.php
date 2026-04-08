@@ -451,8 +451,20 @@
                             </div>
                             <div class="modal-footer bg-white">
                                 <button type="button" class="btn btn-light" wire:click="closeModerationModal">Cancel</button>
-                                <button type="button" class="btn {{ $moderationAction === 'approve' ? 'btn-success' : 'btn-danger' }}" wire:click="submitModeration">
-                                    {{ $moderationAction === 'approve' ? 'Confirm Approval' : 'Send Rejection Notice' }}
+                                <button
+                                    type="button"
+                                    class="btn {{ $moderationAction === 'approve' ? 'btn-success' : 'btn-danger' }}"
+                                    wire:click="submitModeration"
+                                    wire:loading.attr="disabled"
+                                    wire:target="submitModeration"
+                                >
+                                    <span wire:loading.remove wire:target="submitModeration">
+                                        {{ $moderationAction === 'approve' ? 'Confirm Approval' : 'Send Rejection Notice' }}
+                                    </span>
+                                    <span wire:loading wire:target="submitModeration">
+                                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                                        {{ $moderationAction === 'approve' ? 'Approving...' : 'Sending...' }}
+                                    </span>
                                 </button>
                             </div>
                         </div>

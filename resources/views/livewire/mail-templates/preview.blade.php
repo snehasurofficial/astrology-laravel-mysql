@@ -112,6 +112,12 @@
                         <!-- Send To Field -->
                         <h6 class="fw-bold mb-2">Test Send To</h6>
                         <input type="email" wire:model.defer="to" class="form-control mb-3" />
+                        @error('to')
+                        <div class="text-danger small mb-2">{{ $message }}</div>
+                        @enderror
+                        <p class="text-muted small mb-3">
+                            Enter a real inbox address here. The configured sender address is used for the "from" header and is not the mailbox that receives the test email.
+                        </p>
 
                         <!-- Quick Variable Info -->
                         <h6 class="fw-bold mt-3">Quick Variable Examples</h6>

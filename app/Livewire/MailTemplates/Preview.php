@@ -6,6 +6,7 @@ use Livewire\Component;
 use App\Models\MailTemplate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Auth;
 use App\Services\TemplateMailService;
 use App\Traits\WithSweetAlert;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -13,6 +14,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 class Preview extends Component
 {
     use WithSweetAlert;
+
     public $templateId;
     public $dataJson = '{}';
     public $to;
@@ -22,7 +24,7 @@ class Preview extends Component
     public function mount($id)
     {
         $this->templateId = $id;
-        $this->to = config('mail.from.address');
+        $this->to = Auth::user()?->email ?? '';
     }
 
     public function renderTemplate()
@@ -35,6 +37,16 @@ class Preview extends Component
 
     public function testSend()
     {
+        $this->validate([
+            'to' => ['required', 'email:rfc'],
+        ]);
+
+        if ($this->isConfiguredSenderAddress($this->to)) {
+            $this->toast('Recipient Needed', 'Enter a real inbox address for the test email. The configured MAIL_FROM_ADDRESS is the sender address, not the destination inbox.', 'warning');
+
+            return;
+        }
+
         $renderedTemplate = $this->buildRenderedTemplate();
 
         if (! $renderedTemplate) {
@@ -46,7 +58,7 @@ class Preview extends Component
                 $message->to($this->to)->subject($renderedTemplate['subject']);
             });
 
-            $this->toast('Success!', 'Test email sent to ' . $this->to, 'success');
+            $this->toast('Success!', 'The SMTP server accepted the test email for ' . $this->to . '. If it does not arrive, check the spam folder and Brevo activity logs.', 'success');
         } catch (TransportExceptionInterface $exception) {
             Log::error('Mail template test send failed', [
                 'template_id' => $this->templateId,
@@ -115,6 +127,13 @@ public function loadSample()
         $data = json_decode($this->dataJson, true) ?: [];
 
         return app(TemplateMailService::class)->render($template, $data);
+    }
+
+    protected function isConfiguredSenderAddress(string $email): bool
+    {
+        $configuredFrom = strtolower(trim((string) config('mail.from.address')));
+
+        return $configuredFrom !== '' && strtolower(trim($email)) === $configuredFrom;
     }
 
     protected function resolveMailErrorMessage(\Throwable $exception): string
