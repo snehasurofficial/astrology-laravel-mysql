@@ -27,6 +27,8 @@ Route::prefix('v1')->group(function () {
 	Route::post('/astrologers', [AstrologerApiController::class, 'store']);
 
 	Route::middleware('auth:sanctum')->group(function () {
+		Route::get('/astrologer/profile', [AstrologerApiController::class, 'showProfile']);
+		Route::match(['put', 'patch'], '/astrologer/profile', [AstrologerApiController::class, 'updateProfile']);
 		Route::get('/booking-by-id/{id}', [BookingController::class, 'getBookingById']);
 		Route::get('/astrologer-abuse-reports', [AstrologerAbuseReportController::class, 'index']);
 		Route::post('/astrologer-abuse-reports', [AstrologerAbuseReportController::class, 'store']);
