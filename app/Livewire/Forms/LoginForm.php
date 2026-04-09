@@ -46,7 +46,7 @@ class LoginForm extends Form
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'form.email' => 'Only Super Admin or Admin accounts can log in.',
+                'form.email' => 'You do not have the necessary permissions to access the dashboard.',
             ]);
         }
 
