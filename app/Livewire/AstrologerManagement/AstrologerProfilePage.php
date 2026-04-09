@@ -283,7 +283,7 @@ class AstrologerProfilePage extends Component
                 'moderation_note' => $moderationNote !== '' ? $moderationNote : 'No additional note was provided.',
                 'reviewed_at' => $reviewedAt ?: now()->format('d M Y, h:i A'),
                 'app_name' => config('app.name'),
-                'link' => 'https://jyotish.astrorajumaharaj.com',
+                'link' => 'https://jyotish.astrorajumaharaj.com/astrologer/profile',
             ]
         );
     }
