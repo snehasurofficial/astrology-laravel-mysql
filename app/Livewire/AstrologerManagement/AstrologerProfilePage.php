@@ -108,9 +108,16 @@ class AstrologerProfilePage extends Component
         $newStatus = $this->moderationAction === 'approve' ? 'approved' : 'rejected';
 
         DB::transaction(function () use ($oldStatus, $newStatus): void {
-            $this->astrologer->update([
+            $updateData = [
                 'kyc_status' => $newStatus,
-            ]);
+            ];
+
+            if ($newStatus === 'approved') {
+                $updateData['online_status'] = 'online';
+                $updateData['is_active'] = 1;
+            }
+
+            $this->astrologer->update($updateData);
 
             AstrologerModerationHistory::create([
                 'astrologer_id' => $this->astrologer->id,
