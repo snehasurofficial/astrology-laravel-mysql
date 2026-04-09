@@ -545,13 +545,13 @@ class AstrologerApiController extends Controller
             'education.*.degree' => ['nullable', 'string', 'max:255'],
             'education.*.institution' => ['nullable', 'string', 'max:255'],
             'education.*.year' => ['nullable', 'integer', 'min:1950', 'max:' . (date('Y') + 1)],
-            'education.*.document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'education.*.document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:1024'],
             'aadhar_number' => ['sometimes', 'nullable', 'digits:12'],
             'pan_number' => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/'],
-            'aadhar_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'pan_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
-            'photo' => ['sometimes', 'nullable', 'image', 'max:5120'],
-            'signature' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'aadhar_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:1024'],
+            'pan_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:1024'],
+            'photo' => ['sometimes', 'nullable', 'image', 'max:1024'],
+           // 'signature' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:1024'],
             'astrologer_signature_image' => ['sometimes', 'nullable', 'string'],
             'availabilities' => ['sometimes', 'nullable', 'array'],
             'availabilities.*.day' => ['required', 'in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday'],
@@ -747,7 +747,7 @@ class AstrologerApiController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Astrologer profile fetched successfully.',
-            'astrologer' => $astrologer,
+            'astrologer' => $this->buildAstrologerProfilePayload($astrologer),
         ]);
     }
 
@@ -910,6 +910,29 @@ class AstrologerApiController extends Controller
         }
 
         return false;
+    }
+
+    private function buildAstrologerProfilePayload(Astrologer $astrologer): array
+    {
+        $payload = $astrologer->toArray();
+
+        $payload['photo_url'] = $astrologer->getFirstMediaUrl('photo') ?: null;
+        $payload['aadhar_document_url'] = $astrologer->getFirstMediaUrl('aadhar_document') ?: null;
+        $payload['pan_document_url'] = $astrologer->getFirstMediaUrl('pan_document') ?: null;
+        $payload['signature_url'] = $astrologer->getFirstMediaUrl('signature') ?: null;
+        $payload['education_documents'] = $astrologer->getMedia('education_documents')
+            ->map(fn ($media) => [
+                'id' => $media->id,
+                'name' => $media->name,
+                'file_name' => $media->file_name,
+                'mime_type' => $media->mime_type,
+                'size' => $media->size,
+                'url' => $media->getUrl(),
+            ])
+            ->values()
+            ->all();
+
+        return $payload;
     }
 
     private function normalizeFilterValues(mixed $value): array

@@ -42,6 +42,11 @@ test('authenticated astrologer can fetch their profile via api', function () {
         'from_time' => '08:00',
         'to_time' => '10:00',
     ]);
+    $astrologer->addMediaFromString('photo-file')->usingFileName('profile.jpg')->toMediaCollection('photo');
+    $astrologer->addMediaFromString('aadhar-file')->usingFileName('aadhar.pdf')->toMediaCollection('aadhar_document');
+    $astrologer->addMediaFromString('pan-file')->usingFileName('pan.pdf')->toMediaCollection('pan_document');
+    $astrologer->addMediaFromString('signature-file')->usingFileName('signature.png')->toMediaCollection('signature');
+    $astrologer->addMediaFromString('education-doc')->usingFileName('degree.pdf')->toMediaCollection('education_documents');
 
     Sanctum::actingAs($user);
 
@@ -55,7 +60,14 @@ test('authenticated astrologer can fetch their profile via api', function () {
         ->assertJsonPath('astrologer.user.email', 'fetch@example.com')
         ->assertJsonPath('astrologer.languages.0.name', 'English')
         ->assertJsonPath('astrologer.skills.0.name', 'Tarot')
-        ->assertJsonPath('astrologer.availabilities.0.day', 'Friday');
+        ->assertJsonPath('astrologer.availabilities.0.day', 'Friday')
+        ->assertJsonPath('astrologer.education_documents.0.file_name', 'degree.pdf');
+
+    expect($response->json('astrologer.photo_url'))->not->toBeEmpty();
+    expect($response->json('astrologer.aadhar_document_url'))->not->toBeEmpty();
+    expect($response->json('astrologer.pan_document_url'))->not->toBeEmpty();
+    expect($response->json('astrologer.signature_url'))->not->toBeEmpty();
+    expect($response->json('astrologer.education_documents.0.url'))->not->toBeEmpty();
 });
 
 test('authenticated astrologer can update their profile via api', function () {
