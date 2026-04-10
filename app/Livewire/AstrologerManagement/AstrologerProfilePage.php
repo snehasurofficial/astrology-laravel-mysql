@@ -108,9 +108,16 @@ class AstrologerProfilePage extends Component
         $newStatus = $this->moderationAction === 'approve' ? 'approved' : 'rejected';
 
         DB::transaction(function () use ($oldStatus, $newStatus): void {
-            $this->astrologer->update([
+            $updateData = [
                 'kyc_status' => $newStatus,
-            ]);
+            ];
+
+            if ($newStatus === 'approved') {
+                $updateData['online_status'] = 'online';
+                $updateData['is_active'] = 1;
+            }
+
+            $this->astrologer->update($updateData);
 
             AstrologerModerationHistory::create([
                 'astrologer_id' => $this->astrologer->id,
@@ -276,7 +283,7 @@ class AstrologerProfilePage extends Component
                 'moderation_note' => $moderationNote !== '' ? $moderationNote : 'No additional note was provided.',
                 'reviewed_at' => $reviewedAt ?: now()->format('d M Y, h:i A'),
                 'app_name' => config('app.name'),
-                'link' => 'https://jyotish.astrorajumaharaj.com',
+                'link' => 'https://jyotish.astrorajumaharaj.com/astrologer/profile',
             ]
         );
     }

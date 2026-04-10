@@ -493,6 +493,11 @@ class AstrologerApiController extends Controller
 
     public function updateProfile(Request $request)
     {
+        Log::info('Astrologer profile update: updateProfile() called', [
+            'request' => $request->all(),
+            'files' => $request->allFiles(),
+        ]);
+
         $user = $request->user();
 
         if (! $user) {
@@ -551,7 +556,7 @@ class AstrologerApiController extends Controller
             'aadhar_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:1024'],
             'pan_document' => ['sometimes', 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:1024'],
             'photo' => ['sometimes', 'nullable', 'image', 'max:1024'],
-           // 'signature' => ['sometimes', 'nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:1024'],
+            'signature' => ['sometimes'],
             'astrologer_signature_image' => ['sometimes', 'nullable', 'string'],
             'availabilities' => ['sometimes', 'nullable', 'array'],
             'availabilities.*.day' => ['required', 'in:Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday'],
@@ -582,6 +587,11 @@ class AstrologerApiController extends Controller
 
         DB::beginTransaction();
 
+        Log::info('Astrologer profile update: Transaction started', [
+            'user_id' => $user->id,
+            'validated' => $validated,
+        ]);
+
         try {
             $userData = [];
             foreach (['first_name', 'last_name', 'email', 'mobile_no'] as $field) {
@@ -595,6 +605,10 @@ class AstrologerApiController extends Controller
             }
 
             if ($userData !== []) {
+                Log::info('Astrologer profile update: Updating user', [
+                    'user_id' => $user->id,
+                    'fields' => array_keys($userData),
+                ]);
                 $user->update($userData);
                 $user->refresh();
             }
@@ -653,41 +667,87 @@ class AstrologerApiController extends Controller
             }
 
             if ($astrologerData !== []) {
+                Log::info('Astrologer profile update: Updating astrologer', [
+                    'astrologer_id' => $astrologer->id,
+                    'fields' => array_keys($astrologerData),
+                ]);
                 $astrologer->update($astrologerData);
             }
 
             if ($request->exists('languages')) {
+                Log::info('Astrologer profile update: Syncing languages', [
+                    'astrologer_id' => $astrologer->id,
+                    'languages' => $validated['languages'] ?? [],
+                ]);
                 $astrologer->languages()->sync($this->normalizeRelationIds($validated['languages'] ?? []));
             }
 
             if ($request->exists('skills')) {
+                Log::info('Astrologer profile update: Syncing skills', [
+                    'astrologer_id' => $astrologer->id,
+                    'skills' => $validated['skills'] ?? [],
+                ]);
                 $astrologer->skills()->sync($this->normalizeRelationIds($validated['skills'] ?? []));
             }
 
             if ($request->exists('availabilities')) {
+                Log::info('Astrologer profile update: Syncing availabilities', [
+                    'astrologer_id' => $astrologer->id,
+                    'availabilities' => $request->input('availabilities', []),
+                ]);
                 $astrologer->availabilities()->delete();
                 $this->syncAvailabilities($astrologer, $request->input('availabilities', []));
             }
 
             if ($request->filled('astrologer_signature_image')) {
+                Log::info('Astrologer profile update: Replacing signature from base64', [
+                    'astrologer_id' => $astrologer->id,
+                    'source' => 'astrologer_signature_image',
+                ]);
                 $this->replaceSignatureFromBase64($astrologer, (string) $request->input('astrologer_signature_image'));
+            } elseif ($request->filled('signature') && ! $request->hasFile('signature')) {
+                Log::info('Astrologer profile update: Replacing signature from base64', [
+                    'astrologer_id' => $astrologer->id,
+                    'source' => 'signature',
+                ]);
+                $this->replaceSignatureFromBase64($astrologer, (string) $request->input('signature'));
             } elseif ($request->hasFile('signature')) {
+                Log::info('Astrologer profile update: Replacing signature upload', [
+                    'astrologer_id' => $astrologer->id,
+                    'file' => $request->file('signature')->getClientOriginalName(),
+                ]);
                 $this->replaceUploadedMedia($astrologer, 'signature', $request->file('signature')->getRealPath(), $request->file('signature')->getClientOriginalName());
             }
 
             if ($request->hasFile('photo')) {
+                Log::info('Astrologer profile update: Replacing photo', [
+                    'astrologer_id' => $astrologer->id,
+                    'file' => $request->file('photo')->getClientOriginalName(),
+                ]);
                 $this->replaceUploadedMedia($astrologer, 'photo', $request->file('photo')->getRealPath(), $request->file('photo')->getClientOriginalName());
             }
 
             if ($request->hasFile('aadhar_document')) {
+                Log::info('Astrologer profile update: Replacing aadhar document', [
+                    'astrologer_id' => $astrologer->id,
+                    'file' => $request->file('aadhar_document')->getClientOriginalName(),
+                ]);
                 $this->replaceUploadedMedia($astrologer, 'aadhar_document', $request->file('aadhar_document')->getRealPath(), $request->file('aadhar_document')->getClientOriginalName());
             }
 
             if ($request->hasFile('pan_document')) {
+                Log::info('Astrologer profile update: Replacing pan document', [
+                    'astrologer_id' => $astrologer->id,
+                    'file' => $request->file('pan_document')->getClientOriginalName(),
+                ]);
                 $this->replaceUploadedMedia($astrologer, 'pan_document', $request->file('pan_document')->getRealPath(), $request->file('pan_document')->getClientOriginalName());
             }
 
             if ($this->hasEducationDocuments($request)) {
+                Log::info('Astrologer profile update: Replacing education documents', [
+                    'astrologer_id' => $astrologer->id,
+                    'education_count' => count($request->input('education', [])),
+                ]);
                 $astrologer->clearMediaCollection('education_documents');
 
                 foreach ($request->input('education', []) as $index => $education) {
@@ -703,6 +763,11 @@ class AstrologerApiController extends Controller
             }
 
             DB::commit();
+
+            Log::info('Astrologer profile update: Transaction committed', [
+                'user_id' => $user->id,
+                'astrologer_id' => $astrologer->id,
+            ]);
 
             return response()->json([
                 'success' => true,
