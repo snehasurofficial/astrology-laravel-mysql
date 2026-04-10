@@ -635,6 +635,12 @@ class AstrologerApiController extends Controller
                 $astrologerData['education'] = $educationData;
             }
 
+            if ($astrologer->kyc_status === 'rejected') {
+                $astrologerData['kyc_status'] = 'pending';
+                $astrologerData['online_status'] = 'offline';
+                $astrologerData['is_active'] = 0;
+            }
+
             if ($request->exists('display_name') || $request->exists('first_name') || $request->exists('last_name')) {
                 $displayName = $validated['display_name'] ?? $astrologer->display_name;
                 $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
