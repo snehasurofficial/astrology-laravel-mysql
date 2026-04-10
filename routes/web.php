@@ -3,7 +3,9 @@
 use App\Livewire\Dashboard;
 use App\Livewire\AstrologerManagement\CreateAstrologer;
 use App\Livewire\AstrologerManagement\EditAstrologer;
+use App\Livewire\AstrologerManagement\KycApprovedAstrologers;
 use App\Livewire\AstrologerManagement\KycPendingAstrologers;
+use App\Livewire\AstrologerManagement\KycRejectedAstrologers;
 use App\Livewire\AstrologerManagement\ListAstrologers;
 use App\Livewire\AstrologerManagement\ShowAstrologer;
 use App\Livewire\BookingManagement\ListBookings;
@@ -326,7 +328,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/course-categories', ListCategories::class)->name('course.categories');
     // Admin routes for astrologer management
     Route::get('/astrologers', ListAstrologers::class)->name('astrologers.list');
+    Route::get('/astrologers/kyc-approved', KycApprovedAstrologers::class)->name('astrologers.kyc-approved');
     Route::get('/astrologers/kyc-pending', KycPendingAstrologers::class)->name('astrologers.kyc-pending');
+    Route::get('/astrologers/kyc-rejected', KycRejectedAstrologers::class)->name('astrologers.kyc-rejected');
     Route::get('/astrologers/create', CreateAstrologer::class)->name('astrologers.create');
     Route::get('/astrologers/{astrologer}', ShowAstrologer::class)->name('astrologers.show');
     Route::get('/astrologers/{astrologer}/edit', EditAstrologer::class)->name('astrologers.edit');

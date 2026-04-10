@@ -264,6 +264,18 @@
             </a>
         </li>
 
+        <li class="nxl-item {{ request()->routeIs('astrologers.kyc-approved') ? 'active' : '' }}">
+            <a class="nxl-link {{ request()->routeIs('astrologers.kyc-approved') ? 'active' : '' }}" href="{{ route('astrologers.kyc-approved') }}" wire:navigate>
+                <i class="feather-check-circle text-success me-1"></i> KYC Approved
+            </a>
+        </li>
+
+        <li class="nxl-item {{ request()->routeIs('astrologers.kyc-rejected') ? 'active' : '' }}">
+            <a class="nxl-link {{ request()->routeIs('astrologers.kyc-rejected') ? 'active' : '' }}" href="{{ route('astrologers.kyc-rejected') }}" wire:navigate>
+                <i class="feather-x-circle text-danger me-1"></i> KYC Rejected
+            </a>
+        </li>
+
         <li class="nxl-item {{ request()->routeIs('astrologers.create') ? 'active' : '' }}">
             <a class="nxl-link {{ request()->routeIs('astrologers.create') ? 'active' : '' }}" href="{{ route('astrologers.create') }}" wire:navigate>
                 <i class="feather-user-plus text-success me-1"></i> Add Astrologer

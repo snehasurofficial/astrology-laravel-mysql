@@ -38,6 +38,14 @@
                     <i class="feather-clock me-1"></i> KYC Pending
                 </a>
 
+                <a href="{{ route('astrologers.kyc-approved') }}" class="btn btn-light-success btn-sm" wire:navigate>
+                    <i class="feather-check-circle me-1"></i> KYC Approved
+                </a>
+
+                <a href="{{ route('astrologers.kyc-rejected') }}" class="btn btn-light-danger btn-sm" wire:navigate>
+                    <i class="feather-x-circle me-1"></i> KYC Rejected
+                </a>
+
                 <!-- Add Button -->
                 <a href="{{ route('astrologers.create') }}" class="btn btn-primary btn-sm" wire:navigate>
                     <i class="feather-plus me-1"></i> Add Astrologer
