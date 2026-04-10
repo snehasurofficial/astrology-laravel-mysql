@@ -155,6 +155,7 @@ class AstrologerApiController extends Controller
             return [
                 'id' => $astrologer->id,
                 'name' => $astrologer->name,
+                'display_name' => $astrologer->display_name,
                 'rate' => $astrologer->rate,
                 'duration' => $astrologer->duration,
                 'image_url' => method_exists($astrologer, 'getFirstMediaUrl') ? $astrologer->getFirstMediaUrl('photo') : null,
