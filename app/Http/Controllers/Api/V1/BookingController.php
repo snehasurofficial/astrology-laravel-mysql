@@ -52,7 +52,8 @@ class BookingController extends Controller
             'name',
             'rate',
             'duration',
-            'experience'
+            'experience',
+            'display_name'
         ])
             ->where('is_active', 1)
             ->where('kyc_status', 'approved')
