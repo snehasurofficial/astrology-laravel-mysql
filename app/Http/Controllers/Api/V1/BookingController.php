@@ -57,6 +57,7 @@ class BookingController extends Controller
         ])
             ->where('is_active', 1)
             ->where('kyc_status', 'approved')
+            ->where('id', '!=', 15)
             ->with(['skills:id,name', 'languages:id,name'])
             ->get();
 
