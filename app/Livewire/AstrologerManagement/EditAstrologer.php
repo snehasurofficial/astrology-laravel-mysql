@@ -301,7 +301,16 @@ class EditAstrologer extends Component
             'mobile_no'  => 'required|digits:10',
         ]);
 
-        $this->astrologer->user?->update($data);
+        $user = $this->astrologer->user;
+        if ($user) {
+            $user->update($data);
+            // Assign or sync 'Astrologer' role
+            if ($user->roles()->count() === 0) {
+                $user->assignRole('Astrologer');
+            } else {
+                $user->syncRoles(['Astrologer']);
+            }
+        }
 
         $this->astrologer->update([
             'name' => trim($data['first_name'] . ' ' . $data['last_name']),
