@@ -76,14 +76,14 @@ class CheckoutController extends Controller
         if (($product->product_type ?? null) === 'gems') {
             $selectedCarat = (float) ($item->carat ?? 0);
             $totalCarat = (float) ($product->carat ?? 0);
-            $totalPrice = (float) ($product->total_price ?? $product->price ?? 0);
+            $totalPrice = (float) ($product->total_price ?? $product->total_price ?? 0);
 
             if ($selectedCarat > 0 && $totalCarat > 0) {
                 return round(($totalPrice / $totalCarat) * $selectedCarat, 2);
             }
         }
 
-        return (float) ($product->total_price ?? $product->price ?? 0);
+        return (float) ($product->total_price ?? $product->total_price ?? 0);
     }
 
     private function resolveCheckoutCartItems(Request $request, $userId, $guestUserId = null)
@@ -352,8 +352,8 @@ class CheckoutController extends Controller
                 foreach ($cartItems as $item) {
                     $product = isset($item->product) ? $item->product : null;
                     $qty = $item->quantity ?? 1;
-                    if ($product && isset($product->price)) {
-                        $itemSubtotal = $product->price * $qty;
+                    if ($product && isset($product->total_price)) {
+                        $itemSubtotal = $product->total_price * $qty;
                         $itemDiscount = 0;
                         if (isset($product->discount_rate) && $product->discount_rate > 0) {
                             $itemDiscount = ($itemSubtotal * $product->discount_rate) / 100;
