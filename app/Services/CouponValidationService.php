@@ -74,7 +74,7 @@ class CouponValidationService
                 return $amount;
             }
             $qty = isset($item->quantity) ? (float) $item->quantity : 1;
-            $price = isset($item->product) && isset($item->product->price) ? (float) $item->product->price : 0.0;
+            $price = isset($item->product) && isset($item->product->total_price) ? (float) $item->product->total_price : 0.0;
             return $price * $qty;
         });
 
@@ -109,7 +109,7 @@ class CouponValidationService
                 return $amount;
             }
             $qty = isset($item->quantity) ? (float) $item->quantity : 1;
-            $price = isset($item->product) && isset($item->product->price) ? (float) $item->product->price : 0.0;
+            $price = isset($item->product) && isset($item->product->total_price) ? (float) $item->product->total_price : 0.0;
             return $price * $qty;
         });
 
