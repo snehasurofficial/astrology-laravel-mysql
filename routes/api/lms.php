@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 
 // LMS API routes
 use App\Http\Controllers\Api\V1\CourseController;
+use App\Http\Controllers\Api\V1\LiveClassController;
 
 Route::prefix('v1')->group(function () {
 	// Courses
@@ -14,5 +15,19 @@ Route::prefix('v1')->group(function () {
 		Route::get('/enrollments', [CourseController::class, 'enrolled']);
 		Route::post('/courses/{id}/enroll', [CourseController::class, 'enroll']);
 		Route::get('/enrollments/{id}', [CourseController::class, 'enrollmentDetails']);
+
+		Route::middleware('role:Instructor|instructor|Admin|admin|Super Admin')->group(function () {
+			Route::post('/live-classes', [LiveClassController::class, 'store']);
+			Route::get('/live-classes', [LiveClassController::class, 'index']);
+			Route::put('/live-classes/{liveClass}', [LiveClassController::class, 'update']);
+			Route::delete('/live-classes/{liveClass}', [LiveClassController::class, 'destroy']);
+			Route::post('/live-classes/{liveClass}/start', [LiveClassController::class, 'start']);
+		});
+
+		Route::middleware('role:Student|student|Admin|admin|Super Admin|Instructor|instructor')->group(function () {
+			Route::get('/my-live-classes', [LiveClassController::class, 'myLiveClasses']);
+			Route::post('/live-classes/{liveClass}/enroll', [LiveClassController::class, 'enroll']);
+			Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->middleware('check.enrollment:liveClass');
+		});
 	});
 });

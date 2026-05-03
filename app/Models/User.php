@@ -125,9 +125,26 @@ class User extends Authenticatable implements JWTSubject
         )->withTimestamps();
     }
 
+    public function instructedLiveClasses()
+    {
+        return $this->hasMany(LiveClass::class, 'instructor_id');
+    }
+
     public function enrollments()
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function liveClassEnrollments()
+    {
+        return $this->hasMany(LiveClassEnrollment::class);
+    }
+
+    public function liveClasses()
+    {
+        return $this->belongsToMany(LiveClass::class, 'live_class_enrollments')
+            ->withPivot('status', 'enrolled_at')
+            ->withTimestamps();
     }
 
     public function enrolledCourses()

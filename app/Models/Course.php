@@ -44,6 +44,11 @@ class Course extends Model implements HasMedia
         return $this->hasMany(Enrollment::class);
     }
 
+    public function liveClasses()
+    {
+        return $this->hasMany(LiveClass::class);
+    }
+
     public function getCoverUrlAttribute(): ?string
     {
         $url = $this->getFirstMediaUrl('covers');

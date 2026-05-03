@@ -15,6 +15,9 @@ use App\Livewire\CouponManagement\CouponsList;
 use App\Livewire\CourseManagement\CoursesList;
 use App\Livewire\CourseManagement\CreateCourse;
 use App\Livewire\CourseManagement\EditCourse;
+use App\Http\Controllers\LiveClassRoomController;
+use App\Livewire\LiveClassManagement\InstructorLiveClasses;
+use App\Livewire\LiveClassManagement\StudentLiveClasses;
 use App\Livewire\CustomersManagement\CreateCustomer;
 use App\Livewire\CustomersManagement\CustomerEdit;
 use App\Livewire\CustomersManagement\Customers;
@@ -305,6 +308,24 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/{course}/edit', EditCourse::class)->name('courses.edit');
         // Add lesson creation route
         Route::get('/{course}/lessons/create', \App\Livewire\CourseManagement\Lessons\CreateLesson::class)->name('courses.lessons.create');
+    });
+
+    Route::prefix('live-classes')->name('live-classes.')->group(function () {
+        Route::get('/manage', InstructorLiveClasses::class)
+            ->middleware(['role:Instructor|instructor|Admin|admin|Super Admin'])
+            ->name('manage');
+
+        Route::get('/my', StudentLiveClasses::class)
+            ->middleware(['role:Student|student|Admin|admin|Super Admin|Instructor|instructor'])
+            ->name('my');
+
+        Route::get('/{liveClass}/room', [LiveClassRoomController::class, 'show'])
+            ->middleware(['check.enrollment:liveClass'])
+            ->name('room');
+
+        Route::post('/{liveClass}/end', [LiveClassRoomController::class, 'end'])
+            ->middleware(['role:Instructor|instructor|Admin|admin|Super Admin'])
+            ->name('end');
     });
 
     // Enrollment Management

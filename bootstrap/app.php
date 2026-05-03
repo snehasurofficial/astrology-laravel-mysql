@@ -22,8 +22,9 @@ return Application::configure(basePath: dirname(__DIR__))
                 'jwt.optional' => \App\Http\Middleware\JwtOptional::class,
                 'role' => \App\Http\Middleware\RoleMiddleware::class,
                 'permission' => \App\Http\Middleware\PermissionMiddleware::class,
+                'check.enrollment' => \App\Http\Middleware\CheckEnrollment::class,
             ]);
-            
+
             // API rate limiting
             // $middleware->throttleApi('6000,1'); // 60 requests per minute for authenticated users
     })

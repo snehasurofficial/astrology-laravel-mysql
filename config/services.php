@@ -81,6 +81,13 @@ return [
         'access_token' => env('VIMEO_ACCESS_TOKEN'),
     ],
 
+    'videosdk' => [
+        'api_key' => env('VIDEOSDK_API_KEY'),
+        'secret' => env('VIDEOSDK_SECRET'),
+        'base_url' => env('VIDEOSDK_BASE_URL', 'https://api.videosdk.live'),
+        'timeout' => (int) env('VIDEOSDK_TIMEOUT', 15),
+    ],
+
     // 'shared_auth' => [
     //     'cookie_name' => env('SHARED_AUTH_COOKIE', 'shared_api_token'),
     //     'cookie_domain' => env('SESSION_DOMAIN'),
