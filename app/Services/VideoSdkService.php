@@ -143,6 +143,56 @@ class VideoSdkService
         }
     }
 
+    public function getMeeting(string $meetingId): array
+    {
+        $response = $this->http()->get('/rooms/' . $meetingId);
+
+        if (! $response->successful()) {
+            Log::warning('VideoSDK get meeting failed.', [
+                'meeting_id' => $meetingId,
+                'status' => $response->status(),
+                'body' => $response->json() ?: $response->body(),
+            ]);
+
+            throw new RuntimeException('Unable to fetch VideoSDK meeting details.');
+        }
+
+        return $response->json() ?: [];
+    }
+
+    public function recordingUrlForMeeting(string $meetingId): ?string
+    {
+        $payload = $this->getMeeting($meetingId);
+
+        foreach ([
+            'recording_url',
+            'recordingUrl',
+            'playback_url',
+            'playbackUrl',
+            'data.recording_url',
+            'data.recordingUrl',
+            'data.playback_url',
+            'data.playbackUrl',
+            'data.recordings.0.file_url',
+            'data.recordings.0.fileUrl',
+            'data.recordings.0.url',
+            'data.recordings.0.playback_url',
+            'data.recordings.0.playbackUrl',
+            'data.room.recording_url',
+            'data.room.recordingUrl',
+            'data.room.playback_url',
+            'data.room.playbackUrl',
+        ] as $path) {
+            $value = Arr::get($payload, $path);
+
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
     protected function http(): PendingRequest
     {
         return Http::baseUrl(rtrim(config('services.videosdk.base_url'), '/').'/v2')

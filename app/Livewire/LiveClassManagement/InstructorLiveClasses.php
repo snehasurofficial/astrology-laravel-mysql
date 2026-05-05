@@ -18,6 +18,7 @@ class InstructorLiveClasses extends Component
     public string $start_time = '';
     public string $end_time = '';
     public bool $is_recorded = false;
+    public string $recording_url = '';
     public array $joinPayload = [];
     public array $videoSdkPreflight = [];
 
@@ -30,6 +31,7 @@ class InstructorLiveClasses extends Component
             'start_time' => ['required', 'date'],
             'end_time' => ['required', 'date', 'after:start_time'],
             'is_recorded' => ['boolean'],
+            'recording_url' => ['nullable', 'url', 'max:2048'],
         ];
     }
 
@@ -51,6 +53,7 @@ class InstructorLiveClasses extends Component
         $this->start_time = $liveClass->start_time->format('Y-m-d\TH:i');
         $this->end_time = $liveClass->end_time->format('Y-m-d\TH:i');
         $this->is_recorded = (bool) $liveClass->is_recorded;
+        $this->recording_url = (string) $liveClass->recording_url;
     }
 
     public function save(LiveClassService $liveClasses): void
@@ -106,9 +109,26 @@ class InstructorLiveClasses extends Component
         }
     }
 
+    public function syncRecording(int $liveClassId, LiveClassService $liveClasses): void
+    {
+        try {
+            $liveClass = LiveClass::query()->findOrFail($liveClassId);
+            $liveClass = $liveClasses->syncRecordingLink($liveClass, auth()->user());
+
+            if ($this->liveClassId === $liveClass->id) {
+                $this->recording_url = (string) $liveClass->recording_url;
+            }
+
+            session()->flash('success', 'Recording URL synced successfully.');
+        } catch (Throwable $exception) {
+            report($exception);
+            session()->flash('error', $exception->getMessage() ?: 'Unable to sync recording URL right now.');
+        }
+    }
+
     public function resetForm(): void
     {
-        $this->reset(['liveClassId', 'title', 'description', 'course_id', 'is_recorded', 'joinPayload']);
+        $this->reset(['liveClassId', 'title', 'description', 'course_id', 'is_recorded', 'recording_url', 'joinPayload']);
         $this->start_time = now()->addHour()->format('Y-m-d\TH:i');
         $this->end_time = now()->addHours(2)->format('Y-m-d\TH:i');
     }

@@ -2,8 +2,8 @@
 
 namespace App\Livewire\LiveClassManagement;
 
+use App\Models\Enrollment;
 use App\Models\LiveClass;
-use App\Models\LiveClassEnrollment;
 use App\Repositories\LiveClassRepository;
 use App\Services\LiveClassService;
 use Livewire\Component;
@@ -36,14 +36,16 @@ class StudentLiveClasses extends Component
             ->whereIn('status', [LiveClass::STATUS_SCHEDULED, LiveClass::STATUS_LIVE])
             ->whereDoesntHave('enrollments', function ($query) use ($user) {
                 $query
+                    ->forLiveClass()
                     ->where('user_id', $user->id)
-                    ->where('status', LiveClassEnrollment::STATUS_ACTIVE);
+                    ->where('status', Enrollment::STATUS_ACTIVE);
             })
             ->orderBy('start_time')
             ->get();
 
         return view('livewire.live-class-management.student-live-classes', [
             'liveClasses' => $liveClasses->upcomingForStudent($user),
+            'recordedLiveClasses' => $liveClasses->recordedForStudent($user),
             'availableStandaloneClasses' => $availableStandaloneClasses,
         ]);
     }

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Enrollment extends Model
 {
@@ -21,7 +22,7 @@ class Enrollment extends Model
         self::STATUS_CANCELLED,
     ];
 
-    protected $fillable = ['user_id', 'course_id', 'status', 'purchased_at'];
+    protected $fillable = ['user_id', 'course_id', 'live_class_id', 'status', 'purchased_at'];
 
     protected $casts = [
         'purchased_at' => 'datetime',
@@ -37,6 +38,11 @@ class Enrollment extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function liveClass(): BelongsTo
+    {
+        return $this->belongsTo(LiveClass::class);
+    }
+
     public function meta()
     {
         return $this->hasMany(EnrollmentMeta::class, 'enrollment_id');
@@ -45,6 +51,16 @@ class Enrollment extends Model
     public function scopeActive($query)
     {
         return $query->where('status', self::STATUS_ACTIVE);
+    }
+
+    public function scopeForCourse($query)
+    {
+        return $query->whereNotNull('course_id')->whereNull('live_class_id');
+    }
+
+    public function scopeForLiveClass($query)
+    {
+        return $query->whereNotNull('live_class_id');
     }
 
     public function scopeCompleted($query)

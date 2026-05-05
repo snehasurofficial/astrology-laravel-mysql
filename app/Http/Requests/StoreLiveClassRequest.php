@@ -23,6 +23,7 @@ class StoreLiveClassRequest extends FormRequest
             'start_time' => ['required', 'date', 'after_or_equal:now'],
             'end_time' => ['required', 'date', 'after:start_time'],
             'is_recorded' => ['nullable', 'boolean'],
+            'recording_url' => ['nullable', 'url', 'max:2048'],
             'status' => ['sometimes', Rule::in(LiveClass::STATUSES)],
         ];
     }

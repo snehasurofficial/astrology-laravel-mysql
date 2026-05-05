@@ -94,6 +94,7 @@ class LiveClassController extends Controller
         return response()->json([
             'success' => true,
             'data' => $this->liveClasses->upcomingForStudent($request->user()),
+            'recorded' => $this->liveClasses->recordedForStudent($request->user()),
         ]);
     }
 
@@ -121,6 +122,22 @@ class LiveClassController extends Controller
                 'success' => true,
                 'message' => 'Join credentials generated successfully.',
                 'data' => $this->liveClasses->joinPayload($liveClass, $request->user()),
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function recording(Request $request, LiveClass $liveClass): JsonResponse
+    {
+        try {
+            return response()->json([
+                'success' => true,
+                'message' => 'Recording access granted.',
+                'data' => $this->liveClasses->recordingPayload($liveClass, $request->user()),
             ]);
         } catch (InvalidArgumentException $exception) {
             return response()->json([

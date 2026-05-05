@@ -6,7 +6,7 @@
         </div>
     </div>
 
-    <div class="row g-4">
+    <div class="main-content row g-4">
         <div class="col-xl-4">
             <div class="card border-0 shadow-sm">
                 <div class="card-body">
@@ -61,6 +61,13 @@
                             <span class="form-check-label">Record session</span>
                         </label>
 
+                        <div>
+                            <label class="form-label">Recording URL</label>
+                            <input type="url" wire:model="recording_url" class="form-control" placeholder="https://videos.example.com/replays/session-123">
+                            <small class="text-muted">Optional. The app will try to sync this automatically from VideoSDK when the class ends, or you can sync it later.</small>
+                            @error('recording_url') <small class="text-danger d-block">{{ $message }}</small> @enderror
+                        </div>
+
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-primary">
                                 {{ $liveClassId ? 'Update' : 'Create' }} Live Class
@@ -110,6 +117,9 @@
                                             <span class="badge bg-{{ $liveClass->status === 'live' ? 'success' : ($liveClass->status === 'completed' ? 'secondary' : 'warning') }}">
                                                 {{ ucfirst($liveClass->status) }}
                                             </span>
+                                            @if($liveClass->is_recorded)
+                                                <div><small class="text-muted">Recording enabled</small></div>
+                                            @endif
                                         </td>
                                         <td class="text-end">
                                             <div class="d-flex justify-content-end gap-2">
@@ -119,6 +129,9 @@
                                                 @endif
                                                 @if($liveClass->can_join_now || $liveClass->status === 'live')
                                                     <a href="{{ route('live-classes.room', $liveClass) }}" class="btn btn-sm btn-primary">Open Room</a>
+                                                @endif
+                                                @if($liveClass->is_recorded && $liveClass->status === 'completed')
+                                                    <button type="button" wire:click="syncRecording({{ $liveClass->id }})" class="btn btn-sm btn-outline-primary">Sync Recording</button>
                                                 @endif
                                                 <button type="button" wire:click="deleteClass({{ $liveClass->id }})" class="btn btn-sm btn-outline-danger">Delete</button>
                                             </div>

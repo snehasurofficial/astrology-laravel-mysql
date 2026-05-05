@@ -35,6 +35,17 @@
       "meeting_id": "abc-def-123",
       "status": "scheduled"
     }
+  ],
+  "recorded": [
+    {
+      "id": 19,
+      "title": "Week 2 Replay",
+      "course_id": 5,
+      "meeting_id": "replay-456",
+      "status": "completed",
+      "is_recorded": true,
+      "recording_url": "https://videos.example.com/replays/week-2"
+    }
   ]
 }
 ```
@@ -50,6 +61,24 @@
     "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
     "user_name": "Jane Student",
     "role": "participant"
+  }
+}
+```
+
+## GET /api/v1/live-classes/19/recording
+
+```json
+{
+  "success": true,
+  "message": "Recording access granted.",
+  "data": {
+    "recording_url": "https://videos.example.com/replays/week-2",
+    "live_class": {
+      "id": 19,
+      "title": "Week 2 Replay",
+      "status": "completed",
+      "is_recorded": true
+    }
   }
 }
 ```

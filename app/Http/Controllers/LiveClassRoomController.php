@@ -56,4 +56,20 @@ class LiveClassRoomController extends Controller
             ], 500);
         }
     }
+
+    public function recording(LiveClass $liveClass, LiveClassService $liveClasses): View|RedirectResponse
+    {
+        try {
+            $payload = $liveClasses->recordingPayload($liveClass, auth()->user());
+        } catch (InvalidArgumentException $exception) {
+            return redirect()
+                ->route('live-classes.my')
+                ->with('error', $exception->getMessage());
+        }
+
+        return view('live-classes.recording', [
+            'liveClass' => $payload['live_class'],
+            'recordingUrl' => $payload['recording_url'],
+        ]);
+    }
 }

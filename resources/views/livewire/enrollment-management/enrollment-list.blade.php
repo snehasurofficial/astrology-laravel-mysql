@@ -124,7 +124,7 @@
                                                     <a href="{{ route('enrollments.edit', $enrollment->id) }}" class="avatar-text avatar-sm bg-soft-info text-info" wire:navigate data-bs-toggle="tooltip" title="Edit">
                                                         <i class="feather-edit"></i>
                                                     </a>
-                                                    
+
                                                     @if($enrollment->status !== 'completed')
                                                         <button wire:click="updateStatus({{ $enrollment->id }}, 'completed')" class="avatar-text avatar-sm bg-soft-success text-success" data-bs-toggle="tooltip" title="Mark as Completed">
                                                             <i class="feather-check-circle"></i>
@@ -182,6 +182,7 @@
         </div>
     </div>
 </div>
+
 
 @push('scripts')
 <script>

@@ -22,6 +22,7 @@ class UpdateLiveClassRequest extends FormRequest
             'start_time' => ['sometimes', 'required', 'date'],
             'end_time' => ['sometimes', 'required', 'date', 'after:start_time'],
             'is_recorded' => ['nullable', 'boolean'],
+            'recording_url' => ['nullable', 'url', 'max:2048'],
             'status' => ['sometimes', Rule::in(LiveClass::STATUSES)],
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\LiveClassStarted;
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\LiveClass;
 use App\Models\User;
 use App\Repositories\LiveClassRepository;
@@ -33,6 +34,11 @@ class LiveClassService
         return $this->liveClasses->upcomingForStudent($user);
     }
 
+    public function recordedForStudent(User $user): Collection
+    {
+        return $this->liveClasses->recordedForStudent($user);
+    }
+
     public function create(array $attributes, User $actor): LiveClass
     {
         return DB::transaction(function () use ($attributes, $actor) {
@@ -54,6 +60,7 @@ class LiveClassService
                 'end_time' => Arr::get($attributes, 'end_time'),
                 'status' => LiveClass::STATUS_SCHEDULED,
                 'is_recorded' => (bool) Arr::get($attributes, 'is_recorded', false),
+                'recording_url' => Arr::get($attributes, 'recording_url'),
             ]);
         });
     }
@@ -74,6 +81,7 @@ class LiveClassService
             'start_time' => Arr::get($attributes, 'start_time', $liveClass->start_time),
             'end_time' => Arr::get($attributes, 'end_time', $liveClass->end_time),
             'is_recorded' => (bool) Arr::get($attributes, 'is_recorded', $liveClass->is_recorded),
+            'recording_url' => Arr::get($attributes, 'recording_url', $liveClass->recording_url),
         ]);
 
         return $liveClass->fresh(['course', 'instructor']);
@@ -103,7 +111,12 @@ class LiveClassService
 
         $this->videoSdk->endMeeting($liveClass->meeting_id);
 
-        $liveClass->forceFill(['status' => LiveClass::STATUS_COMPLETED])->save();
+        $recordingUrl = $liveClass->is_recorded ? $this->syncRecordingUrl($liveClass, false) : null;
+
+        $liveClass->forceFill([
+            'status' => LiveClass::STATUS_COMPLETED,
+            'recording_url' => $recordingUrl ?? $liveClass->recording_url,
+        ])->save();
 
         return $liveClass->fresh(['course', 'instructor']);
     }
@@ -137,7 +150,52 @@ class LiveClassService
             throw new InvalidArgumentException('Course-wise live classes inherit course enrollment.');
         }
 
+        if (Enrollment::query()->active()->forLiveClass()->where('user_id', $user->id)->where('live_class_id', $liveClass->id)->exists()) {
+            return;
+        }
+
         $this->liveClasses->enrollStudent($user, $liveClass);
+    }
+
+    public function recordingPayload(LiveClass $liveClass, User $user): array
+    {
+        if (! $this->liveClasses->userCanJoin($user, $liveClass)) {
+            throw new InvalidArgumentException('You are not enrolled for this live class.');
+        }
+
+        if (! $liveClass->is_recorded) {
+            throw new InvalidArgumentException('This live class does not have a recording.');
+        }
+
+        if ($liveClass->status !== LiveClass::STATUS_COMPLETED) {
+            throw new InvalidArgumentException('Recording playback is available after the live class is completed.');
+        }
+
+        if (! $liveClass->recording_url) {
+            throw new InvalidArgumentException('Recording is not available yet.');
+        }
+
+        return [
+            'recording_url' => $liveClass->recording_url,
+            'live_class' => $liveClass->loadMissing(['course', 'instructor']),
+        ];
+    }
+
+    public function syncRecordingLink(LiveClass $liveClass, User $actor): LiveClass
+    {
+        $this->assertActorCanManage($actor, $liveClass);
+
+        if (! $liveClass->is_recorded) {
+            throw new InvalidArgumentException('Recording is not enabled for this live class.');
+        }
+
+        $recordingUrl = $this->syncRecordingUrl($liveClass);
+
+        if (! $recordingUrl) {
+            throw new InvalidArgumentException('Recording URL is not available from VideoSDK yet.');
+        }
+
+        return $liveClass->fresh(['course', 'instructor']);
     }
 
     public function syncStatuses(): int
@@ -161,6 +219,27 @@ class LiveClassService
             ->update(['status' => LiveClass::STATUS_COMPLETED]);
 
         return $dueToStart->count() + $liveToCompleted;
+    }
+
+    protected function syncRecordingUrl(LiveClass $liveClass, bool $persist = true): ?string
+    {
+        try {
+            $recordingUrl = $this->videoSdk->recordingUrlForMeeting($liveClass->meeting_id);
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        if (! $recordingUrl) {
+            return null;
+        }
+
+        if ($persist) {
+            $liveClass->forceFill(['recording_url' => $recordingUrl])->save();
+        }
+
+        return $recordingUrl;
     }
 
     protected function assertActorCanManage(User $actor, LiveClass $liveClass): void

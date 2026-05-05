@@ -31,6 +31,7 @@ class LiveClass extends Model
         'end_time',
         'status',
         'is_recorded',
+        'recording_url',
     ];
 
     protected $casts = [
@@ -51,7 +52,7 @@ class LiveClass extends Model
 
     public function enrollments(): HasMany
     {
-        return $this->hasMany(LiveClassEnrollment::class);
+        return $this->hasMany(Enrollment::class)->whereNotNull('live_class_id');
     }
 
     public function scopeUpcoming($query)

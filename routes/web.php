@@ -323,6 +323,10 @@ Route::middleware(['auth'])->group(function () {
             ->middleware(['check.enrollment:liveClass'])
             ->name('room');
 
+        Route::get('/{liveClass}/recording', [LiveClassRoomController::class, 'recording'])
+            ->middleware(['check.enrollment:liveClass'])
+            ->name('recording');
+
         Route::post('/{liveClass}/end', [LiveClassRoomController::class, 'end'])
             ->middleware(['role:Instructor|instructor|Admin|admin|Super Admin'])
             ->name('end');

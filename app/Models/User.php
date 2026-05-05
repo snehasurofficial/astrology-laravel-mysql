@@ -137,19 +137,21 @@ class User extends Authenticatable implements JWTSubject
 
     public function liveClassEnrollments()
     {
-        return $this->hasMany(LiveClassEnrollment::class);
+        return $this->hasMany(Enrollment::class)->whereNotNull('live_class_id');
     }
 
     public function liveClasses()
     {
-        return $this->belongsToMany(LiveClass::class, 'live_class_enrollments')
-            ->withPivot('status', 'enrolled_at')
+        return $this->belongsToMany(LiveClass::class, 'enrollments')
+            ->wherePivotNotNull('live_class_id')
+            ->withPivot('status', 'purchased_at')
             ->withTimestamps();
     }
 
     public function enrolledCourses()
     {
         return $this->belongsToMany(Course::class, 'enrollments')
+            ->wherePivotNull('live_class_id')
             ->withPivot('status', 'purchased_at')
             ->withTimestamps();
     }

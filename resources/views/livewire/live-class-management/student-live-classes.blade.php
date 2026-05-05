@@ -2,7 +2,7 @@
     <div class="page-header mb-4 d-flex align-items-center justify-content-between">
         <div>
             <h5 class="fw-semibold mb-1">My Live Classes</h5>
-            <small class="text-muted">Upcoming course sessions and standalone classes you can attend.</small>
+            <small class="text-muted">Upcoming sessions, standalone enrollments, and recorded classes you can replay.</small>
         </div>
     </div>
 
@@ -61,6 +61,32 @@
                             @endforeach
                         </div>
                     @endif
+
+                    @if($recordedLiveClasses->isNotEmpty())
+                        <hr class="my-4">
+
+                        <h6 class="mb-3">Recorded Classes</h6>
+                        <div class="d-grid gap-3">
+                            @foreach($recordedLiveClasses as $liveClass)
+                                <div class="border rounded-3 p-3 d-flex flex-column flex-lg-row gap-3 justify-content-between align-items-lg-center bg-light">
+                                    <div>
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <h6 class="mb-0">{{ $liveClass->title }}</h6>
+                                            <span class="badge bg-secondary">Recorded</span>
+                                        </div>
+                                        <p class="text-muted mb-2">{{ $liveClass->description ?: 'Replay this completed live class recording.' }}</p>
+                                        <div class="small text-muted d-flex flex-wrap gap-3">
+                                            <span><strong>Instructor:</strong> {{ $liveClass->instructor?->full_name ?: 'TBA' }}</span>
+                                            <span><strong>Completed:</strong> {{ $liveClass->end_time->format('d M Y, h:i A') }}</span>
+                                            <span><strong>Mode:</strong> {{ $liveClass->course ? 'Course-wise' : 'Standalone' }}</span>
+                                        </div>
+                                    </div>
+
+                                    <a href="{{ route('live-classes.recording', $liveClass) }}" class="btn btn-outline-primary">Watch Recording</a>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                     </div>
                 </div>
             </div>
@@ -74,6 +100,7 @@
                         <div>Course-wise live classes inherit access from your course enrollment.</div>
                         <div>Standalone live classes appear above once you enroll separately.</div>
                         <div>The room opens only during the scheduled session window and generates your VideoSDK token server-side.</div>
+                        <div>Recorded classes reuse the same enrollment access and open after the session is completed.</div>
                     </div>
                 </div>
             </div>

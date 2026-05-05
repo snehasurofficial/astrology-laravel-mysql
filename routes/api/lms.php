@@ -28,6 +28,7 @@ Route::prefix('v1')->group(function () {
 			Route::get('/my-live-classes', [LiveClassController::class, 'myLiveClasses']);
 			Route::post('/live-classes/{liveClass}/enroll', [LiveClassController::class, 'enroll']);
 			Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->middleware('check.enrollment:liveClass');
+			Route::get('/live-classes/{liveClass}/recording', [LiveClassController::class, 'recording'])->middleware('check.enrollment:liveClass');
 		});
 	});
 });

@@ -3,7 +3,7 @@
 namespace App\Listeners;
 
 use App\Events\LiveClassStarted;
-use App\Models\LiveClassEnrollment;
+use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\NotificationService;
 
@@ -20,13 +20,14 @@ class NotifyLiveClassStarted
         $users = User::query()
             ->when($liveClass->course_id, function ($query) use ($liveClass) {
                 $query->whereHas('enrollments', function ($enrollmentQuery) use ($liveClass) {
-                    $enrollmentQuery->active()->where('course_id', $liveClass->course_id);
+                    $enrollmentQuery->active()->forCourse()->where('course_id', $liveClass->course_id);
                 });
             }, function ($query) use ($liveClass) {
                 $query->whereHas('liveClassEnrollments', function ($enrollmentQuery) use ($liveClass) {
                     $enrollmentQuery
+                        ->forLiveClass()
                         ->where('live_class_id', $liveClass->id)
-                        ->where('status', LiveClassEnrollment::STATUS_ACTIVE);
+                        ->where('status', Enrollment::STATUS_ACTIVE);
                 });
             })
             ->get(['id']);

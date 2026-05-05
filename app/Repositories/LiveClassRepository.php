@@ -4,7 +4,6 @@ namespace App\Repositories;
 
 use App\Models\Enrollment;
 use App\Models\LiveClass;
-use App\Models\LiveClassEnrollment;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -32,12 +31,14 @@ class LiveClassRepository
     {
         $courseIds = Enrollment::query()
             ->active()
+            ->forCourse()
             ->where('user_id', $user->id)
             ->pluck('course_id');
 
-        $standaloneIds = LiveClassEnrollment::query()
+        $standaloneIds = Enrollment::query()
+            ->active()
+            ->forLiveClass()
             ->where('user_id', $user->id)
-            ->where('status', LiveClassEnrollment::STATUS_ACTIVE)
             ->pluck('live_class_id');
 
         return LiveClass::query()
@@ -51,6 +52,33 @@ class LiveClassRepository
             ->get();
     }
 
+    public function recordedForStudent(User $user): Collection
+    {
+        $courseIds = Enrollment::query()
+            ->active()
+            ->forCourse()
+            ->where('user_id', $user->id)
+            ->pluck('course_id');
+
+        $standaloneIds = Enrollment::query()
+            ->active()
+            ->forLiveClass()
+            ->where('user_id', $user->id)
+            ->pluck('live_class_id');
+
+        return LiveClass::query()
+            ->with(['course', 'instructor'])
+            ->where('status', LiveClass::STATUS_COMPLETED)
+            ->where('is_recorded', true)
+            ->whereNotNull('recording_url')
+            ->where(function ($query) use ($courseIds, $standaloneIds) {
+                $query->whereIn('course_id', $courseIds)
+                    ->orWhereIn('id', $standaloneIds);
+            })
+            ->latest('end_time')
+            ->get();
+    }
+
     public function userCanJoin(User $user, LiveClass $liveClass): bool
     {
         if ($user->hasRole(['Admin', 'admin', 'Super Admin']) || $liveClass->instructor_id === $user->id) {
@@ -60,28 +88,31 @@ class LiveClassRepository
         if ($liveClass->course_id) {
             return Enrollment::query()
                 ->active()
+                ->forCourse()
                 ->where('user_id', $user->id)
                 ->where('course_id', $liveClass->course_id)
                 ->exists();
         }
 
-        return LiveClassEnrollment::query()
+        return Enrollment::query()
+            ->active()
+            ->forLiveClass()
             ->where('live_class_id', $liveClass->id)
             ->where('user_id', $user->id)
-            ->where('status', LiveClassEnrollment::STATUS_ACTIVE)
             ->exists();
     }
 
-    public function enrollStudent(User $user, LiveClass $liveClass): LiveClassEnrollment
+    public function enrollStudent(User $user, LiveClass $liveClass): Enrollment
     {
-        return LiveClassEnrollment::query()->updateOrCreate(
+        return Enrollment::query()->updateOrCreate(
             [
-                'live_class_id' => $liveClass->id,
                 'user_id' => $user->id,
+                'course_id' => null,
+                'live_class_id' => $liveClass->id,
             ],
             [
-                'status' => LiveClassEnrollment::STATUS_ACTIVE,
-                'enrolled_at' => now(),
+                'status' => Enrollment::STATUS_ACTIVE,
+                'purchased_at' => now(),
             ]
         );
     }
