@@ -1,0 +1,179 @@
+{
+  "info": {
+    "_postman_id": "lms-module-2026-05-11",
+    "name": "LMS Module API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "LMS module endpoints for courses, enrollments, and live classes. All endpoints require Bearer token authentication."
+  },
+  "item": [
+    {
+      "name": "Courses",
+      "item": [
+        {
+          "name": "List Courses",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/courses", "host": ["{{base_url}}"], "path": ["api", "v1", "courses"] }
+          }
+        },
+        {
+          "name": "Get Course Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/courses/5", "host": ["{{base_url}}"], "path": ["api", "v1", "courses", "5"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Enrollments",
+      "item": [
+        {
+          "name": "List Enrollments",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/enrollments", "host": ["{{base_url}}"], "path": ["api", "v1", "enrollments"] }
+          }
+        },
+        {
+          "name": "Enroll in Course",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/courses/5/enroll", "host": ["{{base_url}}"], "path": ["api", "v1", "courses", "5", "enroll"] }
+          }
+        },
+        {
+          "name": "Get Enrollment Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/enrollments/1", "host": ["{{base_url}}"], "path": ["api", "v1", "enrollments", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Live Classes",
+      "item": [
+        {
+          "name": "Create Live Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Week 3 Live Revision\",\n  \"description\": \"Q&A and assignment review.\",\n  \"course_id\": 5,\n  \"start_time\": \"2026-05-20T13:00:00Z\",\n  \"end_time\": \"2026-05-20T14:00:00Z\",\n  \"is_recorded\": true\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/v1/live-classes", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes"] }
+          }
+        },
+        {
+          "name": "List Live Classes",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes"] }
+          }
+        },
+        {
+          "name": "Update Live Class",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Title\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12"] }
+          }
+        },
+        {
+          "name": "Delete Live Class",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12"] }
+          }
+        },
+        {
+          "name": "Start Live Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12/start", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12", "start"] }
+          }
+        },
+        {
+          "name": "List My Live Classes",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/my-live-classes", "host": ["{{base_url}}"], "path": ["api", "v1", "my-live-classes"] }
+          }
+        },
+        {
+          "name": "Enroll in Standalone Live Class",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12/enroll", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12", "enroll"] }
+          }
+        },
+        {
+          "name": "Join Live Class",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12/join", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12", "join"] }
+          }
+        },
+        {
+          "name": "Get Live Class Recording",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}", "type": "text" }
+            ],
+            "url": { "raw": "{{base_url}}/api/v1/live-classes/12/recording", "host": ["{{base_url}}"], "path": ["api", "v1", "live-classes", "12", "recording"] }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" }
+  ]
+}
