@@ -10,6 +10,10 @@ Route::prefix('v1')->group(function () {
 	// Courses
 	Route::get('/courses', [CourseController::class, 'index']);
 	Route::get('/courses/{id}', [CourseController::class, 'show']);
+
+	// Public API endpoint for enrollment (for frontend server)
+	Route::post('/courses/enroll', [CourseController::class, 'enroll']);
+
 	// Enrollments (protected)
 	Route::middleware('auth:sanctum')->group(function () {
 		Route::get('/enrollments', [CourseController::class, 'enrolled']);

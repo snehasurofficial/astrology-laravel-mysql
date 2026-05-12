@@ -45,8 +45,14 @@ class CourseController extends Controller
      */
     public function show($id)
     {
-        $course = Course::with(['instructors', 'category'])
-            ->findOrFail($id);
+
+        $course = Course::with([
+            'instructors',
+            'category',
+            'lessons',
+            'liveClasses',
+            // Add any other related models here as needed
+        ])->findOrFail($id);
 
         return response()->json([
             'success' => true,
@@ -70,38 +76,6 @@ class CourseController extends Controller
         ]);
     }
 
-    /**
-     * Enroll in a course
-     */
-    public function enroll(Request $request, $id)
-    {
-        $course = Course::findOrFail($id);
-
-        // Check if already enrolled
-        $existingEnrollment = Enrollment::where('user_id', $request->user()->id)
-            ->where('course_id', $course->id)
-            ->first();
-
-        if ($existingEnrollment) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Already enrolled in this course'
-            ], 422);
-        }
-
-        $enrollment = Enrollment::create([
-            'user_id' => $request->user()->id,
-            'course_id' => $course->id,
-            'enrollment_date' => now(),
-            'status' => 'active',
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Enrolled successfully',
-            'data' => $enrollment->load('course')
-        ], 201);
-    }
 
     /**
      * Get enrollment details
@@ -116,5 +90,97 @@ class CourseController extends Controller
             'success' => true,
             'data' => $enrollment
         ]);
+    }
+
+
+
+
+     /**
+     * API: Create a new enrollment
+     */
+    public function enroll(Request $request)
+    {
+        $validated = $request->validate([
+            'user_id' => 'required|exists:users,id',
+            'course_id' => 'required|exists:courses,id',
+            'status' => 'nullable|string',
+            'purchased_at' => 'nullable|date',
+            'payment_method' => 'nullable|string',
+        ]);
+
+        // Check if enrollment already exists
+        $existingEnrollment = \App\Models\Enrollment::where('user_id', $validated['user_id'])
+            ->where('course_id', $validated['course_id'])
+            ->first();
+
+        if ($existingEnrollment) {
+            return response()->json([
+                'success' => false,
+                'message' => 'User is already enrolled in this course.'
+            ], 422);
+        }
+
+        try {
+            \DB::beginTransaction();
+
+            $course = \App\Models\Course::find($validated['course_id']);
+            $coursePrice = $course->price ?? 0;
+
+            // Handle wallet payment if selected
+            $finalPaymentMethod = $validated['payment_method'] ?? null;
+            if (($validated['payment_method'] ?? null) === 'wallet' && $coursePrice > 0) {
+                if (method_exists($this, 'calculateWalletPayment') && method_exists($this, 'processWalletPayment') && method_exists($this, 'getPaymentMethodWithWallet')) {
+                    $paymentSplit = $this->calculateWalletPayment($coursePrice);
+                    if ($paymentSplit['wallet_amount'] > 0) {
+                        $this->processWalletPayment(
+                            userId: $validated['user_id'],
+                            amount: $paymentSplit['wallet_amount'],
+                            type: 'course_payment',
+                            description: "Enrollment in {$course->title}",
+                            relatedId: null,
+                            relatedType: 'App\\Models\\Enrollment'
+                        );
+                    }
+                    $finalPaymentMethod = $this->getPaymentMethodWithWallet(
+                        $validated['payment_method'],
+                        $paymentSplit['fully_paid']
+                    );
+                }
+            }
+
+            $enrollment = \App\Models\Enrollment::create([
+                'user_id' => $validated['user_id'],
+                'course_id' => $validated['course_id'],
+                'status' => $validated['status'] ?? 'active',
+                'purchased_at' => $validated['purchased_at'] ?? now(),
+            ]);
+
+            // Send notification
+            if (class_exists('App\\Services\\NotificationService')) {
+                app(\App\Services\NotificationService::class)->send(
+                    userId: $validated['user_id'],
+                    title: 'Course Enrollment Successful',
+                    message: "You have been enrolled in {$course->title}",
+                    type: 'enrollment',
+                    relatedId: $enrollment->id,
+                    relatedType: 'App\\Models\\Enrollment'
+                );
+            }
+
+            \DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Enrollment created successfully.',
+                'data' => $enrollment
+            ], 201);
+
+        } catch (\Exception $e) {
+            \DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to create enrollment: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }
