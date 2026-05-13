@@ -65,6 +65,21 @@
 }
 ```
 
+## GET /api/v1/live-classes/12/participants/join
+
+```json
+{
+  "success": true,
+  "message": "Join credentials generated successfully.",
+  "data": {
+    "meeting_id": "abc-def-123",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "user_name": "Jane Student",
+    "role": "participant"
+  }
+}
+```
+
 ## GET /api/v1/live-classes/19/recording
 
 ```json

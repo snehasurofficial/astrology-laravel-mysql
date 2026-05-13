@@ -101,6 +101,15 @@
                                         <td>
                                             <div class="fw-semibold">{{ $liveClass->title }}</div>
                                             <small class="text-muted">Meeting: {{ $liveClass->meeting_id }}</small>
+                                            @if(in_array($liveClass->status, ['scheduled', 'live'], true))
+                                                <div class="mt-2 small">
+                                                    <div>
+                                                        <span class="text-muted">Participant Join URL:</span>
+                                                        <a href="{{ route('live-classes.room', $liveClass) }}" class="text-break">{{ route('live-classes.room', $liveClass) }}</a>
+                                                    </div>
+                                                    <div class="text-muted">Only enrolled participants can enter during the scheduled session window.</div>
+                                                </div>
+                                            @endif
                                         </td>
                                         <td>
                                             @if($liveClass->course)
@@ -126,6 +135,15 @@
                                                 <button type="button" wire:click="edit({{ $liveClass->id }})" class="btn btn-sm btn-light border">Edit</button>
                                                 @if($liveClass->status === 'scheduled')
                                                     <button type="button" wire:click="startClass({{ $liveClass->id }})" class="btn btn-sm btn-success">Start</button>
+                                                @endif
+                                                @if(in_array($liveClass->status, ['scheduled', 'live'], true))
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-outline-secondary"
+                                                        onclick="copyLiveClassRoomLink('{{ route('live-classes.room', $liveClass) }}')"
+                                                    >
+                                                        Copy Join Link
+                                                    </button>
                                                 @endif
                                                 @if($liveClass->can_join_now || $liveClass->status === 'live')
                                                     <a href="{{ route('live-classes.room', $liveClass) }}" class="btn btn-sm btn-primary">Open Room</a>
@@ -157,4 +175,16 @@
     @if(session('error'))
         <div class="alert alert-danger mt-3">{{ session('error') }}</div>
     @endif
+
+    <script>
+        async function copyLiveClassRoomLink(url) {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(url);
+                window.alert('Participant join link copied.');
+                return;
+            }
+
+            window.prompt('Copy participant join link:', url);
+        }
+    </script>
 </div>

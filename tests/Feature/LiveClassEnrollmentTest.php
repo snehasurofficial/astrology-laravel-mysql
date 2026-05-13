@@ -9,8 +9,17 @@ use App\Services\LiveClassService;
 use App\Services\VideoSdkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\Sanctum;
+use function Pest\Laravel\getJson;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+use InvalidArgumentException;
 
 uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+});
 
 it('stores standalone live class enrollment in the enrollments table', function () {
     $student = createUserForLiveClassTest();
@@ -94,6 +103,70 @@ it('allows joining a standalone live class from the unified enrollments table', 
         ->and($payload['role'])->toBe('participant');
 
     expect(app(LiveClassRepository::class)->userCanJoin($student, $liveClass))->toBeTrue();
+});
+
+it('returns participant join credentials from the participants join api', function () {
+    $student = createUserForLiveClassTest();
+    $instructor = createUserForLiveClassTest();
+
+    Role::findOrCreate('Student', 'web');
+    $student->assignRole('Student');
+
+    app()->instance(VideoSdkService::class, new class extends VideoSdkService {
+        public function __construct()
+        {
+        }
+
+        public function createMeeting(): string
+        {
+            return 'meeting-test';
+        }
+
+        public function generateToken(string $meetingId, int|string $userId, string $role = 'participant'): string
+        {
+            return 'token-test';
+        }
+
+        public function endMeeting(string $meetingId): void
+        {
+        }
+    });
+
+    $liveClass = LiveClass::query()->create([
+        'title' => 'Participant join session',
+        'description' => 'Standalone class',
+        'course_id' => null,
+        'instructor_id' => $instructor->id,
+        'meeting_id' => 'meeting-participant-join',
+        'start_time' => now()->subMinutes(10),
+        'end_time' => now()->addMinutes(50),
+        'status' => LiveClass::STATUS_LIVE,
+        'is_recorded' => false,
+    ]);
+
+    Enrollment::query()->create([
+        'user_id' => $student->id,
+        'course_id' => null,
+        'live_class_id' => $liveClass->id,
+        'status' => Enrollment::STATUS_ACTIVE,
+        'purchased_at' => now(),
+    ]);
+
+    Sanctum::actingAs($student);
+
+    $response = getJson("/api/v1/live-classes/{$liveClass->id}/participants/join");
+
+    $response
+        ->assertOk()
+        ->assertJson([
+            'success' => true,
+            'message' => 'Join credentials generated successfully.',
+            'data' => [
+                'meeting_id' => 'meeting-participant-join',
+                'token' => 'token-test',
+                'role' => 'participant',
+            ],
+        ]);
 });
 
 it('allows enrolled students to access recorded playback from the unified enrollments table', function () {
