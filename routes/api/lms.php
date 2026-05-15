@@ -23,9 +23,11 @@ Route::prefix('v1')->group(function () {
 		Route::middleware('role:Instructor|instructor|Admin|admin|Super Admin')->group(function () {
 			Route::post('/live-classes', [LiveClassController::class, 'store']);
 			Route::get('/live-classes', [LiveClassController::class, 'index']);
+			Route::get('/live-classes/{liveClass}', [LiveClassController::class, 'show']);
 			Route::put('/live-classes/{liveClass}', [LiveClassController::class, 'update']);
 			Route::delete('/live-classes/{liveClass}', [LiveClassController::class, 'destroy']);
 			Route::post('/live-classes/{liveClass}/start', [LiveClassController::class, 'start']);
+			Route::post('/live-classes/{liveClass}/sync-recording', [LiveClassController::class, 'syncRecording']);
 		});
 
 		Route::middleware('role:Student|student|Admin|admin|Super Admin|Instructor|instructor')->group(function () {

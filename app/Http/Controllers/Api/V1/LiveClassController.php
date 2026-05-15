@@ -89,6 +89,32 @@ class LiveClassController extends Controller
         }
     }
 
+    public function show(Request $request, LiveClass $liveClass): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $liveClass->load(['course', 'instructor']),
+        ]);
+    }
+
+    public function syncRecording(Request $request, LiveClass $liveClass): JsonResponse
+    {
+        try {
+            $liveClass = $this->liveClasses->syncRecordingLink($liveClass, $request->user());
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Recording URL synced successfully.',
+                'data' => $liveClass,
+            ]);
+        } catch (InvalidArgumentException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+    }
+
     public function myLiveClasses(Request $request): JsonResponse
     {
         return response()->json([

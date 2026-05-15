@@ -48,6 +48,7 @@
                                         <th>Scheduled At</th>
                                         <th>Duration</th>
                                         <th>Rate</th>
+                                        <th>Created At</th>
                                         <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
@@ -63,6 +64,7 @@
                                         <td>{{ $booking->scheduled_at }}</td>
                                         <td>{{ $booking->duration }} min</td>
                                         <td>{{ $booking->rate }}</td>
+                                        <td>{{ $booking->created_at }}</td>
                                         <td class="text-end">
                                             <button type="button" class="btn btn-sm btn-info" wire:click="preview({{ $booking->id }})">Preview</button>
                                             <a href="{{ route('bookings.view', $booking->id) }}" class="btn btn-sm btn-primary">View</a>
