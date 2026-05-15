@@ -127,7 +127,7 @@ class LiveClassService
             throw new InvalidArgumentException('You are not enrolled for this live class.');
         }
 
-        $role = $liveClass->instructor_id === $user->id || $user->hasRole(['Admin', 'admin', 'Super Admin'])
+        $role = $liveClass->instructor_id === $user->id || $user->hasRole(['Admin', 'admin', 'Super Admin', 'Student'])
             ? 'host'
             : 'participant';
 
