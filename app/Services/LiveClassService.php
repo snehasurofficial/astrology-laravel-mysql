@@ -131,9 +131,9 @@ class LiveClassService
             ? 'host'
             : 'participant';
 
-        if (! $liveClass->can_join_now && ! ($role === 'host' && $liveClass->status === LiveClass::STATUS_LIVE)) {
-            throw new InvalidArgumentException('This live class can only be joined during its scheduled time window.');
-        }
+        // if (! $liveClass->can_join_now && ! ($role === 'host' && $liveClass->status === LiveClass::STATUS_LIVE)) {
+        //     throw new InvalidArgumentException('This live class can only be joined during its scheduled time window.');
+        // }
 
         return [
             'meeting_id' => $liveClass->meeting_id,

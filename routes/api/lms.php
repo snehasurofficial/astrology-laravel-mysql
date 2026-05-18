@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 // LMS API routes
 use App\Http\Controllers\Api\V1\CourseController;
 use App\Http\Controllers\Api\V1\LiveClassController;
+use App\Http\Controllers\Api\V1\LiveClassRoomController;
 
 Route::prefix('v1')->group(function () {
 	// Courses
@@ -36,6 +37,11 @@ Route::prefix('v1')->group(function () {
 			Route::get('/live-classes/{liveClass}/participants/join', [LiveClassController::class, 'join'])->middleware('check.enrollment:liveClass');
 			Route::get('/live-classes/{liveClass}/join', [LiveClassController::class, 'join'])->middleware('check.enrollment:liveClass');
 			Route::get('/live-classes/{liveClass}/recording', [LiveClassController::class, 'recording'])->middleware('check.enrollment:liveClass');
+
+			// Live Class Room endpoints
+			Route::get('/live-classes/{liveClass}/room', [LiveClassRoomController::class, 'show'])->middleware('check.enrollment:liveClass');
+			Route::post('/live-classes/{liveClass}/end', [LiveClassRoomController::class, 'end']);
+			Route::get('/live-classes/{liveClass}/room/recording', [LiveClassRoomController::class, 'recording'])->middleware('check.enrollment:liveClass');
 		});
 	});
 });
