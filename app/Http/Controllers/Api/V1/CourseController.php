@@ -63,19 +63,53 @@ class CourseController extends Controller
     /**
      * Get user's enrolled courses
      */
-    public function enrolled(Request $request)
-    {
-        $enrollments = Enrollment::where('user_id', $request->user()->id)
-            ->with(['course.instructor'])
-            ->orderByDesc('created_at')
-            ->paginate(20);
+    // public function enrolled(Request $request)
+    // {
+    //     $enrollments = Enrollment::where('user_id', $request->user()->id)
+    //         ->with(['course.instructor'])
+    //         ->orderByDesc('created_at')
+    //         ->paginate(20);
+
+    //     return response()->json([
+    //         'success' => true,
+    //         'data' => $enrollments
+    //     ]);
+    // }
+public function enrolled(Request $request)
+{
+    try {
+        $user = auth()->user();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized'
+            ], 401);
+        }
+
+     $enrollments = Enrollment::with([
+        'course:id,title,slug,status',        // no instructor_id needed — it's a pivot
+        'course.instructors:id,first_name,email',   // BelongsToMany via course_instructor pivot
+        'liveClass:id,title,slug',
+    ])
+    ->where('user_id', $user->id)
+    ->latest()
+    ->paginate(20);
 
         return response()->json([
             'success' => true,
             'data' => $enrollments
         ]);
-    }
 
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => $e->getMessage(),
+            'line'    => $e->getLine(),
+            'file'    => $e->getFile(),
+        ], 500);
+    }
+}
 
     /**
      * Get enrollment details
