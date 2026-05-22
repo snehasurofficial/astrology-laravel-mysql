@@ -224,6 +224,7 @@ class RazorpayBookingController extends Controller
 
             $result = $paymentService->verifyRazorpayBookingPayment([
                 'order_id' => $request->booking_id,
+                'amount' => $request->amount,
                 'razorpay_order_id' => $request->razorpay_order_id,
                 'razorpay_payment_id' => $request->razorpay_payment_id,
                 'razorpay_signature' => $request->razorpay_signature,

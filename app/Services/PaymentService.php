@@ -113,6 +113,7 @@ class PaymentService
         }
     }
 
+
     /**
      * Verify Razorpay payment signature for Booking
      */
@@ -130,6 +131,7 @@ class PaymentService
             // Update booking status
             DB::transaction(function () use ($booking, $data) {
                 $booking->status = 'confirmed';
+                $booking->rate = $data['amount'];
                 $booking->razorpay_payment_id = $data['razorpay_payment_id'];
                 $booking->save();
             });
