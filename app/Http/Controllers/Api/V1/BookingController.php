@@ -209,7 +209,12 @@ class BookingController extends Controller
         DB::beginTransaction();
 
         try {
-            $totalAmount = ($astrologer->rate / 30) * $duration;
+            if($astrologer->id == 15){
+                 $totalAmount = ($request->rate / 30) * $duration;
+            }else{
+                $totalAmount = ($astrologer->rate / 30) * $duration;
+            }
+
 
             $paymentSplit = $this->calculateWalletPayment($totalAmount);
 
